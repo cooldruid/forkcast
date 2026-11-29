@@ -8,9 +8,10 @@ Backend + frontend projects, Dockerfile, `docker-compose.yml` (app only, http://
 
 ## Backend core (pure logic, no network — verified by unit tests)
 
-### 1. Recipe JSON-LD extractor (§5.2 WebSource)
+### 1. Recipe JSON-LD extractor (§5.2 WebSource) — done
 HTML string → `Candidate?`. AngleSharp for `<script type="application/ld+json">`, System.Text.Json for parsing.
-- Adds the backend test project (and a `dotnet test` step in CI).
+- Adds `Forkcast.Domain` (`Candidate`, `IRecipeSource`), `Forkcast.Integration` (`Web/JsonLdRecipeExtractor`),
+  and `tests/Forkcast.Integration.Tests` (xUnit), plus a `dotnet test` step in CI. Layout: DESIGN §7.
 - **Verify:** unit tests against saved HTML fixtures covering: single object, top-level array, `@graph`,
   `@type` as string vs array, `image` as string / array / `ImageObject`, ISO 8601 durations,
   `totalTime` missing → `prepTime + cookTime`, page without Recipe → null.
@@ -29,7 +30,7 @@ Candidates + answers + seen URLs → filtered, deduped, ranked, top N.
 ## Backend integration
 
 ### 4. SearXNG provider + WebSource (§5.2, §7)
-`ISearchProvider` with a SearXNG implementation; WebSource fetches the top K pages and runs the extractor (1).
+`ISearchProvider` (internal to Integration) with a SearXNG implementation; `WebRecipeSource : IRecipeSource` fetches the top K pages and runs the extractor (1).
 Adds SearXNG to `docker-compose.yml` (JSON format enabled in `settings.yml`).
 - **Verify:** `docker compose up`, then a debug endpoint or integration test returns real Candidates
   for a query; a dead or empty SearXNG returns nothing instead of crashing.

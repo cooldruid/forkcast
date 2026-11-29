@@ -135,6 +135,18 @@ No persistence. (Whether to persist history/likes is an open question; it would 
 ## 7. Tech stack & deployment
 
 **Backend:** ASP.NET Core (.NET). Hosts the API and serves the frontend's static files.
+Clean-architecture layout under `src/backend/`, dependencies pointing inward:
+
+| Project | Contains | Depends on |
+|---|---|---|
+| `Forkcast.Domain` | `Candidate`, the `IRecipeSource` port, and the pure logic: QueryBuilder, Validator, ranking | nothing |
+| `Forkcast.Integration` | Adapters that produce `Candidate`s: `Web/` (JSON-LD extractor, `ISearchProvider` + SearXNG, `WebRecipeSource`) and `Mealie/` | Domain |
+| `Forkcast.Api` | Composition root, endpoints, static frontend | Domain, Integration |
+| `tests/*.Tests` | One test project per project under test | that project |
+
+The domain only ever sees clean `Candidate`s: HTML, JSON-LD and search engines stay inside Integration.
+`ISearchProvider` is an implementation detail of `WebRecipeSource` there, not a domain port.
+No separate Application project yet; the only use case (get a batch) lives in Domain until there are more.
 
 **Frontend:** Vite + React + TypeScript SPA, built as static files.
 - Chosen over Next.js (static export would strip its server features anyway) and Angular (more structure than a four-screen app needs).
