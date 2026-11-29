@@ -4,7 +4,7 @@ Each feature is self-contained and verifiable on its own, building only on earli
 Section numbers (§) refer to [DESIGN.md](DESIGN.md).
 
 ## 0. Scaffolding & pipelines — done
-Backend + frontend projects, Dockerfile, CI / CD / Release workflows.
+Backend + frontend projects, Dockerfile, `docker-compose.yml` (app only, http://localhost:8090), CI / CD / Release workflows.
 
 ## Backend core (pure logic, no network — verified by unit tests)
 
@@ -30,7 +30,7 @@ Candidates + answers + seen URLs → filtered, deduped, ranked, top N.
 
 ### 4. SearXNG provider + WebSource (§5.2, §7)
 `ISearchProvider` with a SearXNG implementation; WebSource fetches the top K pages and runs the extractor (1).
-Adds `docker-compose.yml` with the app + SearXNG (JSON format enabled in `settings.yml`).
+Adds SearXNG to `docker-compose.yml` (JSON format enabled in `settings.yml`).
 - **Verify:** `docker compose up`, then a debug endpoint or integration test returns real Candidates
   for a query; a dead or empty SearXNG returns nothing instead of crashing.
 

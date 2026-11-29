@@ -1,0 +1,7 @@
+services:
+  forkcast:
+    build: .
+    image: forkcast:local
+    ports:
+      - "${FORKCAST_PORT:-8090}:8080"
+    restart: unless-stopped
