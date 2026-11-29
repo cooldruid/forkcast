@@ -1,0 +1,75 @@
+# Roadmap — v0 feature breakdown
+
+Each feature is self-contained and verifiable on its own, building only on earlier ones.
+Section numbers (§) refer to [DESIGN.md](DESIGN.md).
+
+## 0. Scaffolding & pipelines — done
+Backend + frontend projects, Dockerfile, CI / CD / Release workflows.
+
+## Backend core (pure logic, no network — verified by unit tests)
+
+### 1. Recipe JSON-LD extractor (§5.2 WebSource)
+HTML string → `Candidate?`. AngleSharp for `<script type="application/ld+json">`, System.Text.Json for parsing.
+- Adds the backend test project (and a `dotnet test` step in CI).
+- **Verify:** unit tests against saved HTML fixtures covering: single object, top-level array, `@graph`,
+  `@type` as string vs array, `image` as string / array / `ImageObject`, ISO 8601 durations,
+  `totalTime` missing → `prepTime + cookTime`, page without Recipe → null.
+
+### 2. Question config + QueryBuilder (§4, §5.1)
+Question definitions and answer → term mapping in one config file; `GET /api/questions` exposes them.
+QueryBuilder turns answers into several short query variants, plus the fallback ladder.
+- **Verify:** unit tests (don't-care answers dropped, negatives never in queries, ≤2 positive ingredients,
+  variety, ladder order); `curl /api/questions`.
+
+### 3. Validator + ranking (§5.3, §5.4)
+Candidates + answers + seen URLs → filtered, deduped, ranked, top N.
+- **Verify:** unit tests for each rule (relevance, quick-time threshold, negative ingredients,
+  missing-data-allows, dedupe by URL and normalized title, Mealie-first, positive-match-first).
+
+## Backend integration
+
+### 4. SearXNG provider + WebSource (§5.2, §7)
+`ISearchProvider` with a SearXNG implementation; WebSource fetches the top K pages and runs the extractor (1).
+Adds `docker-compose.yml` with the app + SearXNG (JSON format enabled in `settings.yml`).
+- **Verify:** `docker compose up`, then a debug endpoint or integration test returns real Candidates
+  for a query; a dead or empty SearXNG returns nothing instead of crashing.
+
+### 5. Batch endpoint — the full fetch pipeline (§5)
+`POST /api/batch` with answers + seen URLs → cards. Wires 2 → 4 → 3, including fallback retries.
+- **Decision:** keep the server stateless and let the client hold session state (answers, seen URLs,
+  likes)? Recommended: it satisfies §6 with nothing stored on the server.
+- **Verify:** curl against the compose stack returns ~8–10 sensible cards; resending with those URLs
+  as seen returns different ones. **Good point to start validating the question list (§9).**
+
+## Frontend
+
+### 6. Questions screen (§3.1)
+Renders from `/api/questions`, every question has don't-care, optional positive / negative ingredient lists.
+Adds the Vite dev proxy for `/api`. Replaces the Vite demo page.
+- **Verify:** in the browser — all questions tappable, the collected answers have the shape `/api/batch` expects.
+
+### 7. Fetch + Swipe (§3.2, §3.3)
+Loading state, call `/api/batch`, swipe deck using an existing React swipe library.
+Card = image, title, total time, source.
+- **Verify:** end to end in the browser on desktop and phone width; swipe left/right with touch and mouse.
+
+### 8. Results + loop (§3.4)
+Liked list linking out to the source, "More like this" (excludes seen), "Start over", zero-likes edge case.
+- **Verify:** play through a full session: several "More" rounds with no repeats, then start over.
+
+## Optional source
+
+### 9. Mealie source (§5.2)
+Config-enabled; maps Mealie recipes onto `Candidate`, ranked first.
+- **Verify:** against a real Mealie instance; with Mealie disabled or unreachable, web results still work.
+
+## Wrap-up
+
+### 10. Self-hosting docs
+README with `docker compose` instructions, the full config reference (§8), and SearXNG notes
+(JSON format, upstream rate limits).
+- **Verify:** a fresh clone → running app by following only the README.
+
+## Order & parallelism
+1, 2, 3 are independent of each other. 6 can start any time after 2 (it only needs `/api/questions`).
+7 needs 5. 9 slots in any time after 5.
