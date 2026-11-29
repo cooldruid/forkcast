@@ -15,18 +15,17 @@ public class JsonLdRecipeExtractorTests
     private static string Page(string jsonLd, string type = "application/ld+json") =>
         $"""<html><head><script type="{type}">{jsonLd}</script></head><body></body></html>""";
 
-    private Candidate ExtractRequired(string html)
-    {
-        var candidate = _extractor.Extract(html, PageUrl);
-        Assert.NotNull(candidate);
-        return candidate;
-    }
-
     [Fact]
-    public void Single_object_maps_every_field()
+    public void Extract_SingleRecipeObject_MapsAllFields()
     {
-        var candidate = ExtractRequired(Fixture("single-object.html"));
+        // Arrange
+        var html = Fixture("single-object.html");
 
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.NotNull(candidate);
         Assert.Equal("Weeknight Chicken Curry", candidate.Title);
         Assert.Equal(PageUrl, candidate.Url);
         Assert.Equal(RecipeSourceKind.Web, candidate.Source);
@@ -39,10 +38,16 @@ public class JsonLdRecipeExtractorTests
     }
 
     [Fact]
-    public void Top_level_array_with_type_array_and_image_array()
+    public void Extract_TopLevelArrayWithTypeArrayAndImageArray_FindsRecipeAndUsesFirstImage()
     {
-        var candidate = ExtractRequired(Fixture("top-level-array.html"));
+        // Arrange
+        var html = Fixture("top-level-array.html");
 
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.NotNull(candidate);
         Assert.Equal("Tomato Basil Soup", candidate.Title);
         Assert.Equal(new Uri("https://example.com/img/soup-16x9.jpg"), candidate.ImageUrl);
         Assert.Equal(TimeSpan.FromMinutes(35), candidate.TotalTime);
@@ -52,10 +57,16 @@ public class JsonLdRecipeExtractorTests
     }
 
     [Fact]
-    public void Yoast_graph_resolves_image_reference()
+    public void Extract_YoastGraphWithImageReference_ResolvesImageFromGraph()
     {
-        var candidate = ExtractRequired(Fixture("yoast-graph.html"));
+        // Arrange
+        var html = Fixture("yoast-graph.html");
 
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.NotNull(candidate);
         Assert.Equal("The Best Lasagna", candidate.Title);
         Assert.Equal(new Uri("https://example.com/wp-content/uploads/lasagna.jpg"), candidate.ImageUrl);
         Assert.Equal(TimeSpan.FromMinutes(90), candidate.TotalTime);
@@ -64,20 +75,32 @@ public class JsonLdRecipeExtractorTests
     }
 
     [Fact]
-    public void Image_object_and_full_schema_org_type_url()
+    public void Extract_ImageObjectAndFullSchemaOrgTypeUrl_MapsRecipe()
     {
-        var candidate = ExtractRequired(Fixture("image-object.html"));
+        // Arrange
+        var html = Fixture("image-object.html");
 
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.NotNull(candidate);
         Assert.Equal("Greek Salad", candidate.Title);
         Assert.Equal(new Uri("https://example.com/img/salad.jpg"), candidate.ImageUrl);
         Assert.Equal(TimeSpan.FromMinutes(15), candidate.TotalTime);
     }
 
     [Fact]
-    public void Malformed_block_is_skipped_and_next_block_is_used()
+    public void Extract_MalformedBlockBeforeValidBlock_UsesValidBlock()
     {
-        var candidate = ExtractRequired(Fixture("malformed-then-valid.html"));
+        // Arrange
+        var html = Fixture("malformed-then-valid.html");
 
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.NotNull(candidate);
         Assert.Equal("Pancakes", candidate.Title);
         Assert.Equal(TimeSpan.FromMinutes(20), candidate.TotalTime);
     }
@@ -85,49 +108,128 @@ public class JsonLdRecipeExtractorTests
     [Theory]
     [InlineData("no-recipe.html")]
     [InlineData("no-json-ld.html")]
-    public void Page_without_recipe_returns_null(string fixture) =>
-        Assert.Null(_extractor.Extract(Fixture(fixture), PageUrl));
+    public void Extract_PageWithoutRecipe_ReturnsNull(string fixture)
+    {
+        // Arrange
+        var html = Fixture(fixture);
+
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.Null(candidate);
+    }
 
     [Fact]
-    public void Recipe_nested_under_mainEntity_is_found() =>
-        Assert.Equal("Risotto", ExtractRequired(Page("""
+    public void Extract_RecipeUnderMainEntity_FindsRecipe()
+    {
+        // Arrange
+        var html = Page("""
             { "@type": "WebPage", "mainEntity": { "@type": "Recipe", "name": "Risotto" } }
-            """)).Title);
+            """);
+
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.NotNull(candidate);
+        Assert.Equal("Risotto", candidate.Title);
+    }
 
     [Fact]
-    public void Script_type_with_parameters_and_casing_is_accepted() =>
-        Assert.Equal("Risotto", ExtractRequired(Page(
+    public void Extract_ScriptTypeWithParametersAndMixedCase_AcceptsBlock()
+    {
+        // Arrange
+        var html = Page(
             """{ "@type": "Recipe", "name": "Risotto" }""",
-            type: "Application/LD+JSON; charset=utf-8")).Title);
+            type: "Application/LD+JSON; charset=utf-8");
+
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.NotNull(candidate);
+        Assert.Equal("Risotto", candidate.Title);
+    }
 
     [Fact]
-    public void CData_wrapped_block_is_accepted() =>
-        Assert.Equal("Risotto", ExtractRequired(Page("""
+    public void Extract_CDataWrappedBlock_AcceptsBlock()
+    {
+        // Arrange
+        var html = Page("""
+            //<![CDATA[
             { "@type": "Recipe", "name": "Risotto" }
-            """)).Title);
+            //]]>
+            """);
+
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.NotNull(candidate);
+        Assert.Equal("Risotto", candidate.Title);
+    }
 
     [Fact]
-    public void Recipe_without_name_returns_null() =>
-        Assert.Null(_extractor.Extract(Page("""{ "@type": "Recipe", "totalTime": "PT10M" }"""), PageUrl));
+    public void Extract_RecipeWithoutName_ReturnsNull()
+    {
+        // Arrange
+        var html = Page("""{ "@type": "Recipe", "totalTime": "PT10M" }""");
+
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.Null(candidate);
+    }
 
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("<html><body>not even close")]
-    public void Empty_or_junk_html_returns_null(string html) =>
-        Assert.Null(_extractor.Extract(html, PageUrl));
+    public void Extract_EmptyOrJunkHtml_ReturnsNull(string html)
+    {
+        // Arrange
+        var pageUrl = PageUrl;
+
+        // Act
+        var candidate = _extractor.Extract(html, pageUrl);
+
+        // Assert
+        Assert.Null(candidate);
+    }
 
     [Fact]
-    public void Url_is_the_fetched_page_not_the_json_ld_url() =>
-        Assert.Equal(PageUrl, ExtractRequired(Page("""
+    public void Extract_JsonLdUrlDiffersFromPage_UsesFetchedPageUrl()
+    {
+        // Arrange
+        var html = Page("""
             { "@type": "Recipe", "name": "Risotto", "url": "/some/other/path" }
-            """)).Url);
+            """);
+
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.NotNull(candidate);
+        Assert.Equal(PageUrl, candidate.Url);
+    }
 
     [Fact]
-    public void Html_entities_in_text_are_decoded() =>
-        Assert.Equal("Mac & Cheese 'n' More", ExtractRequired(Page("""
+    public void Extract_HtmlEntitiesAndExtraWhitespaceInName_DecodesAndCollapses()
+    {
+        // Arrange
+        var html = Page("""
             { "@type": "Recipe", "name": "Mac &amp; Cheese &#39;n&#39;   More " }
-            """)).Title);
+            """);
+
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.NotNull(candidate);
+        Assert.Equal("Mac & Cheese 'n' More", candidate.Title);
+    }
 
     [Theory]
     [InlineData("\"https://cdn.example.com/a.jpg\"", "https://cdn.example.com/a.jpg")]
@@ -137,10 +239,19 @@ public class JsonLdRecipeExtractorTests
     [InlineData("{\"@type\":\"ImageObject\",\"contentUrl\":\"https://cdn.example.com/d.jpg\"}", "https://cdn.example.com/d.jpg")]
     [InlineData("\"data:image/png;base64,AAAA\"", null)]
     [InlineData("{\"@id\":\"#unknown\"}", null)]
-    public void Image_shapes(string imageJson, string? expected) =>
-        Assert.Equal(
-            expected is null ? null : new Uri(expected),
-            ExtractRequired(Page($$"""{ "@type": "Recipe", "name": "X", "image": {{imageJson}} }""")).ImageUrl);
+    public void Extract_ImageShape_ReturnsFirstUsableHttpImageUrl(string imageJson, string? expectedUrl)
+    {
+        // Arrange
+        var html = Page($$"""{ "@type": "Recipe", "name": "X", "image": {{imageJson}} }""");
+        var expected = expectedUrl is null ? null : new Uri(expectedUrl);
+
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.NotNull(candidate);
+        Assert.Equal(expected, candidate.ImageUrl);
+    }
 
     [Theory]
     [InlineData("\"totalTime\": \"PT1H15M\"", 75)]
@@ -151,36 +262,80 @@ public class JsonLdRecipeExtractorTests
     [InlineData("\"totalTime\": \"30 mins\", \"cookTime\": \"PT20M\"", 20)]
     [InlineData("\"totalTime\": \"30 mins\"", null)]
     [InlineData("\"recipeYield\": \"4\"", null)]
-    public void Duration_rules(string timesJson, int? expectedMinutes) =>
-        Assert.Equal(
-            expectedMinutes is null ? null : TimeSpan.FromMinutes(expectedMinutes.Value),
-            ExtractRequired(Page($$"""{ "@type": "Recipe", "name": "X", {{timesJson}} }""")).TotalTime);
+    public void Extract_TimeProperties_ReturnsTotalOrPrepPlusCook(string timesJson, int? expectedMinutes)
+    {
+        // Arrange
+        var html = Page($$"""{ "@type": "Recipe", "name": "X", {{timesJson}} }""");
+        var expected = expectedMinutes is null ? (TimeSpan?)null : TimeSpan.FromMinutes(expectedMinutes.Value);
+
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.NotNull(candidate);
+        Assert.Equal(expected, candidate.TotalTime);
+    }
 
     [Fact]
-    public void Ingredients_as_single_string_are_split_on_lines_not_commas() =>
-        Assert.Equal(
-            ["1 onion, diced", "2 cloves garlic"],
-            ExtractRequired(Page("""
-                { "@type": "Recipe", "name": "X", "recipeIngredient": "1 onion, diced\n2 cloves garlic" }
-                """)).Ingredients!);
+    public void Extract_IngredientsAsSingleString_SplitsOnLinesNotCommas()
+    {
+        // Arrange
+        var html = Page("""
+            { "@type": "Recipe", "name": "X", "recipeIngredient": "1 onion, diced\n2 cloves garlic" }
+            """);
+
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.NotNull(candidate);
+        Assert.Equal(["1 onion, diced", "2 cloves garlic"], candidate.Ingredients!);
+    }
 
     [Fact]
-    public void Legacy_ingredients_property_is_used_as_fallback() =>
-        Assert.Equal(
-            ["2 eggs"],
-            ExtractRequired(Page("""{ "@type": "Recipe", "name": "X", "ingredients": ["2 eggs"] }""")).Ingredients!);
+    public void Extract_LegacyIngredientsProperty_UsesItAsFallback()
+    {
+        // Arrange
+        var html = Page("""{ "@type": "Recipe", "name": "X", "ingredients": ["2 eggs"] }""");
+
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.NotNull(candidate);
+        Assert.Equal(["2 eggs"], candidate.Ingredients!);
+    }
 
     [Fact]
-    public void Comma_lists_are_split_trimmed_and_deduplicated() =>
-        Assert.Equal(
-            ["Italian", "Mediterranean"],
-            ExtractRequired(Page("""
-                { "@type": "Recipe", "name": "X", "recipeCuisine": "Italian, Mediterranean,, italian" }
-                """)).Cuisine!);
+    public void Extract_CommaSeparatedCuisine_SplitsTrimsAndDeduplicates()
+    {
+        // Arrange
+        var html = Page("""
+            { "@type": "Recipe", "name": "X", "recipeCuisine": "Italian, Mediterranean,, italian" }
+            """);
+
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.NotNull(candidate);
+        Assert.Equal(["Italian", "Mediterranean"], candidate.Cuisine!);
+    }
 
     [Fact]
-    public void Empty_lists_are_null_not_empty() =>
-        Assert.Null(ExtractRequired(Page("""
+    public void Extract_EmptyKeywordsAndIngredients_ReturnsNullLists()
+    {
+        // Arrange
+        var html = Page("""
             { "@type": "Recipe", "name": "X", "keywords": "", "recipeIngredient": [] }
-            """)).Keywords);
+            """);
+
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.NotNull(candidate);
+        Assert.Null(candidate.Keywords);
+        Assert.Null(candidate.Ingredients);
+    }
 }

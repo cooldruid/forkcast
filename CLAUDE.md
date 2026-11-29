@@ -11,3 +11,15 @@ Then smoke-test it (`curl -s localhost:8090/api/health`, plus whatever the featu
 and tell the user the URL: http://localhost:8090 (the host port can be changed with `FORKCAST_PORT`).
 Don't do this for questions, doc-only edits or work that's still in progress.
 When a feature adds a service (e.g. SearXNG in step 4), add it to `docker-compose.yml`.
+
+## Comments
+
+Do not write comments in code unless explicitly requested or to provide shortcuts (e.g. clickable links in docker-compose.yml to directly navigate to services).
+
+## Tests
+
+- Every test has `// Arrange`, `// Act` and `// Assert` blocks, each marked with that comment
+  (an explicit exception to the comment rule above). Keep a block even when it's one line.
+- Test names follow `<MethodName>_<ShortInputDescription>_<ExpectedBehavior>`, PascalCase within each part,
+  e.g. `Extract_RecipeWithoutName_ReturnsNull`.
+- Test projects live in `src/backend/tests/`.
