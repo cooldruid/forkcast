@@ -1,0 +1,26 @@
+services:
+  # http://localhost:8090
+  # http://localhost:8090/api/questions
+  # http://localhost:8090/api/debug/search?q=vegan%20lentil%20stew%20recipe
+  forkcast:
+    build: .
+    image: forkcast:local
+    environment:
+      DebugEndpoints: "true"
+      Search__BaseUrl: http://searxng:8080/
+    ports:
+      - "${FORKCAST_PORT:-8090}:8080"
+    depends_on:
+      - searxng
+    restart: unless-stopped
+
+  # http://localhost:8091
+  searxng:
+    image: searxng/searxng:2026.12.1-21ec6283b
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-forkcast-local-only}
+    ports:
+      - "127.0.0.1:${SEARXNG_PORT:-8091}:8080"
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro,z
+    restart: unless-stopped

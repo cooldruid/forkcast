@@ -1,0 +1,67 @@
+namespace Forkcast.Domain.Questions;
+
+public sealed record QuestionCatalog
+{
+    public IReadOnlyList<string> BaseTerms { get; init; } = [];
+    public required IReadOnlyList<Question> Questions { get; init; }
+
+    public IReadOnlyList<string> GetErrors()
+    {
+        var errors = new List<string>();
+
+        if (BaseTerms.Any(string.IsNullOrWhiteSpace))
+        {
+            errors.Add("baseTerms must not contain blank terms.");
+        }
+
+        if (Questions.Count == 0)
+        {
+            errors.Add("At least one question is required.");
+        }
+
+        AddDuplicateErrors(errors, "question id", Questions.Select(q => q.Id));
+        AddDuplicateErrors(errors, "queryPosition", Questions.Select(q => q.QueryPosition));
+        AddDuplicateErrors(errors, "dropOrder", Questions.Select(q => q.DropOrder));
+
+        foreach (var question in Questions)
+        {
+            if (string.IsNullOrWhiteSpace(question.Id) || string.IsNullOrWhiteSpace(question.Text))
+            {
+                errors.Add($"Question '{question.Id}' has a blank id or text.");
+            }
+
+            if (question.Options.Count == 0)
+            {
+                errors.Add($"Question '{question.Id}' has no options.");
+            }
+
+            AddDuplicateErrors(errors, $"option id in question '{question.Id}'", question.Options.Select(o => o.Id));
+
+            foreach (var option in question.Options)
+            {
+                if (string.IsNullOrWhiteSpace(option.Id) || string.IsNullOrWhiteSpace(option.Label))
+                {
+                    errors.Add($"Question '{question.Id}' has an option with a blank id or label.");
+                }
+
+                if (option.MaxMinutes <= 0)
+                {
+                    errors.Add($"Option '{question.Id}/{option.Id}' needs a positive maxMinutes.");
+                }
+
+                if (option.Terms.Count == 0 || option.Terms.Any(string.IsNullOrWhiteSpace))
+                {
+                    errors.Add($"Option '{question.Id}/{option.Id}' needs at least one term and no blank terms.");
+                }
+            }
+        }
+
+        return errors;
+    }
+
+    private static void AddDuplicateErrors<T>(List<string> errors, string name, IEnumerable<T> values) =>
+        errors.AddRange(values
+            .GroupBy(v => v)
+            .Where(g => g.Count() > 1)
+            .Select(g => $"Duplicate {name}: '{g.Key}'."));
+}

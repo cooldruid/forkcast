@@ -12,6 +12,8 @@ RUN npm run build
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend
 WORKDIR /src
 COPY src/backend/Forkcast.Api/Forkcast.Api.csproj Forkcast.Api/
+COPY src/backend/Forkcast.Domain/Forkcast.Domain.csproj Forkcast.Domain/
+COPY src/backend/Forkcast.Infrastructure.Search/Forkcast.Infrastructure.Search.csproj Forkcast.Infrastructure.Search/
 RUN dotnet restore Forkcast.Api/Forkcast.Api.csproj
 COPY src/backend/ ./
 RUN dotnet publish Forkcast.Api/Forkcast.Api.csproj -c Release -o /app --no-restore

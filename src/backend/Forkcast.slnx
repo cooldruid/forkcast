@@ -1,3 +1,10 @@
 <Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/Forkcast.Api.Tests/Forkcast.Api.Tests.csproj" />
+    <Project Path="tests/Forkcast.Domain.Tests/Forkcast.Domain.Tests.csproj" />
+    <Project Path="tests/Forkcast.Infrastructure.Search.Tests/Forkcast.Infrastructure.Search.Tests.csproj" />
+  </Folder>
   <Project Path="Forkcast.Api/Forkcast.Api.csproj" />
+  <Project Path="Forkcast.Domain/Forkcast.Domain.csproj" />
+  <Project Path="Forkcast.Infrastructure.Search/Forkcast.Infrastructure.Search.csproj" />
 </Solution>
