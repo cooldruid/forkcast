@@ -1,0 +1,57 @@
+{
+  "baseTerms": ["vegan"],
+  "questions": [
+    {
+      "id": "format",
+      "text": "What kind of dish?",
+      "queryPosition": 4,
+      "dropOrder": 3,
+      "options": [
+        { "id": "soup", "label": "Soup", "terms": ["soup"] },
+        { "id": "pasta", "label": "Pasta", "terms": ["pasta"] },
+        { "id": "rice", "label": "Rice dish", "terms": ["rice"] },
+        { "id": "salad", "label": "Salad", "terms": ["salad"] },
+        { "id": "stew", "label": "Stew", "terms": ["stew"] },
+        { "id": "bake", "label": "Bake", "terms": ["bake"] },
+        { "id": "sandwich", "label": "Sandwich / wrap", "terms": ["sandwich", "wrap"] }
+      ]
+    },
+    {
+      "id": "cuisine",
+      "text": "Which cuisine?",
+      "queryPosition": 3,
+      "dropOrder": 2,
+      "options": [
+        { "id": "italian", "label": "Italian", "terms": ["italian"] },
+        { "id": "mexican", "label": "Mexican", "terms": ["mexican"] },
+        { "id": "indian", "label": "Indian", "terms": ["indian"] },
+        { "id": "asian", "label": "Asian", "terms": ["asian"] }
+      ]
+    },
+    {
+      "id": "main",
+      "text": "What's the main thing?",
+      "queryPosition": 2,
+      "dropOrder": 4,
+      "options": [
+        { "id": "tofu", "label": "Tofu", "terms": ["tofu"] },
+        { "id": "chickpeas", "label": "Chickpeas", "terms": ["chickpeas"] },
+        { "id": "lentils", "label": "Lentils", "terms": ["lentils"] },
+        { "id": "beans", "label": "Beans", "terms": ["beans"] },
+        { "id": "mushrooms", "label": "Mushrooms", "terms": ["mushrooms"] },
+        { "id": "potatoes", "label": "Potatoes", "terms": ["potatoes"] },
+        { "id": "cauliflower", "label": "Cauliflower", "terms": ["cauliflower"] },
+        { "id": "eggplant", "label": "Eggplant", "terms": ["eggplant"] }
+      ]
+    },
+    {
+      "id": "time",
+      "text": "How much time?",
+      "queryPosition": 1,
+      "dropOrder": 1,
+      "options": [
+        { "id": "quick", "label": "Quick", "terms": ["quick", "30 minute"], "maxMinutes": 30 }
+      ]
+    }
+  ]
+}

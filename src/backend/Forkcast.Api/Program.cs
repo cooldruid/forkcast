@@ -1,13 +1,55 @@
+using Forkcast.Api.Batches;
+using Forkcast.Api.Debug;
+using Forkcast.Api.Errors;
+using Forkcast.Api.Questions;
+using Forkcast.Domain.Batches;
+using Forkcast.Domain.Queries;
+using Forkcast.Domain.Questions;
+using Forkcast.Domain.Selection;
+using Forkcast.Infrastructure.Search;
+
 var builder = WebApplication.CreateBuilder(args);
+
+var questionsPath = Path.Combine(
+    builder.Environment.ContentRootPath,
+    builder.Configuration["QuestionsFile"] ?? "questions.json");
+
+builder.Services.AddSingleton(QuestionCatalogLoader.Load(questionsPath));
+builder.Services.AddSingleton(Random.Shared);
+builder.Services.AddSingleton<AnswerResolver>();
+builder.Services.AddSingleton<QueryBuilder>();
+
+var selectionOptions = builder.Configuration.GetSection("Selection").Get<SelectionOptions>() ?? new SelectionOptions();
+ArgumentOutOfRangeException.ThrowIfNegativeOrZero(selectionOptions.BatchSize);
+
+builder.Services.AddSingleton(selectionOptions);
+builder.Services.AddSingleton<CandidateValidator>();
+builder.Services.AddSingleton<CandidateRanker>();
+builder.Services.AddSingleton<CandidateDeduplicator>();
+builder.Services.AddSingleton<CandidateSelector>();
+builder.Services.AddTransient<BatchService>();
+
+builder.Services.AddRecipeSearch(builder.Configuration.GetSection("Search"));
+
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+
 var app = builder.Build();
 
-// Serve the built frontend from wwwroot (populated in the Docker image).
+app.UseExceptionHandler(new ExceptionHandlerOptions { SuppressDiagnosticsCallback = _ => false });
+
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
+app.MapGet("/api/questions", (QuestionCatalog catalog) => catalog.Questions.Select(QuestionResponse.From));
+app.MapBatchEndpoints();
 
-// SPA fallback: any non-file, non-API route gets index.html.
+if (app.Configuration.GetValue<bool>("DebugEndpoints"))
+{
+    app.MapDebugEndpoints();
+}
+
 app.MapFallbackToFile("index.html");
 
 app.Run();

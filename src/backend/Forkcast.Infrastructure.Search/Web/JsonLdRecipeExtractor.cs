@@ -58,24 +58,20 @@ public sealed class JsonLdRecipeExtractor
             return null;
         }
 
-        JsonDocument parsed;
         try
         {
-            parsed = JsonDocument.Parse(json, JsonOptions);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
+            using var parsed = JsonDocument.Parse(json, JsonOptions);
 
-        using (parsed)
-        {
             var nodesById = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
             IndexNodes(parsed.RootElement, nodesById, 0);
 
             return FindRecipe(parsed.RootElement, 0) is { } recipe
                 ? Map(recipe, pageUrl, nodesById)
                 : null;
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException)
+        {
+            return null;
         }
     }
 
@@ -211,7 +207,6 @@ public sealed class JsonLdRecipeExtractor
         {
             Title = title,
             Url = pageUrl,
-            Source = RecipeSourceKind.Web,
             ImageUrl = GetImageUrl(recipe, pageUrl, nodesById),
             TotalTime = GetTotalTime(recipe),
             Ingredients = GetStrings(recipe, "recipeIngredient", ListSplit.Lines)

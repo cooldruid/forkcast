@@ -1,0 +1,265 @@
+using Forkcast.Domain.Questions;
+using Forkcast.Domain.Selection;
+
+namespace Forkcast.Domain.Tests.Selection;
+
+public class CandidateValidatorTests
+{
+    private readonly CandidateValidator _validator = new(new QuestionCatalog
+    {
+        BaseTerms = ["vegan"],
+        Questions =
+        [
+            CreateQuestion("format", CreateOption("stew", "stew"), CreateOption("sandwich", "sandwich", "wrap")),
+            CreateQuestion("main", CreateOption("lentils", "lentils")),
+            CreateQuestion("time", CreateOption("quick", "quick", "30 minute") with { MaxMinutes = 30 }),
+        ],
+    });
+
+    private static Question CreateQuestion(string id, params AnswerOption[] options) =>
+        new() { Id = id, Text = id, QueryPosition = 1, DropOrder = 1, Options = options };
+
+    private static AnswerOption CreateOption(string id, params string[] terms) =>
+        new() { Id = id, Label = id, Terms = terms };
+
+    private static Dictionary<string, string?> Select(params (string Question, string? Option)[] selections) =>
+        selections.ToDictionary(s => s.Question, s => s.Option);
+
+    [Theory]
+    [InlineData("Red Lentil Soup", true)]
+    [InlineData("LENTILS with rice", true)]
+    [InlineData("Hearty Stew", true)]
+    [InlineData("Stewed Cabbage", true)]
+    [InlineData("Chocolate Cake", false)]
+    [InlineData("Vegan Chocolate Cake", false)]
+    [InlineData("Quick Chocolate Cake", false)]
+    public void IsValid_TitleAgainstAnswers_MatchesAnyKeyTerm(string title, bool expected)
+    {
+        // Arrange
+        var candidate = Candidates.Create(title);
+        var answers = new Answers { Selections = Select(("main", "lentils"), ("format", "stew")) };
+
+        // Act
+        var isValid = _validator.IsValid(candidate, answers);
+
+        // Assert
+        Assert.Equal(expected, isValid);
+    }
+
+    [Theory]
+    [InlineData("Potato Gratin", "potatoes")]
+    [InlineData("Summer Berry Bowl", "berries")]
+    [InlineData("Oat Cookie", "cookies")]
+    [InlineData("Jalapeño Poppers", "jalapeno")]
+    [InlineData("Loaded Sandwiches", "sandwich")]
+    [InlineData("Shepherd's Pie with Peas", "pea")]
+    public void IsValid_TitleWithPluralOrAccentVariant_Matches(string title, string wanted)
+    {
+        // Arrange
+        var candidate = Candidates.Create(title);
+        var answers = new Answers { PositiveIngredients = [wanted] };
+
+        // Act
+        var isValid = _validator.IsValid(candidate, answers);
+
+        // Assert
+        Assert.True(isValid);
+    }
+
+    [Fact]
+    public void IsValid_ShortTermInsideLongerWord_DoesNotMatch()
+    {
+        // Arrange
+        var candidate = Candidates.Create("Peanut Noodles");
+        var answers = new Answers { PositiveIngredients = ["pea"] };
+
+        // Act
+        var isValid = _validator.IsValid(candidate, answers);
+
+        // Assert
+        Assert.False(isValid);
+    }
+
+    [Theory]
+    [InlineData("Lentil", "x", "x")]
+    [InlineData("x", "Stews", "x")]
+    [InlineData("x", "x", "red lentils")]
+    public void IsValid_OnlyMetadataContainsTerm_ReturnsTrue(string cuisine, string category, string keyword)
+    {
+        // Arrange
+        var candidate = Candidates.Create("Dal Tadka") with
+        {
+            Cuisine = [cuisine],
+            Category = [category],
+            Keywords = [keyword],
+        };
+        var answers = new Answers { Selections = Select(("main", "lentils"), ("format", "stew")) };
+
+        // Act
+        var isValid = _validator.IsValid(candidate, answers);
+
+        // Assert
+        Assert.True(isValid);
+    }
+
+    [Fact]
+    public void IsValid_AlternativeTermInTitle_ReturnsTrue()
+    {
+        // Arrange
+        var candidate = Candidates.Create("Hummus Wrap");
+        var answers = new Answers { Selections = Select(("format", "sandwich")) };
+
+        // Act
+        var isValid = _validator.IsValid(candidate, answers);
+
+        // Assert
+        Assert.True(isValid);
+    }
+
+    [Fact]
+    public void IsValid_WantedIngredientOnlyInIngredients_ReturnsTrue()
+    {
+        // Arrange
+        var candidate = Candidates.Create("Green Curry") with { Ingredients = ["200 g spinach"] };
+        var answers = new Answers { PositiveIngredients = ["spinach"] };
+
+        // Act
+        var isValid = _validator.IsValid(candidate, answers);
+
+        // Assert
+        Assert.True(isValid);
+    }
+
+    [Fact]
+    public void IsValid_NoKeyTerms_SkipsRelevance()
+    {
+        // Arrange
+        var candidate = Candidates.Create("Anything");
+        var answers = new Answers { Selections = Select(("time", "quick")) };
+
+        // Act
+        var isValid = _validator.IsValid(candidate, answers);
+
+        // Assert
+        Assert.True(isValid);
+    }
+
+    [Theory]
+    [InlineData(29, true)]
+    [InlineData(30, true)]
+    [InlineData(31, false)]
+    public void IsValid_QuickSelected_RejectsOnlyLongerTimes(int minutes, bool expected)
+    {
+        // Arrange
+        var candidate = Candidates.Create("Lentil Stew") with { TotalTime = TimeSpan.FromMinutes(minutes) };
+        var answers = new Answers { Selections = Select(("time", "quick"), ("main", "lentils"), ("format", "stew")) };
+
+        // Act
+        var isValid = _validator.IsValid(candidate, answers);
+
+        // Assert
+        Assert.Equal(expected, isValid);
+    }
+
+    [Fact]
+    public void IsValid_QuickSelectedWithMissingTime_ReturnsTrue()
+    {
+        // Arrange
+        var candidate = Candidates.Create("Lentil Stew");
+        var answers = new Answers { Selections = Select(("time", "quick"), ("main", "lentils"), ("format", "stew")) };
+
+        // Act
+        var isValid = _validator.IsValid(candidate, answers);
+
+        // Assert
+        Assert.True(isValid);
+    }
+
+    [Fact]
+    public void IsValid_LongTimeWithoutTimeAnswer_ReturnsTrue()
+    {
+        // Arrange
+        var candidate = Candidates.Create("Lentil Stew") with { TotalTime = TimeSpan.FromHours(5) };
+        var answers = new Answers { Selections = Select(("main", "lentils"), ("format", "stew")) };
+
+        // Act
+        var isValid = _validator.IsValid(candidate, answers);
+
+        // Assert
+        Assert.True(isValid);
+    }
+
+    [Theory]
+    [InlineData("mushroom")]
+    [InlineData("MUSHROOMS")]
+    [InlineData("button mushroom")]
+    [InlineData("shroom")]
+    public void IsValid_NegativeIngredientInIngredients_ReturnsFalse(string negative)
+    {
+        // Arrange
+        var candidate = Candidates.Create("Lentil Stew") with { Ingredients = ["1 carrot", "200 g Button Mushrooms, sliced"] };
+        var answers = new Answers { Selections = Select(("main", "lentils"), ("format", "stew")), NegativeIngredients = [negative] };
+
+        // Act
+        var isValid = _validator.IsValid(candidate, answers);
+
+        // Assert
+        Assert.False(isValid);
+    }
+
+    [Fact]
+    public void IsValid_PluralNegativeAndSingularIngredient_ReturnsFalse()
+    {
+        // Arrange
+        var candidate = Candidates.Create("Lentil Stew") with { Ingredients = ["1 onion, diced"] };
+        var answers = new Answers { Selections = Select(("main", "lentils"), ("format", "stew")), NegativeIngredients = ["onions"] };
+
+        // Act
+        var isValid = _validator.IsValid(candidate, answers);
+
+        // Assert
+        Assert.False(isValid);
+    }
+
+    [Fact]
+    public void IsValid_NegativeNotInIngredients_ReturnsTrue()
+    {
+        // Arrange
+        var candidate = Candidates.Create("Lentil Stew") with { Ingredients = ["1 carrot"] };
+        var answers = new Answers { Selections = Select(("main", "lentils"), ("format", "stew")), NegativeIngredients = ["onion", " "] };
+
+        // Act
+        var isValid = _validator.IsValid(candidate, answers);
+
+        // Assert
+        Assert.True(isValid);
+    }
+
+    [Fact]
+    public void IsValid_NegativeIngredientWithMissingIngredients_ReturnsTrue()
+    {
+        // Arrange
+        var candidate = Candidates.Create("Lentil Stew");
+        var answers = new Answers { Selections = Select(("main", "lentils"), ("format", "stew")), NegativeIngredients = ["onion"] };
+
+        // Act
+        var isValid = _validator.IsValid(candidate, answers);
+
+        // Assert
+        Assert.True(isValid);
+    }
+
+    [Fact]
+    public void IsValid_NegativeIngredientOnlyInTitle_ReturnsFalse()
+    {
+        // Arrange
+        var candidate = Candidates.Create("Mushroom Lentil Stew");
+        var answers = new Answers { Selections = Select(("main", "lentils")), NegativeIngredients = ["mushrooms"] };
+
+        // Act
+        var isValid = _validator.IsValid(candidate, answers);
+
+        // Assert
+        Assert.False(isValid);
+    }
+}

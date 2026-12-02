@@ -22,6 +22,12 @@ Do not write comments in code unless explicitly requested or to provide shortcut
 - Infrastructure projects are named `Forkcast.Infrastructure.<Concern>`, one per concern
   (e.g. `Forkcast.Infrastructure.Search`; a database would get its own project).
 
+## Errors
+
+- Don't swallow errors. A failure must reach the API as a failure status code (ProblemDetails with a user-facing
+  `detail`, no internals) and the user as a snackbar message. Catch only to add context or clean up, then rethrow.
+- Expected outcomes for one item among many (e.g. one recipe page returning 403) may be logged and skipped.
+
 ## Tests
 
 - Every test has `// Arrange`, `// Act` and `// Assert` blocks, each marked with that comment

@@ -1,4 +1,3 @@
-using Forkcast.Domain;
 using Forkcast.Infrastructure.Search.Web;
 
 namespace Forkcast.Infrastructure.Search.Tests.Web;
@@ -28,7 +27,6 @@ public class JsonLdRecipeExtractorTests
         Assert.NotNull(candidate);
         Assert.Equal("Weeknight Chicken Curry", candidate.Title);
         Assert.Equal(PageUrl, candidate.Url);
-        Assert.Equal(RecipeSourceKind.Web, candidate.Source);
         Assert.Equal(new Uri("https://example.com/img/curry.jpg"), candidate.ImageUrl);
         Assert.Equal(TimeSpan.FromMinutes(45), candidate.TotalTime);
         Assert.Equal(["500 g chicken thighs", "1 onion, diced", "2 tbsp curry paste"], candidate.Ingredients!);
@@ -337,5 +335,18 @@ public class JsonLdRecipeExtractorTests
         Assert.NotNull(candidate);
         Assert.Null(candidate.Keywords);
         Assert.Null(candidate.Ingredients);
+    }
+
+    [Fact]
+    public void Extract_InvalidUnicodeEscapeInName_ReturnsNull()
+    {
+        // Arrange
+        var html = Page("""{ "@type": "Recipe", "name": "\ud800" }""");
+
+        // Act
+        var candidate = _extractor.Extract(html, PageUrl);
+
+        // Assert
+        Assert.Null(candidate);
     }
 }
