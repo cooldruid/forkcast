@@ -4,7 +4,7 @@ using System.Xml;
 using AngleSharp.Html.Parser;
 using Forkcast.Domain;
 
-namespace Forkcast.Integration.Web;
+namespace Forkcast.Infrastructure.Search.Web;
 
 public sealed class JsonLdRecipeExtractor
 {
@@ -314,12 +314,6 @@ public sealed class JsonLdRecipeExtractor
         }
 
         return uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps ? uri : null;
-    }
-
-    private enum ListSplit
-    {
-        Commas,
-        Lines,
     }
 
     private static string? GetText(JsonElement node, string property)

@@ -1,7 +1,7 @@
 using Forkcast.Domain;
-using Forkcast.Integration.Web;
+using Forkcast.Infrastructure.Search.Web;
 
-namespace Forkcast.Integration.Tests.Web;
+namespace Forkcast.Infrastructure.Search.Tests.Web;
 
 public class JsonLdRecipeExtractorTests
 {

@@ -2,7 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Forkcast.Domain\Forkcast.Domain.csproj" />
-    <ProjectReference Include="..\Forkcast.Integration\Forkcast.Integration.csproj" />
+    <ProjectReference Include="..\Forkcast.Infrastructure.Search\Forkcast.Infrastructure.Search.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

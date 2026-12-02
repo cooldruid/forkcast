@@ -140,12 +140,13 @@ Clean-architecture layout under `src/backend/`, dependencies pointing inward:
 | Project | Contains | Depends on |
 |---|---|---|
 | `Forkcast.Domain` | `Candidate`, the `IRecipeSource` port, and the pure logic: QueryBuilder, Validator, ranking | nothing |
-| `Forkcast.Integration` | Adapters that produce `Candidate`s: `Web/` (JSON-LD extractor, `ISearchProvider` + SearXNG, `WebRecipeSource`) and `Mealie/` | Domain |
-| `Forkcast.Api` | Composition root, endpoints, static frontend | Domain, Integration |
+| `Forkcast.Infrastructure.Search` | Adapters that produce `Candidate`s: `Web/` (JSON-LD extractor, `ISearchProvider` + SearXNG, `WebRecipeSource`) and `Mealie/` | Domain |
+| `Forkcast.Api` | Composition root, endpoints, static frontend | Domain, Infrastructure.Search |
 | `tests/*.Tests` | One test project per project under test | that project |
 
-The domain only ever sees clean `Candidate`s: HTML, JSON-LD and search engines stay inside Integration.
+The domain only ever sees clean `Candidate`s: HTML, JSON-LD and search engines stay inside Infrastructure.Search.
 `ISearchProvider` is an implementation detail of `WebRecipeSource` there, not a domain port.
+Infrastructure is split by concern, one `Forkcast.Infrastructure.<Concern>` project each; a database would get its own.
 No separate Application project yet; the only use case (get a batch) lives in Domain until there are more.
 
 **Frontend:** Vite + React + TypeScript SPA, built as static files.

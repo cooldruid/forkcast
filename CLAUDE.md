@@ -16,6 +16,12 @@ When a feature adds a service (e.g. SearXNG in step 4), add it to `docker-compos
 
 Do not write comments in code unless explicitly requested or to provide shortcuts (e.g. clickable links in docker-compose.yml to directly navigate to services).
 
+## Code structure
+
+- Every class, interface, enum, record and struct gets its own file named after it; no nested types.
+- Infrastructure projects are named `Forkcast.Infrastructure.<Concern>`, one per concern
+  (e.g. `Forkcast.Infrastructure.Search`; a database would get its own project).
+
 ## Tests
 
 - Every test has `// Arrange`, `// Act` and `// Assert` blocks, each marked with that comment
