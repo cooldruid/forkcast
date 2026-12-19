@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { GENERIC_MESSAGE } from '../errors/toMessage'
 import { UserError } from '../errors/UserError'
-import { fetchBatch } from './client'
+import { fetchBatch, fetchNextQuestion } from './client'
 
-const answers = { selections: {}, positiveIngredients: [], negativeIngredients: [] }
+const evidence = { answers: [], positiveIngredients: [], negativeIngredients: [] }
 
 function callFetchBatch() {
-  return fetchBatch(answers, [], new AbortController().signal)
+  return fetchBatch(evidence, [], [], 1, 0, new AbortController().signal)
 }
 
 afterEach(() => vi.unstubAllGlobals())
@@ -44,5 +44,44 @@ describe('client', () => {
 
     // Assert
     expect(error).toEqual(new UserError("Can't reach the server. Check your connection and try again."))
+  })
+
+  test('fetchBatch_EvidenceFeedbackAndPaging_PostsThemCappedInTheBody', async () => {
+    // Arrange
+    let body: unknown = null
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      body = JSON.parse(init.body as string)
+      return new Response(JSON.stringify({ cards: [] }), { status: 200 })
+    })
+    const answered = { ...evidence, answers: [{ questionId: 'warm', value: 'yes' as const }], negativeIngredients: ['celery'] }
+    const feedback = Array.from({ length: 501 }, (_, index) => ({ selections: { main: `m${index}` }, liked: true }))
+
+    // Act
+    await fetchBatch(answered, feedback, ['https://a.com/1'], 123, 2, new AbortController().signal)
+
+    // Assert
+    expect(body).toEqual({
+      ...answered,
+      feedback: feedback.slice(1),
+      seenUrls: ['https://a.com/1'],
+      seed: 123,
+      round: 2,
+    })
+  })
+
+  test('fetchNextQuestion_Evidence_PostsItToTheQuizEndpoint', async () => {
+    // Arrange
+    let url = ''
+    vi.stubGlobal('fetch', async (requestUrl: string) => {
+      url = requestUrl
+      return new Response(JSON.stringify({ question: null, progress: 1 }), { status: 200 })
+    })
+
+    // Act
+    const step = await fetchNextQuestion(evidence, new AbortController().signal)
+
+    // Assert
+    expect(url).toBe('/api/quiz/next')
+    expect(step).toEqual({ question: null, progress: 1 })
   })
 })

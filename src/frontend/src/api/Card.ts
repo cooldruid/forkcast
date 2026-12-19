@@ -4,4 +4,5 @@ export interface Card {
   imageUrl: string | null
   totalMinutes: number | null
   source: string
+  selections: Record<string, string>
 }

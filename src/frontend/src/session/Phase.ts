@@ -1,1 +1,1 @@
-export type Phase = 'questions' | 'fetching' | 'swiping' | 'results'
+export type Phase = 'quiz' | 'fetching' | 'swiping' | 'results'

@@ -1,12 +1,15 @@
-import type { Answers } from '../api/Answers'
 import type { Batch } from '../api/Batch'
+import type { QuizAnswer } from '../api/QuizAnswer'
 
 export type SessionAction =
-  | { type: 'submit'; answers: Answers }
+  | { type: 'answer'; answer: QuizAnswer }
+  | { type: 'back' }
+  | { type: 'ingredientsChanged'; positiveIngredients: string[]; negativeIngredients: string[] }
+  | { type: 'showMe'; positiveIngredients: string[]; negativeIngredients: string[] }
   | { type: 'fetchMore' }
   | { type: 'batchLoaded'; batch: Batch }
   | { type: 'batchFailed'; message: string }
   | { type: 'errorRaised'; message: string }
   | { type: 'errorDismissed' }
   | { type: 'swipe'; liked: boolean }
-  | { type: 'startOver' }
+  | { type: 'startOver'; seed: number }

@@ -1,22 +1,36 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
-import type { Answers } from '../api/Answers'
+import type { AnswerValue } from '../api/AnswerValue'
 import { fetchBatch } from '../api/client'
 import { toMessage } from '../errors/toMessage'
-import { initialSession, sessionReducer } from './sessionReducer'
+import type { Session } from './Session'
+import { randomSeed } from './randomSeed'
+import { createSession, sessionReducer } from './sessionReducer'
 
 export function useSession() {
-  const [session, dispatch] = useReducer(sessionReducer, initialSession)
+  const [session, dispatch] = useReducer(sessionReducer, undefined, () => createSession(randomSeed()))
   const request = useRef<AbortController | null>(null)
 
   useEffect(() => () => request.current?.abort(), [])
 
-  async function load(answers: Answers, seenUrls: string[]) {
+  async function load(current: Session) {
     request.current?.abort()
     const controller = new AbortController()
     request.current = controller
 
     try {
-      const batch = await fetchBatch(answers, seenUrls, controller.signal)
+      const evidence = {
+        answers: current.answers,
+        positiveIngredients: current.positiveIngredients,
+        negativeIngredients: current.negativeIngredients,
+      }
+      const batch = await fetchBatch(
+        evidence,
+        current.feedback,
+        current.seenUrls,
+        current.seed,
+        current.round,
+        controller.signal,
+      )
       if (!controller.signal.aborted) {
         dispatch({ type: 'batchLoaded', batch })
       }
@@ -37,20 +51,29 @@ export function useSession() {
     session,
     raiseError,
     dismissError,
-    submit(answers: Answers) {
-      dispatch({ type: 'submit', answers })
-      void load(answers, [])
+    answer(questionId: string, value: AnswerValue) {
+      dispatch({ type: 'answer', answer: { questionId, value } })
+    },
+    back() {
+      dispatch({ type: 'back' })
+    },
+    changeIngredients(positiveIngredients: string[], negativeIngredients: string[]) {
+      dispatch({ type: 'ingredientsChanged', positiveIngredients, negativeIngredients })
+    },
+    showMe(positiveIngredients: string[], negativeIngredients: string[]) {
+      dispatch({ type: 'showMe', positiveIngredients, negativeIngredients })
+      void load({ ...session, positiveIngredients, negativeIngredients })
     },
     fetchMore() {
       dispatch({ type: 'fetchMore' })
-      void load(session.answers, session.seenUrls)
+      void load(session)
     },
     swipe(liked: boolean) {
       dispatch({ type: 'swipe', liked })
     },
     startOver() {
       request.current?.abort()
-      dispatch({ type: 'startOver' })
+      dispatch({ type: 'startOver', seed: randomSeed() })
     },
   }
 }
