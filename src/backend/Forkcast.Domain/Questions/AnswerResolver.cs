@@ -19,7 +19,7 @@ public sealed class AnswerResolver(QuestionCatalog catalog, Random random)
 
         foreach (var question in catalog.Questions.OrderByDescending(q => q.DropOrder))
         {
-            var allowed = question.Options.Where(o => !MatchesAny(o, unwanted)).ToList();
+            var allowed = question.Options.Where(o => !o.MatchesAny(unwanted)).ToList();
             if (allowed.Count > 0)
             {
                 var option = allowed[random.Next(allowed.Count)];
@@ -41,9 +41,4 @@ public sealed class AnswerResolver(QuestionCatalog catalog, Random random)
             RandomPicks = picks,
         };
     }
-
-    private static bool MatchesAny(AnswerOption option, List<string> unwanted) =>
-        option.Terms.Any(term => unwanted.Any(u =>
-            term.Contains(u, StringComparison.OrdinalIgnoreCase)
-            || u.Contains(term, StringComparison.OrdinalIgnoreCase)));
 }

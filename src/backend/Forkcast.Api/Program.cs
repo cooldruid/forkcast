@@ -32,6 +32,8 @@ if (quizOptions.GetErrors() is { Count: > 0 } quizErrors)
 }
 
 builder.Services.AddSingleton(quizOptions);
+builder.Services.AddSingleton<HypothesisSpace>();
+builder.Services.AddSingleton<BeliefCalculator>();
 builder.Services.AddSingleton<CandidateValidator>();
 builder.Services.AddSingleton<CandidateRanker>();
 builder.Services.AddSingleton<CandidateDeduplicator>();

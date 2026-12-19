@@ -8,4 +8,9 @@ public sealed record AnswerOption
     public int? MaxMinutes { get; init; }
     public double Prior { get; init; } = 1;
     public IReadOnlyDictionary<string, double> Traits { get; init; } = new Dictionary<string, double>();
+
+    public bool MatchesAny(IEnumerable<string> ingredients) =>
+        Terms.Any(term => ingredients.Any(ingredient =>
+            term.Contains(ingredient, StringComparison.OrdinalIgnoreCase)
+            || ingredient.Contains(term, StringComparison.OrdinalIgnoreCase)));
 }
