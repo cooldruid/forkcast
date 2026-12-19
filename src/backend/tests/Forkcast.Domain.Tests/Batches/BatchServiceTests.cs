@@ -22,7 +22,6 @@ public class BatchServiceTests
         new()
         {
             Id = id,
-            Text = id,
             QueryPosition = queryPosition,
             DropOrder = dropOrder,
             Options = [new AnswerOption { Id = option, Label = option, Terms = [option] }],

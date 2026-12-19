@@ -37,8 +37,8 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
 [Quiz] ◄──────────── "Start over"
 ```
 
-1. **Quiz.** One question at a time, as big buttons. Trait questions are **Yes / No / Don't care**; direct questions show
-   up to four likely options plus **Don't care**. A "getting warmer" meter shows how sure the app is.
+1. **Quiz.** One question at a time. Every question is answered **Yes / No / I don't know**, whether it's about a trait
+   ("Something warm?") or a single option ("Indian?", "Lentils?"). A "getting warmer" meter shows how sure the app is.
    - **Just show me** is always visible and ends the quiz (with no answers it acts as "surprise me").
    - **Back** undoes the last answer.
    - "Ingredients in mind?" expands the optional free-text **wanted** and **avoided** ingredient fields. Not a question; doesn't count.
@@ -77,16 +77,17 @@ now, but **only as evidence**: they shift probabilities toward concrete options 
 - A hypothesis's trait value is the **mean of the values defined by its options**; 0.5 (no opinion) if none defines it.
 - A **trait question** asks about one trait: "Something warm?", "In the mood for spicy?", "Eat it with your hands?".
 - Trait answers are soft, so one careless tap doesn't rule anything out. With noise ε (`Quiz:AnswerNoise`, 0.1):
-  `P(yes | h) = ε + (1 − 2ε) · trait(h)`, `P(no | h) = 1 − P(yes | h)`. **Don't care** changes nothing.
+  `P(yes | h) = ε + (1 − 2ε) · trait(h)`, `P(no | h) = 1 − P(yes | h)`. **I don't know** changes nothing.
 
-### 4.3 Direct questions
+### 4.3 Option questions
 
-- Every dimension can also be asked directly ("Which cuisine?"). It shows the dimension's top `Quiz:MaxDirectOptions`
-  options by current probability (those at or above `Quiz:MinOptionProbability`), plus Don't care.
-  A dimension with a single option (time → "quick") is shown as Yes / Don't care ("In a hurry?").
-- Direct answers are **hard**: picking an option keeps only hypotheses with that option (the user said so explicitly).
-- Every question has an `effort` (default 1) for its attention cost; direct questions are set higher, so the quiz prefers
-  playful yes/no questions and only asks directly once a few options remain and the answer would decide a lot.
+- Every option of every dimension can be asked on its own as a yes/no question ("Indian?", "Lentils?", "In a hurry?"),
+  with the option's `text` (default: its label plus "?"). This is how ingredients (the `main` options) get asked,
+  one at a time, when they score best. The question id is `<dimension>:<option>`.
+- Option answers are **hard**: yes keeps only hypotheses with that option, no removes them (the user said so explicitly).
+  After a yes, the other options of that dimension have no gain left and aren't asked.
+- Every question has an `effort` (default 1) for its attention cost; an option question uses its dimension's `effort`.
+  Option questions gain more per answer than noisy trait questions, so dimensions are set higher to keep a mix.
 
 ### 4.4 Picking the next question and stopping
 
@@ -95,7 +96,7 @@ now, but **only as evidence**: they shift probabilities toward concrete options 
   minus the expected entropy after the answer, weighted by how likely each answer is. Pick the highest `gain / effort`;
   ties go to config order.
 - Stop (the quiz is done) when any of these is true:
-  - `Quiz:MaxQuestions` answers given (Don't care counts: attention was spent),
+  - `Quiz:MaxQuestions` answers given (I don't know counts: attention was spent),
   - the best question's gain is below `Quiz:MinGain`,
   - the `Quiz:QueriesPerBatch` most likely hypotheses together hold at least `Quiz:StopMass` of the probability.
 - The warmer meter shows `progress = min(1, max(answers / MaxQuestions, topMass / StopMass))`.
@@ -247,7 +248,7 @@ No separate Application project yet; the use cases (next question, get a batch) 
 ## 8. Configuration
 
 - `questions.json`: dimensions (options, terms, priors, traits, `anyPrior`, `effort`), trait questions, `baseTerms`
-- Quiz tuning (`Quiz:*`): `MaxQuestions`, `MinGain`, `StopMass`, `AnswerNoise`, `MaxDirectOptions`, `MinOptionProbability`,
+- Quiz tuning (`Quiz:*`): `MaxQuestions`, `MinGain`, `StopMass`, `AnswerNoise`,
   `MinTerms`, `QueriesPerBatch`, `IngredientBoost`, `LikeFactor`, `SkipFactor`
 - SearXNG base URL, page budget, concurrency, timeouts and page size limit (`Search:*`); `DebugEndpoints`
 - Batch size (`Selection:BatchSize`), minimum before fallbacks (`Selection:MinResults`); the quick-time threshold is `maxMinutes` in `questions.json`

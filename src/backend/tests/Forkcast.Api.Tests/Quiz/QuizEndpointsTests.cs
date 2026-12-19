@@ -1,0 +1,110 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using Forkcast.Api.Quiz;
+using Forkcast.Domain.Quiz;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace Forkcast.Api.Tests.Quiz;
+
+public class QuizEndpointsTests(WebApplicationFactory<Program> factory)
+    : IClassFixture<WebApplicationFactory<Program>>
+{
+    [Fact]
+    public async Task PostNext_NoAnswers_ReturnsQuestion()
+    {
+        // Arrange
+        using var client = factory.CreateClient();
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/quiz/next", new QuizRequest());
+
+        // Assert
+        var step = await response.Content.ReadFromJsonAsync<QuizStepResponse>();
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(step?.Question);
+        Assert.InRange(step.Progress, 0, 0.99);
+    }
+
+    [Fact]
+    public async Task PostNext_MaxQuestionsAnswered_ReturnsNullQuestion()
+    {
+        // Arrange
+        using var client = factory.CreateClient();
+        var request = new QuizRequest
+        {
+            Answers = [.. new[] { "warm", "light", "spicy", "creamy", "fresh" }.Select(id => new QuizAnswerRequest(id, AnswerValues.DontKnow))],
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/quiz/next", request);
+
+        // Assert
+        var step = await response.Content.ReadFromJsonAsync<QuizStepResponse>();
+        Assert.Null(step!.Question);
+        Assert.Equal(1, step.Progress);
+    }
+
+    [Fact]
+    public async Task PostNext_TooManyAnswersAndIngredients_ReturnsBadRequestForEachField()
+    {
+        // Arrange
+        using var client = factory.CreateClient();
+        var request = new QuizRequest
+        {
+            Answers = [.. Enumerable.Repeat(new QuizAnswerRequest("warm", "yes"), QuizRequest.MaxAnswers + 1)],
+            PositiveIngredients = [.. Enumerable.Repeat("x", QuizRequest.MaxIngredients + 1)],
+            NegativeIngredients = [.. Enumerable.Repeat("x", QuizRequest.MaxIngredients + 1)],
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/quiz/next", request);
+
+        // Assert
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(3, problem!.Errors.Count);
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("""{ "answers": [null] }""")]
+    [InlineData("""{ "answers": [{ "questionId": "warm" }] }""")]
+    [InlineData("""{ "answers": [{ "questionId": "", "value": "yes" }] }""")]
+    [InlineData("""{ "positiveIngredients": [null] }""")]
+    public async Task PostNext_MalformedBody_ReturnsBadRequest(string body)
+    {
+        // Arrange
+        using var client = factory.CreateClient();
+        using var content = new StringContent(body, Encoding.UTF8, "application/json");
+
+        // Act
+        var response = await client.PostAsync("/api/quiz/next", content);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task PostNext_ContradictoryEvidence_ReturnsUnprocessableEntityWithUserFacingDetail()
+    {
+        // Arrange
+        using var client = factory.CreateClient();
+        var request = new QuizRequest
+        {
+            Answers = [new QuizAnswerRequest("main:lentils", AnswerValues.Yes)],
+            NegativeIngredients = ["lentils"],
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/quiz/next", request);
+
+        // Assert
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("Those answers rule out every option. Try going back and changing one.", problem!.Detail);
+    }
+}

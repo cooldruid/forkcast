@@ -24,7 +24,7 @@ public sealed class BeliefCalculator(QuestionCatalog catalog, HypothesisSpace sp
 
         foreach (var answer in evidence.Answers)
         {
-            ApplyDirectAnswer(weights, answer);
+            ApplyOptionAnswer(weights, answer);
         }
 
         foreach (var feedback in evidence.Feedback)
@@ -40,8 +40,8 @@ public sealed class BeliefCalculator(QuestionCatalog catalog, HypothesisSpace sp
         return new Belief(hypotheses, weights);
     }
 
-    public double GetYesProbability(double traitValue) =>
-        options.AnswerNoise + (1 - 2 * options.AnswerNoise) * traitValue;
+    public IReadOnlyList<double> GetYesProbabilities(string trait) =>
+        [.. space.GetTraitValues(trait).Select(t => options.AnswerNoise + (1 - 2 * options.AnswerNoise) * t)];
 
     private void ApplyTraitAnswer(double[] weights, QuizAnswer answer)
     {
@@ -51,30 +51,23 @@ public sealed class BeliefCalculator(QuestionCatalog catalog, HypothesisSpace sp
             return;
         }
 
-        var traitValues = space.GetTraitValues(question.Trait);
+        var yes = GetYesProbabilities(question.Trait);
         for (var i = 0; i < weights.Length; i++)
         {
-            var yes = GetYesProbability(traitValues[i]);
-            weights[i] *= answer.Value == AnswerValues.Yes ? yes : 1 - yes;
+            weights[i] *= answer.Value == AnswerValues.Yes ? yes[i] : 1 - yes[i];
         }
     }
 
-    private void ApplyDirectAnswer(double[] weights, QuizAnswer answer)
+    private void ApplyOptionAnswer(double[] weights, QuizAnswer answer)
     {
-        if (catalog.Questions.FirstOrDefault(q => q.Id == answer.QuestionId) is not { } question)
+        if (catalog.GetOptionQuestions().FirstOrDefault(q => q.Id == answer.QuestionId) is not { } question
+            || answer.Value is not (AnswerValues.Yes or AnswerValues.No))
         {
             return;
         }
 
-        if (question.Options.Any(o => o.Id == answer.Value))
-        {
-            Scale(weights, h => !h.Contains(question.Id, answer.Value), 0);
-        }
-        else if (question.Options is [var single] && answer.Value is AnswerValues.Yes or AnswerValues.No)
-        {
-            var keep = answer.Value == AnswerValues.Yes;
-            Scale(weights, h => h.Contains(question.Id, single.Id) != keep, 0);
-        }
+        var keep = answer.Value == AnswerValues.Yes;
+        Scale(weights, h => h.Contains(question.Dimension.Id, question.Option.Id) != keep, 0);
     }
 
     private void ApplyFeedback(double[] weights, SwipeFeedback feedback)

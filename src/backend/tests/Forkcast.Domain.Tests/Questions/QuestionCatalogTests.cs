@@ -7,7 +7,6 @@ public class QuestionCatalogTests
     private static readonly Question Valid = new()
     {
         Id = "format",
-        Text = "What kind of dish?",
         QueryPosition = 1,
         DropOrder = 1,
         Options = [new AnswerOption { Id = "soup", Label = "Soup", Terms = ["soup"] }],
@@ -67,10 +66,10 @@ public class QuestionCatalogTests
     }
 
     [Fact]
-    public void GetErrors_BlankQuestionText_ReturnsError()
+    public void GetErrors_BlankQuestionId_ReturnsError()
     {
         // Arrange
-        var catalog = new QuestionCatalog { Questions = [Valid with { Text = " " }] };
+        var catalog = new QuestionCatalog { Questions = [Valid with { Id = " " }] };
 
         // Act
         var errors = catalog.GetErrors();
@@ -198,21 +197,18 @@ public class QuestionCatalogTests
         Assert.Contains("effort", Assert.Single(errors));
     }
 
-    [Theory]
-    [InlineData("yes")]
-    [InlineData("no")]
-    [InlineData("dontCare")]
-    public void GetErrors_ReservedOptionId_ReturnsError(string id)
+    [Fact]
+    public void GetErrors_BlankOptionText_ReturnsError()
     {
         // Arrange
-        var option = Valid.Options[0] with { Id = id };
+        var option = Valid.Options[0] with { Text = " " };
         var catalog = new QuestionCatalog { Questions = [Valid with { Options = [option] }] };
 
         // Act
         var errors = catalog.GetErrors();
 
         // Assert
-        Assert.Contains("reserved", Assert.Single(errors));
+        Assert.Contains("blank text", Assert.Single(errors));
     }
 
     [Fact]
@@ -243,10 +239,10 @@ public class QuestionCatalogTests
     }
 
     [Fact]
-    public void GetErrors_TraitQuestionWithQuestionId_ReturnsError()
+    public void GetErrors_TraitQuestionWithOptionQuestionId_ReturnsError()
     {
         // Arrange
-        var catalog = CreateWithTraitQuestions(new TraitQuestion { Id = "format", Text = "Warm?", Trait = "warm" });
+        var catalog = CreateWithTraitQuestions(new TraitQuestion { Id = "format:soup", Text = "Warm?", Trait = "warm" });
 
         // Act
         var errors = catalog.GetErrors();
@@ -286,5 +282,24 @@ public class QuestionCatalogTests
     {
         var option = Valid.Options[0] with { Traits = new Dictionary<string, double> { ["warm"] = 0.9 } };
         return new QuestionCatalog { Questions = [Valid with { Options = [option] }], TraitQuestions = traitQuestions };
+    }
+
+    [Fact]
+    public void GetOptionQuestions_OptionWithAndWithoutText_UsesTextOrLabel()
+    {
+        // Arrange
+        var options = new[]
+        {
+            Valid.Options[0],
+            new AnswerOption { Id = "stew", Label = "Stew", Text = "A hearty stew?", Terms = ["stew"] },
+        };
+        var catalog = new QuestionCatalog { Questions = [Valid with { Options = options }] };
+
+        // Act
+        var questions = catalog.GetOptionQuestions().ToList();
+
+        // Assert
+        Assert.Equal(["format:soup", "format:stew"], questions.Select(q => q.Id));
+        Assert.Equal(["Soup?", "A hearty stew?"], questions.Select(q => q.Text));
     }
 }

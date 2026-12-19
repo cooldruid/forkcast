@@ -22,7 +22,6 @@ public class QueryBuilderTests
         new()
         {
             Id = id,
-            Text = id,
             QueryPosition = queryPosition,
             DropOrder = dropOrder,
             Options = options,

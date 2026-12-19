@@ -51,10 +51,10 @@ public class BeliefCalculatorTests
     }
 
     [Theory]
-    [InlineData("warm", AnswerValues.DontCare)]
+    [InlineData("warm", AnswerValues.DontKnow)]
     [InlineData("spicy", AnswerValues.Yes)]
     [InlineData("light", AnswerValues.No)]
-    public void Calculate_DontCareOrTraitWithoutSpread_ChangesNothing(string questionId, string value)
+    public void Calculate_DontKnowOrTraitWithoutSpread_ChangesNothing(string questionId, string value)
     {
         // Arrange
         var evidence = Answered(questionId, value);
@@ -68,10 +68,10 @@ public class BeliefCalculatorTests
     }
 
     [Fact]
-    public void Calculate_DirectChoice_KeepsOnlyThatOption()
+    public void Calculate_OptionYes_KeepsOnlyThatOption()
     {
         // Arrange
-        var evidence = Answered("main", "tofu");
+        var evidence = Answered("main:tofu", AnswerValues.Yes);
 
         // Act
         var belief = _calculator.Calculate(evidence);
@@ -80,13 +80,27 @@ public class BeliefCalculatorTests
         Assert.Equal(1, TestQuiz.WeightOf(belief, "main", "tofu"), 9);
     }
 
+    [Fact]
+    public void Calculate_OptionNo_RemovesThatOption()
+    {
+        // Arrange
+        var evidence = Answered("main:tofu", AnswerValues.No);
+
+        // Act
+        var belief = _calculator.Calculate(evidence);
+
+        // Assert
+        Assert.Equal(0, TestQuiz.WeightOf(belief, "main", "tofu"));
+    }
+
     [Theory]
     [InlineData(AnswerValues.Yes, 1)]
     [InlineData(AnswerValues.No, 0)]
-    public void Calculate_SingleOptionYesOrNo_KeepsHypothesesWithOrWithoutIt(string value, double expected)
+    [InlineData(AnswerValues.DontKnow, 0.2)]
+    public void Calculate_SingleOptionAnswer_KeepsHypothesesWithOrWithoutIt(string value, double expected)
     {
         // Arrange
-        var evidence = Answered("time", value);
+        var evidence = Answered("time:quick", value);
 
         // Act
         var belief = _calculator.Calculate(evidence);
@@ -152,8 +166,9 @@ public class BeliefCalculatorTests
             Answers =
             [
                 new QuizAnswer("colour", AnswerValues.Yes),
-                new QuizAnswer("main", "seitan"),
+                new QuizAnswer("main:seitan", AnswerValues.Yes),
                 new QuizAnswer("main", AnswerValues.Yes),
+                new QuizAnswer("main:tofu", "tofu"),
                 new QuizAnswer("warm", "soup"),
             ],
             Feedback = [new SwipeFeedback(new Dictionary<string, string> { ["main"] = "seitan", ["colour"] = "red" }, true)],
@@ -173,7 +188,7 @@ public class BeliefCalculatorTests
         // Arrange
         var evidence = new Evidence
         {
-            Answers = [new QuizAnswer("main", "lentils")],
+            Answers = [new QuizAnswer("main:lentils", AnswerValues.Yes)],
             NegativeIngredients = ["lentils"],
         };
 

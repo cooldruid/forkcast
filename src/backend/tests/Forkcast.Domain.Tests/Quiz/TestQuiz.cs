@@ -12,7 +12,6 @@ internal static class TestQuiz
             new Question
             {
                 Id = "format",
-                Text = "What kind of dish?",
                 QueryPosition = 2,
                 DropOrder = 2,
                 AnyPrior = 1,
@@ -26,7 +25,6 @@ internal static class TestQuiz
             new Question
             {
                 Id = "main",
-                Text = "What's the main thing?",
                 QueryPosition = 1,
                 DropOrder = 3,
                 AnyPrior = 1,
@@ -40,7 +38,6 @@ internal static class TestQuiz
             new Question
             {
                 Id = "time",
-                Text = "In a hurry?",
                 QueryPosition = 0,
                 DropOrder = 1,
                 AnyPrior = 4,

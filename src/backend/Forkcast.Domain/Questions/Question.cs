@@ -3,7 +3,6 @@ namespace Forkcast.Domain.Questions;
 public sealed record Question
 {
     public required string Id { get; init; }
-    public required string Text { get; init; }
     public required int QueryPosition { get; init; }
     public required int DropOrder { get; init; }
     public required IReadOnlyList<AnswerOption> Options { get; init; }

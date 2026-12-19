@@ -2,6 +2,7 @@ using Forkcast.Api.Batches;
 using Forkcast.Api.Debug;
 using Forkcast.Api.Errors;
 using Forkcast.Api.Questions;
+using Forkcast.Api.Quiz;
 using Forkcast.Domain.Batches;
 using Forkcast.Domain.Queries;
 using Forkcast.Domain.Questions;
@@ -34,6 +35,7 @@ if (quizOptions.GetErrors() is { Count: > 0 } quizErrors)
 builder.Services.AddSingleton(quizOptions);
 builder.Services.AddSingleton<HypothesisSpace>();
 builder.Services.AddSingleton<BeliefCalculator>();
+builder.Services.AddSingleton<QuestionPicker>();
 builder.Services.AddSingleton<CandidateValidator>();
 builder.Services.AddSingleton<CandidateRanker>();
 builder.Services.AddSingleton<CandidateDeduplicator>();
@@ -53,7 +55,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
-app.MapGet("/api/questions", (QuestionCatalog catalog) => catalog.Questions.Select(QuestionResponse.From));
+app.MapQuizEndpoints();
 app.MapBatchEndpoints();
 
 if (app.Configuration.GetValue<bool>("DebugEndpoints"))

@@ -2,12 +2,10 @@ namespace Forkcast.Domain.Quiz;
 
 public sealed record QuizOptions
 {
-    public int MaxQuestions { get; init; } = 4;
-    public double MinGain { get; init; } = 0.1;
+    public int MaxQuestions { get; init; } = 5;
+    public double MinGain { get; init; } = 0.05;
     public double StopMass { get; init; } = 0.5;
     public double AnswerNoise { get; init; } = 0.1;
-    public int MaxDirectOptions { get; init; } = 4;
-    public double MinOptionProbability { get; init; } = 0.05;
     public int MinTerms { get; init; } = 2;
     public int QueriesPerBatch { get; init; } = 6;
     public double IngredientBoost { get; init; } = 3;
@@ -19,7 +17,6 @@ public sealed record QuizOptions
         var errors = new List<string>();
 
         AddIfNotPositive(errors, nameof(MaxQuestions), MaxQuestions);
-        AddIfNotPositive(errors, nameof(MaxDirectOptions), MaxDirectOptions);
         AddIfNotPositive(errors, nameof(QueriesPerBatch), QueriesPerBatch);
         AddIfNotPositive(errors, nameof(IngredientBoost), IngredientBoost);
         AddIfNotPositive(errors, nameof(LikeFactor), LikeFactor);
@@ -38,11 +35,6 @@ public sealed record QuizOptions
         if (StopMass is <= 0 or > 1)
         {
             errors.Add($"{nameof(StopMass)} must be in (0, 1].");
-        }
-
-        if (MinOptionProbability is < 0 or > 1)
-        {
-            errors.Add($"{nameof(MinOptionProbability)} must be in [0, 1].");
         }
 
         if (AnswerNoise is < 0 or >= 0.5)

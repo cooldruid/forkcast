@@ -43,18 +43,19 @@ All JSON is camelCase. Unknown question or option ids are ignored, as in v0, so 
 
 ```json
 {
-  "question": {
-    "id": "main",
-    "text": "What's the main thing?",
-    "kind": "choice",
-    "options": [{ "id": "lentils", "label": "Lentils" }, { "id": "chickpeas", "label": "Chickpeas" }]
-  },
+  "question": { "id": "main:lentils", "text": "Lentils?" },
   "progress": 0.55
 }
 ```
 
-`question` is `null` when the quiz is done. `kind` is `"yesNo"` (options empty; values `yes` / `no` / `dontCare`) or
-`"choice"` (value is an option id or `dontCare`). A single-option dimension (time → quick) is sent as `yesNo`.
+`question` is `null` when the quiz is done. Every question is yes/no: answer values are `yes` / `no` / `dontKnow`.
+Question ids are trait question ids (`warm`) or option question ids (`<dimension>:<option>`, e.g. `cuisine:indian`).
+
+> **Revised during implementation:** the first draft had direct multiple-choice questions. They always out-scored
+> trait questions (≈3 bits vs ≤0.2), so the quiz degraded to the v0 form. Now every question is Yes / No / I don't know,
+> each dimension option is its own question, dimension `text` is gone (options have an optional `text`),
+> `MaxDirectOptions` / `MinOptionProbability` are gone, defaults are `MaxQuestions 5` / `MinGain 0.05`, and traits are
+> defined mainly on the dimension they belong to (averaging over all three diluted them).
 
 `POST /api/batch`
 
@@ -172,14 +173,14 @@ New types in `Forkcast.Domain/Quiz`:
 
 ## Phase 3: question picker and `/api/quiz/next`
 
-- `QuestionKind` enum (`YesNo`, `Choice`), `AskedQuestion` record (`Id`, `Text`, `Kind`, `Options`),
+- `OptionQuestion` record (`Dimension`, `Option`, `Id`, `Text`) from `QuestionCatalog.GetOptionQuestions()`,
+  `AskedQuestion` record (`Id`, `Text`),
   `QuizStep` record (`AskedQuestion? Question`, `double Progress`).
 - `QuestionPicker(QuestionCatalog, BeliefCalculator, QuizOptions)`: `QuizStep Next(Evidence)`.
-  - Candidates: trait questions and dimensions not yet answered (any value, including `dontCare`, counts as asked).
+  - Candidates: option questions and trait questions not yet answered (any value, including `dontKnow`, counts as asked).
   - Trait question outcomes: yes / no, each with its predictive probability under the current belief.
-  - Choice question outcomes: the top `MaxDirectOptions` options by marginal, keeping those ≥ `MinOptionProbability`.
-    Offer the question only if at least 2 remain; outcome probabilities = their marginals renormalized over the shown
-    ones. A single-option dimension: outcomes yes / no with the option's marginal.
+  - Option question outcomes: yes (hypotheses with the option) / no (without), with the option's marginal; effort is
+    the dimension's.
   - `gain = H(now) − Σ P(outcome) · H(after outcome)`; score = `gain / effort`; ties go to config order (dimensions,
     then trait questions).
   - Done (`Question` null) when answers ≥ `MaxQuestions`, best gain < `MinGain`, or `TopMass(QueriesPerBatch) ≥ StopMass`.
@@ -191,7 +192,7 @@ New types in `Forkcast.Domain/Quiz`:
 - **Tests:**
   - `QuestionPickerTests` (hand-built catalog): picks the question that splits the belief best; a trait every option
     shares is never picked; higher effort loses against equal gain; stops at `MaxQuestions`; stops when `StopMass` is
-    reached; choice questions only show plausible options; answered questions aren't asked again.
+    reached; the most evenly split option is asked; after a yes another dimension is asked; answered questions aren't asked again.
   - `QuizEndpointsTests`: first call returns a question; done returns `question: null`; over-limit input → 400;
     contradictory → 422 ProblemDetails with the user-facing detail.
 
@@ -245,7 +246,7 @@ New types in `Forkcast.Domain/Quiz`:
   `Question`, `QuestionOption`):
   - Calls `fetchNextQuestion` on mount and after every answer, Back, or ingredient change (debounced on blur, not per keystroke).
     When it returns `question: null`, start the fetch automatically.
-  - One question, large text; `yesNo` → Yes / No / Don't care buttons; `choice` → the option buttons + Don't care.
+  - One question, large text, with Yes / No / I don't know buttons.
     Buttons are disabled while the next question loads; keep the previous question on screen meanwhile (no flashing loader).
   - Warmer meter from `progress` (a simple bar is fine), a **Just show me** button, a **Back** button when there are answers.
   - "Ingredients in mind?" toggle revealing the two v0 text fields (keep the allergy note on the avoided field).

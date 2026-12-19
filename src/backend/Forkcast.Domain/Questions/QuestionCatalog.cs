@@ -1,5 +1,3 @@
-using Forkcast.Domain.Quiz;
-
 namespace Forkcast.Domain.Questions;
 
 public sealed record QuestionCatalog
@@ -7,6 +5,9 @@ public sealed record QuestionCatalog
     public IReadOnlyList<string> BaseTerms { get; init; } = [];
     public required IReadOnlyList<Question> Questions { get; init; }
     public IReadOnlyList<TraitQuestion> TraitQuestions { get; init; } = [];
+
+    public IEnumerable<OptionQuestion> GetOptionQuestions() =>
+        Questions.SelectMany(q => q.Options.Select(o => new OptionQuestion(q, o)));
 
     public IReadOnlyList<string> GetErrors()
     {
@@ -28,9 +29,9 @@ public sealed record QuestionCatalog
 
         foreach (var question in Questions)
         {
-            if (string.IsNullOrWhiteSpace(question.Id) || string.IsNullOrWhiteSpace(question.Text))
+            if (string.IsNullOrWhiteSpace(question.Id))
             {
-                errors.Add($"Question '{question.Id}' has a blank id or text.");
+                errors.Add("A question has a blank id.");
             }
 
             if (question.AnyPrior <= 0)
@@ -57,9 +58,9 @@ public sealed record QuestionCatalog
                     errors.Add($"Question '{question.Id}' has an option with a blank id or label.");
                 }
 
-                if (AnswerValues.IsReserved(option.Id))
+                if (option.Text is not null && string.IsNullOrWhiteSpace(option.Text))
                 {
-                    errors.Add($"Option '{question.Id}/{option.Id}' uses a reserved id.");
+                    errors.Add($"Option '{question.Id}/{option.Id}' has a blank text.");
                 }
 
                 if (option.Prior <= 0)
@@ -93,7 +94,7 @@ public sealed record QuestionCatalog
     {
         AddDuplicateErrors(errors, "trait question id", TraitQuestions.Select(q => q.Id));
 
-        var dimensionIds = Questions.Select(q => q.Id).ToHashSet();
+        var optionQuestionIds = GetOptionQuestions().Select(q => q.Id).ToHashSet();
         var traits = Questions.SelectMany(q => q.Options).SelectMany(o => o.Traits.Keys).ToHashSet();
 
         foreach (var question in TraitQuestions)
@@ -103,9 +104,9 @@ public sealed record QuestionCatalog
                 errors.Add($"Trait question '{question.Id}' has a blank id or text.");
             }
 
-            if (dimensionIds.Contains(question.Id))
+            if (optionQuestionIds.Contains(question.Id))
             {
-                errors.Add($"Trait question '{question.Id}' has the same id as a question.");
+                errors.Add($"Trait question '{question.Id}' has the same id as an option question.");
             }
 
             if (question.Effort <= 0)

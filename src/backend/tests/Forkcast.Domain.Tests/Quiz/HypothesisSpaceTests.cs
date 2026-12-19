@@ -87,7 +87,6 @@ public class HypothesisSpaceTests
             Questions = [.. Enumerable.Range(0, 3).Select(i => new Question
             {
                 Id = $"q{i}",
-                Text = "?",
                 QueryPosition = i,
                 DropOrder = i,
                 Options = options,

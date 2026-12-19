@@ -20,7 +20,6 @@ public class AnswerResolverTests
         new()
         {
             Id = id,
-            Text = id,
             QueryPosition = queryPosition,
             DropOrder = dropOrder,
             Options = [.. options.Select(o => new AnswerOption { Id = o, Label = $"Label {o}", Terms = [o] })],

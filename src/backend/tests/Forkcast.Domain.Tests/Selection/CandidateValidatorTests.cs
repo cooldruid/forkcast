@@ -17,7 +17,7 @@ public class CandidateValidatorTests
     });
 
     private static Question CreateQuestion(string id, params AnswerOption[] options) =>
-        new() { Id = id, Text = id, QueryPosition = 1, DropOrder = 1, Options = options };
+        new() { Id = id, QueryPosition = 1, DropOrder = 1, Options = options };
 
     private static AnswerOption CreateOption(string id, params string[] terms) =>
         new() { Id = id, Label = id, Terms = terms };
