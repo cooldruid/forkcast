@@ -67,4 +67,42 @@ public class QuestionCatalogLoaderTests
         // Assert
         Assert.Equal(["vegan"], catalog.BaseTerms);
     }
+
+    [Fact]
+    public void Load_ShippedConfig_ReturnsCatalogWithTraitQuestions()
+    {
+        // Arrange
+        var path = Path.Combine(AppContext.BaseDirectory, "questions.json");
+
+        // Act
+        var catalog = QuestionCatalogLoader.Load(path);
+
+        // Assert
+        Assert.Equal(["format", "cuisine", "main", "time"], catalog.Questions.Select(q => q.Id));
+        Assert.NotEmpty(catalog.TraitQuestions);
+    }
+
+    [Fact]
+    public void Parse_JsonWithTraitsAndTraitQuestions_ReturnsThem()
+    {
+        // Arrange
+        using var json = ToStream("""
+            {
+              "questions": [{ "id": "a", "text": "A", "queryPosition": 1, "dropOrder": 1, "anyPrior": 2, "effort": 3,
+                "options": [{ "id": "x", "label": "X", "terms": ["x"], "prior": 0.5, "traits": { "warm": 0.9 } }] }],
+              "traitQuestions": [{ "id": "warm", "text": "Warm?", "trait": "warm" }]
+            }
+            """);
+
+        // Act
+        var catalog = QuestionCatalogLoader.Parse(json);
+
+        // Assert
+        var question = Assert.Single(catalog.Questions);
+        var option = Assert.Single(question.Options);
+        Assert.Equal((2.0, 3.0), (question.AnyPrior, question.Effort));
+        Assert.Equal(0.5, option.Prior);
+        Assert.Equal(0.9, option.Traits["warm"]);
+        Assert.Equal("warm", Assert.Single(catalog.TraitQuestions).Trait);
+    }
 }

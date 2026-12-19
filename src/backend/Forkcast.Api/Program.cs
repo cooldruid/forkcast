@@ -5,6 +5,7 @@ using Forkcast.Api.Questions;
 using Forkcast.Domain.Batches;
 using Forkcast.Domain.Queries;
 using Forkcast.Domain.Questions;
+using Forkcast.Domain.Quiz;
 using Forkcast.Domain.Selection;
 using Forkcast.Infrastructure.Search;
 
@@ -23,6 +24,14 @@ var selectionOptions = builder.Configuration.GetSection("Selection").Get<Selecti
 ArgumentOutOfRangeException.ThrowIfNegativeOrZero(selectionOptions.BatchSize);
 
 builder.Services.AddSingleton(selectionOptions);
+
+var quizOptions = builder.Configuration.GetSection("Quiz").Get<QuizOptions>() ?? new QuizOptions();
+if (quizOptions.GetErrors() is { Count: > 0 } quizErrors)
+{
+    throw new InvalidDataException($"Invalid Quiz settings: {string.Join(' ', quizErrors)}");
+}
+
+builder.Services.AddSingleton(quizOptions);
 builder.Services.AddSingleton<CandidateValidator>();
 builder.Services.AddSingleton<CandidateRanker>();
 builder.Services.AddSingleton<CandidateDeduplicator>();
