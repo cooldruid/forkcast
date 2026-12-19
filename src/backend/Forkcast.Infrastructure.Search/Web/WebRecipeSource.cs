@@ -20,11 +20,10 @@ internal sealed class WebRecipeSource(
         ThrowIfEnginesFailed(results);
 
         var urls = results
-            .SelectMany(result => result.Urls.Index())
+            .SelectMany((result, query) => result.Urls.Index().Select(url => (url.Index, Url: url.Item, Query: queries[query])))
             .OrderBy(result => result.Index)
-            .Select(result => result.Item)
-            .Where(url => !excluded.Contains(UrlKey.Create(url)))
-            .DistinctBy(UrlKey.Create)
+            .Where(result => !excluded.Contains(UrlKey.Create(result.Url)))
+            .DistinctBy(result => UrlKey.Create(result.Url))
             .Take(options.MaxPages)
             .ToList();
 
@@ -39,8 +38,9 @@ internal sealed class WebRecipeSource(
             },
             async (item, token) =>
             {
-                var page = await pageFetcher.FetchAsync(item.Item, token);
-                candidates[item.Index] = page is null ? null : extractor.Extract(page.Html, page.Url);
+                var page = await pageFetcher.FetchAsync(item.Item.Url, token);
+                var candidate = page is null ? null : extractor.Extract(page.Html, page.Url);
+                candidates[item.Index] = candidate is null ? null : candidate with { Query = item.Item.Query };
             });
 
         return candidates

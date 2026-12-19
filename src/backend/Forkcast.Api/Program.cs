@@ -17,8 +17,6 @@ var questionsPath = Path.Combine(
     builder.Configuration["QuestionsFile"] ?? "questions.json");
 
 builder.Services.AddSingleton(QuestionCatalogLoader.Load(questionsPath));
-builder.Services.AddSingleton(Random.Shared);
-builder.Services.AddSingleton<AnswerResolver>();
 builder.Services.AddSingleton<QueryBuilder>();
 
 var selectionOptions = builder.Configuration.GetSection("Selection").Get<SelectionOptions>() ?? new SelectionOptions();
@@ -36,6 +34,7 @@ builder.Services.AddSingleton(quizOptions);
 builder.Services.AddSingleton<HypothesisSpace>();
 builder.Services.AddSingleton<BeliefCalculator>();
 builder.Services.AddSingleton<QuestionPicker>();
+builder.Services.AddSingleton<QueryPlanner>();
 builder.Services.AddSingleton<CandidateValidator>();
 builder.Services.AddSingleton<CandidateRanker>();
 builder.Services.AddSingleton<CandidateDeduplicator>();

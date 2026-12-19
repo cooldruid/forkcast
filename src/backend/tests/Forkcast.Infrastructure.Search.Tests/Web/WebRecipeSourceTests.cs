@@ -206,4 +206,25 @@ public class WebRecipeSourceTests
         // Assert
         Assert.Empty(candidates);
     }
+
+    [Fact]
+    public async Task SearchAsync_UrlFoundBySeveralQueries_TagsItWithTheFirstInInterleaveOrder()
+    {
+        // Arrange
+        var fetcher = new StubPageFetcher(url => Task.FromResult<FetchedPage?>(RecipePage(url)));
+        var provider = new StubSearchProvider(q => q switch
+        {
+            "stew" => ["https://a.com/1", "https://a.com/shared"],
+            _ => ["https://a.com/shared", "https://a.com/2"],
+        });
+        var source = new WebRecipeSource(provider, fetcher, new JsonLdRecipeExtractor(), new SearchOptions { MaxPages = 10 });
+
+        // Act
+        var candidates = await source.SearchAsync(["stew", "curry"], []);
+
+        // Assert
+        Assert.Equal(
+            [("/1", "stew"), ("/shared", "curry"), ("/2", "curry")],
+            candidates.Select(c => (c.Title, c.Query)));
+    }
 }

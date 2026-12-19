@@ -16,7 +16,8 @@ public static class BatchEndpoints
             return Results.ValidationProblem(errors);
         }
 
-        var batch = await service.FindAsync(request.ToAnswers(), request.ToSeenUrls(), cancellationToken);
+        var batch = await service.FindAsync(
+            request.ToEvidence(), request.ToSeenUrls(), request.Seed, request.Round, cancellationToken);
         return Results.Ok(BatchResponse.From(batch));
     }
 }

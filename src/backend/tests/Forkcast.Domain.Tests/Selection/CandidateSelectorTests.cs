@@ -11,6 +11,35 @@ public class CandidateSelectorTests
         new CandidateDeduplicator(),
         new SelectionOptions { BatchSize = 2 });
 
+    private static readonly Dictionary<string, Answers> NoQueries = [];
+
+    private static readonly QuestionCatalog Catalog = new()
+    {
+        Questions =
+        [
+            new Question
+            {
+                Id = "main",
+                QueryPosition = 1,
+                DropOrder = 1,
+                Options =
+                [
+                    new AnswerOption { Id = "lentils", Label = "Lentils", Terms = ["lentils"] },
+                    new AnswerOption { Id = "tofu", Label = "Tofu", Terms = ["tofu"] },
+                ],
+            },
+        ],
+    };
+
+    private readonly CandidateSelector _relevanceSelector = new(
+        new CandidateValidator(Catalog),
+        new CandidateRanker(),
+        new CandidateDeduplicator(),
+        new SelectionOptions { BatchSize = 10 });
+
+    private static Answers Main(string option) =>
+        new() { Selections = new Dictionary<string, string?> { ["main"] = option } };
+
     [Fact]
     public void Select_MoreCandidatesThanBatchSize_ReturnsBatchSize()
     {
@@ -20,7 +49,7 @@ public class CandidateSelectorTests
         Uri[] seen = [];
 
         // Act
-        var selected = _selector.Select(candidates, answers, seen);
+        var selected = _selector.Select(candidates, NoQueries, answers, seen);
 
         // Assert
         Assert.Equal(["Dish 1", "Dish 2"], selected.Select(c => c.Title));
@@ -39,7 +68,7 @@ public class CandidateSelectorTests
         Uri[] seen = [];
 
         // Act
-        var selected = _selector.Select(candidates, answers, seen);
+        var selected = _selector.Select(candidates, NoQueries, answers, seen);
 
         // Assert
         Assert.Equal("https://b.com/1", Assert.Single(selected).Url.AbsoluteUri);
@@ -60,7 +89,7 @@ public class CandidateSelectorTests
         Uri[] seen = [new("https://a.com/2")];
 
         // Act
-        var selected = _selector.Select(candidates, answers, seen);
+        var selected = _selector.Select(candidates, NoQueries, answers, seen);
 
         // Assert
         Assert.Equal(["Bean Stew", "Pea Stew"], selected.Select(c => c.Title));
@@ -75,9 +104,47 @@ public class CandidateSelectorTests
         Uri[] seen = [];
 
         // Act
-        var selected = _selector.Select(candidates, answers, seen);
+        var selected = _selector.Select(candidates, NoQueries, answers, seen);
 
         // Assert
         Assert.Empty(selected);
+    }
+
+    [Theory]
+    [InlineData("lentil query", true)]
+    [InlineData("tofu query", false)]
+    public void Select_CandidateFoundByQuery_IsValidatedAgainstThatQuery(string query, bool expectedKept)
+    {
+        // Arrange
+        Candidate[] candidates = [Candidates.Create("Lentil Soup") with { Query = query }];
+        var answersByQuery = new Dictionary<string, Answers> { ["lentil query"] = Main("lentils"), ["tofu query"] = Main("tofu") };
+        Uri[] seen = [];
+
+        // Act
+        var selected = _relevanceSelector.Select(candidates, answersByQuery, Main("tofu"), seen);
+
+        // Assert
+        Assert.Equal(expectedKept, selected.Count == 1);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("unknown query")]
+    public void Select_CandidateWithoutKnownQuery_IsValidatedAgainstDefaultAnswers(string? query)
+    {
+        // Arrange
+        Candidate[] candidates =
+        [
+            Candidates.Create("Lentil Soup", "https://a.com/1") with { Query = query },
+            Candidates.Create("Tofu Scramble", "https://a.com/2") with { Query = query },
+        ];
+        var answersByQuery = new Dictionary<string, Answers> { ["tofu query"] = Main("tofu") };
+        Uri[] seen = [];
+
+        // Act
+        var selected = _relevanceSelector.Select(candidates, answersByQuery, Main("lentils"), seen);
+
+        // Assert
+        Assert.Equal("Lentil Soup", Assert.Single(selected).Title);
     }
 }
