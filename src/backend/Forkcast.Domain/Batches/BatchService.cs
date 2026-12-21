@@ -1,3 +1,4 @@
+using Forkcast.Domain.Diagnostics;
 using Forkcast.Domain.Queries;
 using Forkcast.Domain.Questions;
 using Forkcast.Domain.Quiz;
@@ -6,6 +7,8 @@ using Forkcast.Domain.Selection;
 namespace Forkcast.Domain.Batches;
 
 public sealed class BatchService(
+    QuestionCatalog catalog,
+    QuizOptions quizOptions,
     BeliefCalculator calculator,
     QueryPlanner planner,
     IRecipeSource source,
@@ -48,10 +51,44 @@ public sealed class BatchService(
             }
         }
 
+        var finalAnswers = searched.ToDictionary(s => s.Key, s => s.Value.Answers);
+        var selectedSet = selected.ToHashSet(ReferenceEqualityComparer.Instance);
+
         return new Batch
         {
             Cards = [.. selected.Select(c => new BatchCard(c, ToIds(GetSelections(c, searched) ?? mostLikely)))],
+            Trace = new BatchTrace(
+                BeliefTrace.From(belief, catalog, quizOptions.ConfidentQueries, quizOptions.StopMass),
+                [
+                    .. plan.Queries.Select(q => TraceQuery(q, false)),
+                    .. plan.Fallbacks.Select(q => TraceQuery(q, true)),
+                ],
+                [.. found.Select(TraceCandidate)]),
         };
+
+        QueryTrace TraceQuery(PlannedQuery query, bool isFallback)
+        {
+            var fromQuery = found.Where(c => c.Query == query.Text).ToList();
+            return new QueryTrace(
+                query.Text,
+                ToIds(query.Selections),
+                query.Weight,
+                isFallback,
+                searched.ContainsKey(query.Text),
+                fromQuery.Count,
+                fromQuery.Count(c => selector.GetRejection(c, finalAnswers, defaultAnswers) is null),
+                fromQuery.Count(selectedSet.Contains));
+        }
+
+        CandidateTrace TraceCandidate(Candidate candidate)
+        {
+            var rejection = selector.GetRejection(candidate, finalAnswers, defaultAnswers);
+            var (outcome, reason) = selectedSet.Contains(candidate) ? (CandidateOutcomes.Selected, null)
+                : rejection is not null ? (CandidateOutcomes.Rejected, rejection)
+                : (CandidateOutcomes.Dropped, "Duplicate, already seen, or past the batch size.");
+
+            return new CandidateTrace(candidate.Title, candidate.Url, candidate.Query, outcome, reason);
+        }
     }
 
     private static IReadOnlyDictionary<string, AnswerOption>? GetSelections(

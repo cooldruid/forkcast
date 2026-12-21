@@ -1,4 +1,5 @@
 using Forkcast.Domain.Batches;
+using Forkcast.Domain.Diagnostics;
 using Forkcast.Domain.Queries;
 using Forkcast.Domain.Questions;
 using Forkcast.Domain.Quiz;
@@ -37,6 +38,8 @@ public class BatchServiceTests
             new CandidateValidator(catalog), new CandidateRanker(), new CandidateDeduplicator(), options);
 
         return new BatchService(
+            catalog,
+            quizOptions,
             new BeliefCalculator(catalog, new HypothesisSpace(catalog, quizOptions), quizOptions),
             new QueryPlanner(catalog, new QueryBuilder(catalog), quizOptions),
             source,
@@ -204,5 +207,43 @@ public class BatchServiceTests
         // Assert
         Assert.IsType<ContradictoryAnswersException>(exception);
         Assert.Empty(source.Queries);
+    }
+
+    [Fact]
+    public async Task FindAsync_MixedCandidates_TracesEachOutcome()
+    {
+        // Arrange
+        Candidate[] found = [Recipe(1), Recipe(2), Candidates.Create("Chocolate Cake", "https://example.com/cake"), Recipe(1)];
+        var source = new StubRecipeSource(_ => found);
+        var service = CreateService(source);
+        Uri[] seen = [];
+
+        // Act
+        var batch = await service.FindAsync(new Evidence(), seen, 1, 0);
+
+        // Assert
+        Assert.Equal(
+            [CandidateOutcomes.Selected, CandidateOutcomes.Selected, CandidateOutcomes.Rejected, CandidateOutcomes.Dropped],
+            batch.Trace!.Candidates.Select(c => c.Outcome));
+        Assert.Equal("Mentions none of: stew, indian, lentils.", batch.Trace.Candidates[2].Reason);
+    }
+
+    [Fact]
+    public async Task FindAsync_PlannedQuerySearched_TracesItsCounts()
+    {
+        // Arrange
+        Candidate[] found = [Recipe(1), Recipe(2), Candidates.Create("Chocolate Cake", "https://example.com/cake")];
+        var source = new StubRecipeSource(_ => found);
+        var service = CreateService(source);
+        Uri[] seen = [];
+
+        // Act
+        var batch = await service.FindAsync(new Evidence(), seen, 1, 0);
+
+        // Assert
+        var query = batch.Trace!.Queries[0];
+        Assert.Equal(("lentils indian stew recipe", false, true), (query.Text, query.IsFallback, query.IsSearched));
+        Assert.Equal((3, 2, 2), (query.Found, query.Valid, query.Selected));
+        Assert.All(batch.Trace.Queries.Where(q => q.IsFallback), q => Assert.False(q.IsSearched));
     }
 }

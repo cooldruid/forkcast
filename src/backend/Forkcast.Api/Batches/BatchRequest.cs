@@ -11,7 +11,6 @@ public sealed record BatchRequest : QuizRequest
 
     public List<FeedbackRequest?>? Feedback { get; init; }
     public List<string?>? SeenUrls { get; init; }
-    public int Seed { get; init; }
     public int Round { get; init; }
 
     public override Dictionary<string, string[]> GetErrors()

@@ -1,5 +1,5 @@
 using Forkcast.Api.Batches;
-using Forkcast.Api.Debug;
+using Forkcast.Api.Debugging;
 using Forkcast.Api.Errors;
 using Forkcast.Api.Questions;
 using Forkcast.Api.Quiz;
@@ -40,6 +40,7 @@ builder.Services.AddSingleton<CandidateRanker>();
 builder.Services.AddSingleton<CandidateDeduplicator>();
 builder.Services.AddSingleton<CandidateSelector>();
 builder.Services.AddTransient<BatchService>();
+builder.Services.AddSingleton(new DebugMode(builder.Configuration.GetValue<bool>("DebugMode")));
 
 builder.Services.AddRecipeSearch(builder.Configuration.GetSection("Search"));
 
@@ -56,11 +57,6 @@ app.UseStaticFiles();
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 app.MapQuizEndpoints();
 app.MapBatchEndpoints();
-
-if (app.Configuration.GetValue<bool>("DebugEndpoints"))
-{
-    app.MapDebugEndpoints();
-}
 
 app.MapFallbackToFile("index.html");
 

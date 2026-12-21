@@ -63,7 +63,10 @@ public sealed class HypothesisSpace
                         $"The questions make more than {MaxHypotheses} option combinations.");
                 }
 
-                hypotheses.Add(new Hypothesis(new Dictionary<string, AnswerOption>(selections), prior));
+                hypotheses.Add(new Hypothesis(new Dictionary<string, AnswerOption>(selections), prior)
+                {
+                    QueryKeys = GetQueryKeys(questions, selections, relevanceIds, minTerms),
+                });
             }
 
             return;
@@ -82,6 +85,24 @@ public sealed class HypothesisSpace
         {
             Enumerate(questions, index + 1, selections, prior * anyPrior, relevanceIds, minTerms, hypotheses);
         }
+    }
+
+    private static string[] GetQueryKeys(
+        IReadOnlyList<Question> questions,
+        Dictionary<string, AnswerOption> selections,
+        HashSet<string> relevanceIds,
+        int minTerms)
+    {
+        var relevant = questions
+            .Where(q => relevanceIds.Contains(q.Id) && selections.ContainsKey(q.Id))
+            .Select(q => $"{q.Id}:{selections[q.Id].Id}")
+            .ToList();
+        var minSize = Math.Max(1, minTerms);
+
+        return [.. Enumerable.Range(1, (1 << relevant.Count) - 1)
+            .Select(mask => relevant.Where((_, i) => (mask & (1 << i)) != 0).ToList())
+            .Where(subset => subset.Count >= minSize)
+            .Select(subset => string.Join('|', subset))];
     }
 
     private static double GetTraitValue(Hypothesis hypothesis, string trait)

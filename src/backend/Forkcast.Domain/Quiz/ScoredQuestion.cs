@@ -1,6 +1,8 @@
 namespace Forkcast.Domain.Quiz;
 
-internal sealed record ScoredQuestion(AskedQuestion Question, double Gain, double Effort)
+internal sealed record ScoredQuestion(AskedQuestion Question, double Gain, double ConfidenceGain, double Effort)
 {
-    public double Score => Gain / Effort;
+    public double Score => ConfidenceGain / Effort;
+
+    public double GainScore => Gain / Effort;
 }

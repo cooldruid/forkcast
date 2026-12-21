@@ -262,4 +262,60 @@ public class CandidateValidatorTests
         // Assert
         Assert.False(isValid);
     }
+
+    [Fact]
+    public void GetRejection_ValidCandidate_ReturnsNull()
+    {
+        // Arrange
+        var candidate = Candidates.Create("Lentil Stew");
+        var answers = new Answers { Selections = Select(("main", "lentils")) };
+
+        // Act
+        var rejection = _validator.GetRejection(candidate, answers);
+
+        // Assert
+        Assert.Null(rejection);
+    }
+
+    [Fact]
+    public void GetRejection_IrrelevantTitle_NamesTheMissingTerms()
+    {
+        // Arrange
+        var candidate = Candidates.Create("Chocolate Cake");
+        var answers = new Answers { Selections = Select(("main", "lentils"), ("format", "sandwich")) };
+
+        // Act
+        var rejection = _validator.GetRejection(candidate, answers);
+
+        // Assert
+        Assert.Equal("Mentions none of: sandwich, wrap, lentils.", rejection);
+    }
+
+    [Fact]
+    public void GetRejection_TooSlow_ReportsTimeAndLimit()
+    {
+        // Arrange
+        var candidate = Candidates.Create("Lentil Stew") with { TotalTime = TimeSpan.FromMinutes(45) };
+        var answers = new Answers { Selections = Select(("main", "lentils"), ("time", "quick")) };
+
+        // Act
+        var rejection = _validator.GetRejection(candidate, answers);
+
+        // Assert
+        Assert.Equal("Takes 45 min, the limit is 30.", rejection);
+    }
+
+    [Fact]
+    public void GetRejection_AvoidedIngredient_NamesIt()
+    {
+        // Arrange
+        var candidate = Candidates.Create("Lentil Stew") with { Ingredients = ["1 stick celery"] };
+        var answers = new Answers { Selections = Select(("main", "lentils")), NegativeIngredients = ["celery"] };
+
+        // Act
+        var rejection = _validator.GetRejection(candidate, answers);
+
+        // Assert
+        Assert.Equal("Mentions avoided ingredient \"celery\".", rejection);
+    }
 }

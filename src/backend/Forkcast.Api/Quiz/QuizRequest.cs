@@ -12,6 +12,7 @@ public record QuizRequest
     public List<QuizAnswerRequest?>? Answers { get; init; }
     public List<string?>? PositiveIngredients { get; init; }
     public List<string?>? NegativeIngredients { get; init; }
+    public int? Seed { get; init; }
 
     public virtual Dictionary<string, string[]> GetErrors()
     {

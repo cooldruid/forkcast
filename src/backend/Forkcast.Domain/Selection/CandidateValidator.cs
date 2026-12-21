@@ -4,7 +4,9 @@ namespace Forkcast.Domain.Selection;
 
 public sealed class CandidateValidator(QuestionCatalog catalog)
 {
-    public bool IsValid(Candidate candidate, Answers answers)
+    public bool IsValid(Candidate candidate, Answers answers) => GetRejection(candidate, answers) is null;
+
+    public string? GetRejection(Candidate candidate, Answers answers)
     {
         ArgumentNullException.ThrowIfNull(candidate);
         ArgumentNullException.ThrowIfNull(answers);
@@ -14,12 +16,25 @@ public sealed class CandidateValidator(QuestionCatalog catalog)
             .OfType<AnswerOption>()
             .ToList();
 
-        return IsRelevant(candidate, options, answers.GetWantedIngredients())
-            && IsWithinTime(candidate, options)
-            && HasNoUnwantedIngredient(candidate, answers);
+        if (GetMissingTerms(candidate, options, answers.GetWantedIngredients()) is { } terms)
+        {
+            return $"Mentions none of: {string.Join(", ", terms)}.";
+        }
+
+        if (GetTimeLimit(candidate, options) is { } maxMinutes)
+        {
+            return $"Takes {candidate.TotalTime!.Value.TotalMinutes:0} min, the limit is {maxMinutes}.";
+        }
+
+        if (GetUnwantedIngredient(candidate, answers) is { } unwanted)
+        {
+            return $"Mentions avoided ingredient \"{unwanted}\".";
+        }
+
+        return null;
     }
 
-    private static bool IsRelevant(
+    private static List<string>? GetMissingTerms(
         Candidate candidate, List<AnswerOption> options, IReadOnlyList<string> wantedIngredients)
     {
         var terms = options
@@ -30,7 +45,7 @@ public sealed class CandidateValidator(QuestionCatalog catalog)
 
         if (terms.Count == 0)
         {
-            return true;
+            return null;
         }
 
         string[] texts =
@@ -41,19 +56,24 @@ public sealed class CandidateValidator(QuestionCatalog catalog)
             .. candidate.Keywords ?? [],
         ];
 
-        return terms.Any(term => texts.Any(text => TextMatcher.ContainsWords(text, term)))
+        var isRelevant = terms.Any(term => texts.Any(text => TextMatcher.ContainsWords(text, term)))
             || wantedIngredients.Any(wanted => candidate.MentionsIngredient(wanted));
+
+        return isRelevant ? null : terms;
     }
 
-    private static bool IsWithinTime(Candidate candidate, List<AnswerOption> options) =>
+    private static int? GetTimeLimit(Candidate candidate, List<AnswerOption> options) =>
         candidate.TotalTime is not { } totalTime
-        || options.All(o => o.MaxMinutes is not { } maxMinutes || totalTime <= TimeSpan.FromMinutes(maxMinutes));
+            ? null
+            : options
+                .Select(o => o.MaxMinutes)
+                .FirstOrDefault(maxMinutes => maxMinutes is { } limit && totalTime > TimeSpan.FromMinutes(limit));
 
-    private static bool HasNoUnwantedIngredient(Candidate candidate, Answers answers)
+    private static string? GetUnwantedIngredient(Candidate candidate, Answers answers)
     {
         string[] texts = [candidate.Title, .. candidate.Ingredients ?? []];
 
-        return !answers.NegativeIngredients.Any(unwanted =>
+        return answers.NegativeIngredients.FirstOrDefault(unwanted =>
             texts.Any(text => TextMatcher.ContainsSubstring(text, unwanted)));
     }
 }

@@ -6,12 +6,16 @@ using Forkcast.Domain.Quiz;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 
 namespace Forkcast.Api.Tests.Quiz;
 
 public class QuizEndpointsTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
+    private HttpClient CreateClient(bool debugMode) =>
+        factory.WithWebHostBuilder(host => host.UseSetting("DebugMode", debugMode.ToString())).CreateClient();
+
     [Fact]
     public async Task PostNext_NoAnswers_ReturnsQuestion()
     {
@@ -35,7 +39,7 @@ public class QuizEndpointsTests(WebApplicationFactory<Program> factory)
         using var client = factory.CreateClient();
         var request = new QuizRequest
         {
-            Answers = [.. new[] { "warm", "light", "spicy", "creamy", "fresh" }.Select(id => new QuizAnswerRequest(id, AnswerValues.DontKnow))],
+            Answers = [.. new[] { "warm", "light", "spicy", "handheld", "fresh", "creamy", "comfort", "time:quick", "main:tofu", "main:lentils" }.Select(id => new QuizAnswerRequest(id, AnswerValues.DontKnow))],
         };
 
         // Act
@@ -106,5 +110,34 @@ public class QuizEndpointsTests(WebApplicationFactory<Program> factory)
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal("Those answers rule out every option. Try going back and changing one.", problem!.Detail);
+    }
+
+    [Fact]
+    public async Task PostNext_DebugModeOn_IncludesTheTrace()
+    {
+        // Arrange
+        using var client = CreateClient(debugMode: true);
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/quiz/next", new QuizRequest());
+
+        // Assert
+        var step = await response.Content.ReadFromJsonAsync<QuizStepResponse>();
+        Assert.Equal(step!.Question!.Id, step.Debug!.Questions[0].Id);
+        Assert.NotEmpty(step.Debug.Belief.Marginals);
+    }
+
+    [Fact]
+    public async Task PostNext_DebugModeOff_OmitsDebug()
+    {
+        // Arrange
+        using var client = CreateClient(debugMode: false);
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/quiz/next", new QuizRequest());
+
+        // Assert
+        var json = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("\"debug\"", json);
     }
 }

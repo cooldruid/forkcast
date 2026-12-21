@@ -43,6 +43,17 @@ public sealed class BeliefCalculator(QuestionCatalog catalog, HypothesisSpace sp
     public IReadOnlyList<double> GetYesProbabilities(string trait) =>
         [.. space.GetTraitValues(trait).Select(t => options.AnswerNoise + (1 - 2 * options.AnswerNoise) * t)];
 
+    public IReadOnlyList<double> GetOptionAnswerFactors(OptionQuestion question, bool isYes)
+    {
+        ArgumentNullException.ThrowIfNull(question);
+
+        var isFilter = question.Dimension.Options.Any(o => o.MaxMinutes is not null);
+        var noise = isFilter ? 0 : isYes ? options.OptionYesNoise : options.OptionNoNoise;
+
+        return [.. space.Hypotheses.Select(h =>
+            h.Contains(question.Dimension.Id, question.Option.Id) == isYes ? 1 - noise : noise)];
+    }
+
     private void ApplyTraitAnswer(double[] weights, QuizAnswer answer)
     {
         if (catalog.TraitQuestions.FirstOrDefault(q => q.Id == answer.QuestionId) is not { } question
@@ -66,8 +77,11 @@ public sealed class BeliefCalculator(QuestionCatalog catalog, HypothesisSpace sp
             return;
         }
 
-        var keep = answer.Value == AnswerValues.Yes;
-        Scale(weights, h => h.Contains(question.Dimension.Id, question.Option.Id) != keep, 0);
+        var factors = GetOptionAnswerFactors(question, answer.Value == AnswerValues.Yes);
+        for (var i = 0; i < weights.Length; i++)
+        {
+            weights[i] *= factors[i];
+        }
     }
 
     private void ApplyFeedback(double[] weights, SwipeFeedback feedback)

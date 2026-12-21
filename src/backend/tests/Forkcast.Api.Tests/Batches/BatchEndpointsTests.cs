@@ -4,6 +4,7 @@ using System.Text;
 using Forkcast.Api.Batches;
 using Forkcast.Api.Quiz;
 using Forkcast.Domain;
+using Forkcast.Domain.Diagnostics;
 using Forkcast.Domain.Quiz;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -17,10 +18,11 @@ public class BatchEndpointsTests(WebApplicationFactory<Program> factory)
 {
     private static readonly QuizAnswerRequest Lentils = new("main:lentils", AnswerValues.Yes);
 
-    private HttpClient CreateClient(IRecipeSource? source = null) =>
+    private HttpClient CreateClient(IRecipeSource? source = null, bool debugMode = false) =>
         factory
-            .WithWebHostBuilder(host => host.ConfigureTestServices(services =>
-                services.AddSingleton(source ?? new StubRecipeSource())))
+            .WithWebHostBuilder(host => host
+                .UseSetting("DebugMode", debugMode.ToString())
+                .ConfigureTestServices(services => services.AddSingleton(source ?? new StubRecipeSource())))
             .CreateClient();
 
     [Fact]
@@ -164,5 +166,36 @@ public class BatchEndpointsTests(WebApplicationFactory<Program> factory)
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         Assert.Contains(expectedDetail, body);
         Assert.DoesNotContain("secret internals", body);
+    }
+
+    [Fact]
+    public async Task PostBatch_DebugModeOn_IncludesTheTrace()
+    {
+        // Arrange
+        using var client = CreateClient(debugMode: true);
+        var request = new BatchRequest { Answers = [Lentils], Seed = 1 };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/batch", request);
+
+        // Assert
+        var batch = await response.Content.ReadFromJsonAsync<BatchResponse>();
+        Assert.NotEmpty(batch!.Debug!.Queries);
+        Assert.Equal(batch.Cards.Count, batch.Debug.Candidates.Count(c => c.Outcome == CandidateOutcomes.Selected));
+    }
+
+    [Fact]
+    public async Task PostBatch_DebugModeOff_OmitsDebug()
+    {
+        // Arrange
+        using var client = CreateClient();
+        var request = new BatchRequest { Answers = [Lentils], Seed = 1 };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/batch", request);
+
+        // Assert
+        var json = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("\"debug\"", json);
     }
 }

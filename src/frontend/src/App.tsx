@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { MotionConfig } from 'motion/react'
+import { DebugPanel } from './components/diagnostics/DebugPanel'
 import { LoadingScreen } from './components/LoadingScreen'
 import { QuizScreen } from './components/QuizScreen'
 import { ResultsScreen } from './components/ResultsScreen'
@@ -58,6 +59,7 @@ export default function App() {
         )}
       </main>
       {session.error && <Snackbar message={session.error} onDismiss={dismissError} />}
+      <DebugPanel />
     </MotionConfig>
   )
 }

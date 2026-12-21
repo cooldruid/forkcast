@@ -1,3 +1,4 @@
+import { publishBatchTrace, publishQuizTrace } from '../diagnostics/debugStore'
 import { GENERIC_MESSAGE } from '../errors/toMessage'
 import { UserError } from '../errors/UserError'
 import type { Batch } from './Batch'
@@ -10,7 +11,11 @@ const MAX_SEEN_URLS = 1000
 const MAX_FEEDBACK = 500
 
 export async function fetchNextQuestion(evidence: Evidence, signal: AbortSignal): Promise<QuizStep> {
-  return post('/api/quiz/next', evidence, signal)
+  const step = await post<QuizStep>('/api/quiz/next', evidence, signal)
+  if (step.debug) {
+    publishQuizTrace(step.debug)
+  }
+  return step
 }
 
 export async function fetchBatch(
@@ -21,7 +26,7 @@ export async function fetchBatch(
   round: number,
   signal: AbortSignal,
 ): Promise<Batch> {
-  return post(
+  const batch = await post<Batch>(
     '/api/batch',
     {
       ...evidence,
@@ -32,6 +37,10 @@ export async function fetchBatch(
     },
     signal,
   )
+  if (batch.debug) {
+    publishBatchTrace(batch.debug)
+  }
+  return batch
 }
 
 async function post<T>(url: string, body: unknown, signal: AbortSignal): Promise<T> {

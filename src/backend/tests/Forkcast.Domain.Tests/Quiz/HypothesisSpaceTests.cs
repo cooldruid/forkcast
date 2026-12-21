@@ -128,4 +128,33 @@ public class HypothesisSpaceTests
         // Assert
         Assert.All(values, v => Assert.Equal(0.5, v));
     }
+
+    [Fact]
+    public void QueryKeys_MinTermsOne_ListsEveryNonEmptySubsetOfRelevanceSelections()
+    {
+        // Arrange
+        var options = new QuizOptions { MinTerms = 1 };
+
+        // Act
+        var space = new HypothesisSpace(TestQuiz.Catalog, options);
+
+        // Assert
+        var hypothesis = space.Hypotheses.Single(h =>
+            h.Contains("format", "soup") && h.Contains("main", "lentils") && h.Contains("time", "quick"));
+        Assert.Equal(["format:soup", "main:lentils", "format:soup|main:lentils"], hypothesis.QueryKeys);
+    }
+
+    [Fact]
+    public void QueryKeys_MinTermsTwo_ListsOnlySubsetsWithTwoTerms()
+    {
+        // Arrange
+        var options = new QuizOptions { MinTerms = 2 };
+
+        // Act
+        var space = new HypothesisSpace(TestQuiz.Catalog, options);
+
+        // Assert
+        Assert.All(space.Hypotheses, h => Assert.Equal(
+            [$"format:{h.Selections["format"].Id}|main:{h.Selections["main"].Id}"], h.QueryKeys));
+    }
 }

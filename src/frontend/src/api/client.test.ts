@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import { clearDebugState, getDebugState } from '../diagnostics/debugStore'
 import { GENERIC_MESSAGE } from '../errors/toMessage'
 import { UserError } from '../errors/UserError'
 import { fetchBatch, fetchNextQuestion } from './client'
+import type { BatchTrace } from './diagnostics/BatchTrace'
+import type { QuizTrace } from './diagnostics/QuizTrace'
 
 const evidence = { answers: [], positiveIngredients: [], negativeIngredients: [] }
 
@@ -9,7 +12,15 @@ function callFetchBatch() {
   return fetchBatch(evidence, [], [], 1, 0, new AbortController().signal)
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  clearDebugState()
+})
+
+function respondWith(body: unknown) {
+  vi.stubGlobal('fetch', async () =>
+    new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+}
 
 describe('client', () => {
   test('fetchBatch_RequestFailsWithProblem_ThrowsItsDetail', async () => {
@@ -83,5 +94,40 @@ describe('client', () => {
     // Assert
     expect(url).toBe('/api/quiz/next')
     expect(step).toEqual({ question: null, progress: 1 })
+  })
+
+  test('fetchNextQuestion_ResponseWithDebug_PublishesTheQuizTrace', async () => {
+    // Arrange
+    const trace = { answerCount: 0, stopReason: null } as unknown as QuizTrace
+    respondWith({ question: null, progress: 1, debug: trace })
+
+    // Act
+    await fetchNextQuestion(evidence, new AbortController().signal)
+
+    // Assert
+    expect(getDebugState()).toEqual({ quiz: trace, batch: null, latest: 'quiz' })
+  })
+
+  test('fetchBatch_ResponseWithDebug_PublishesTheBatchTrace', async () => {
+    // Arrange
+    const trace = { queries: [], candidates: [] } as unknown as BatchTrace
+    respondWith({ cards: [], debug: trace })
+
+    // Act
+    await callFetchBatch()
+
+    // Assert
+    expect(getDebugState()).toEqual({ quiz: null, batch: trace, latest: 'batch' })
+  })
+
+  test('fetchBatch_ResponseWithoutDebug_PublishesNothing', async () => {
+    // Arrange
+    respondWith({ cards: [] })
+
+    // Act
+    await callFetchBatch()
+
+    // Assert
+    expect(getDebugState().latest).toBeNull()
   })
 })

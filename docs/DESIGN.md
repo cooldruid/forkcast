@@ -92,14 +92,20 @@ now, but **only as evidence**: they shift probabilities toward concrete options 
 ### 4.4 Picking the next question and stopping
 
 - Each question is asked at most once.
-- For every unasked question, compute the **expected information gain**: the entropy of the current distribution
-  minus the expected entropy after the answer, weighted by how likely each answer is. Pick the highest `gain / effort`;
-  ties go to config order.
+- For every unasked question, compute the **expected confidence gain**: the expected covered mass (see the stop rule
+  below) after the answer, weighted by how likely each answer is, minus the covered mass now. Pick the highest
+  `confidence gain / effort`. Ties go to the higher **expected information gain** per effort (the entropy of the
+  current distribution minus the expected entropy after the answer), then to config order. Questions whose information
+  gain is below `Quiz:MinGain` are not candidates.
 - Stop (the quiz is done) when any of these is true:
   - `Quiz:MaxQuestions` answers given (I don't know counts: attention was spent),
-  - the best question's gain is below `Quiz:MinGain`,
-  - the `Quiz:QueriesPerBatch` most likely hypotheses together hold at least `Quiz:StopMass` of the probability.
-- The warmer meter shows `progress = min(1, max(answers / MaxQuestions, topMass / StopMass))`.
+  - no question's information gain reaches `Quiz:MinGain`,
+  - the algorithm is confident about `Quiz:ConfidentQueries` (default 2) queries: a query is any partial combination
+    with at least `Quiz:MinTerms` relevance options (e.g. "indian chickpeas"), its mass is the probability of every
+    hypothesis it covers, and the best `ConfidentQueries` of them (picked greedily, so overlap counts once) together
+    cover at least `Quiz:StopMass`. Whole hypotheses split their mass over every format and time, so they never
+    concentrate enough to stop on.
+- The warmer meter shows `progress = min(1, max(answers / MaxQuestions, coveredMass / StopMass))`.
 
 ### 4.5 Other evidence
 
@@ -248,9 +254,11 @@ No separate Application project yet; the use cases (next question, get a batch) 
 ## 8. Configuration
 
 - `questions.json`: dimensions (options, terms, priors, traits, `anyPrior`, `effort`), trait questions, `baseTerms`
-- Quiz tuning (`Quiz:*`): `MaxQuestions`, `MinGain`, `StopMass`, `AnswerNoise`,
+- Quiz tuning (`Quiz:*`): `MaxQuestions`, `MinGain`, `StopMass`, `ConfidentQueries`, `AnswerNoise`,
   `MinTerms`, `QueriesPerBatch`, `IngredientBoost`, `LikeFactor`, `SkipFactor`
-- SearXNG base URL, page budget, concurrency, timeouts and page size limit (`Search:*`); `DebugEndpoints`
+- SearXNG base URL, page budget, concurrency, timeouts and page size limit (`Search:*`)
+- `DebugMode`: adds a `debug` trace (belief, question scores, planned queries, every recipe found and why it was kept
+  or dropped) to `/api/quiz/next` and `/api/batch`, shown in a side panel. On in `docker-compose.yml` and Development.
 - Batch size (`Selection:BatchSize`), minimum before fallbacks (`Selection:MinResults`); the quick-time threshold is `maxMinutes` in `questions.json`
 
 ## 9. Open questions

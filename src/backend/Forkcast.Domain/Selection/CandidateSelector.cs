@@ -18,6 +18,10 @@ public sealed class CandidateSelector(
         return deduplicator.Deduplicate(ranked, seenUrls).Take(options.BatchSize).ToList();
     }
 
+    public string? GetRejection(
+        Candidate candidate, IReadOnlyDictionary<string, Answers> answersByQuery, Answers defaultAnswers) =>
+        validator.GetRejection(candidate, GetAnswers(candidate, answersByQuery, defaultAnswers));
+
     private static Answers GetAnswers(
         Candidate candidate, IReadOnlyDictionary<string, Answers> answersByQuery, Answers defaultAnswers) =>
         candidate.Query is { } query && answersByQuery.TryGetValue(query, out var answers) ? answers : defaultAnswers;
