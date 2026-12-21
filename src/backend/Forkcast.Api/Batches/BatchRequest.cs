@@ -1,30 +1,30 @@
-using Forkcast.Domain;
+using Forkcast.Api.Quiz;
+using Forkcast.Domain.Quiz;
 
 namespace Forkcast.Api.Batches;
 
-public sealed record BatchRequest
+public sealed record BatchRequest : QuizRequest
 {
-    public const int MaxSelections = 50;
-    public const int MaxIngredients = 20;
-    public const int MaxIngredientLength = 50;
+    public const int MaxFeedback = 500;
     public const int MaxSeenUrls = 1000;
+    public const int MaxRound = 10_000;
 
-    public Dictionary<string, string?>? Selections { get; init; }
-    public List<string?>? PositiveIngredients { get; init; }
-    public List<string?>? NegativeIngredients { get; init; }
+    public List<FeedbackRequest?>? Feedback { get; init; }
     public List<string?>? SeenUrls { get; init; }
+    public int Round { get; init; }
 
-    public Dictionary<string, string[]> GetErrors()
+    public override Dictionary<string, string[]> GetErrors()
     {
-        var errors = new Dictionary<string, string[]>();
+        var errors = base.GetErrors();
 
-        if (Selections?.Count > MaxSelections)
+        if (Feedback?.Count > MaxFeedback)
         {
-            errors["selections"] = [$"At most {MaxSelections} selections are allowed."];
+            errors["feedback"] = [$"At most {MaxFeedback} feedback items are allowed."];
         }
-
-        AddIngredientErrors(errors, "positiveIngredients", PositiveIngredients);
-        AddIngredientErrors(errors, "negativeIngredients", NegativeIngredients);
+        else if (Feedback?.Any(f => f?.Selections is not { } selections || !AreValidSelections(selections)) == true)
+        {
+            errors["feedback"] = [$"Every feedback item needs at most {MaxAnswers} selections with ids of at most {MaxIdLength} characters."];
+        }
 
         if (SeenUrls?.Count > MaxSeenUrls)
         {
@@ -35,30 +35,25 @@ public sealed record BatchRequest
             errors["seenUrls"] = ["Every URL must be an absolute http(s) URL."];
         }
 
+        if (Round is < 0 or > MaxRound)
+        {
+            errors["round"] = [$"The round must be between 0 and {MaxRound}."];
+        }
+
         return errors;
     }
 
-    public Answers ToAnswers() => new()
+    public override Evidence ToEvidence() => base.ToEvidence() with
     {
-        Selections = Selections ?? [],
-        PositiveIngredients = [.. (PositiveIngredients ?? []).OfType<string>()],
-        NegativeIngredients = [.. (NegativeIngredients ?? []).OfType<string>()],
+        Feedback = [.. (Feedback ?? []).OfType<FeedbackRequest>().Select(f => new SwipeFeedback(
+            f.Selections!.ToDictionary(s => s.Key, s => s.Value!),
+            f.Liked))],
     };
 
     public IReadOnlyList<Uri> ToSeenUrls() => [.. (SeenUrls ?? []).OfType<string>().Select(u => new Uri(u))];
 
-    private static void AddIngredientErrors(
-        Dictionary<string, string[]> errors, string name, List<string?>? ingredients)
-    {
-        if (ingredients?.Count > MaxIngredients)
-        {
-            errors[name] = [$"At most {MaxIngredients} ingredients are allowed."];
-        }
-        else if (ingredients?.Any(i => i is null || i.Length > MaxIngredientLength) == true)
-        {
-            errors[name] = [$"Every ingredient must be a text of at most {MaxIngredientLength} characters."];
-        }
-    }
+    private static bool AreValidSelections(Dictionary<string, string?> selections) =>
+        selections.Count <= MaxAnswers && selections.All(s => IsId(s.Key) && IsId(s.Value));
 
     private static bool IsHttpUrl(string? value) =>
         Uri.TryCreate(value, UriKind.Absolute, out var url)

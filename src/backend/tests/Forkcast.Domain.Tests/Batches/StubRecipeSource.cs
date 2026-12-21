@@ -12,6 +12,7 @@ internal sealed class StubRecipeSource(Func<string, IEnumerable<Candidate>> sear
     {
         Queries.Add(queries);
         Excluded.Add([.. excludedUrls]);
-        return Task.FromResult<IReadOnlyList<Candidate>>([.. queries.SelectMany(search)]);
+        return Task.FromResult<IReadOnlyList<Candidate>>(
+            [.. queries.SelectMany(q => search(q).Select(c => c with { Query = c.Query ?? q }))]);
     }
 }

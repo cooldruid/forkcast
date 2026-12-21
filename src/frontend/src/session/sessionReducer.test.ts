@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import type { Card } from '../api/Card'
 import type { Session } from './Session'
-import { initialSession, sessionReducer } from './sessionReducer'
+import { createSession, sessionReducer } from './sessionReducer'
+
+const initialSession = createSession(42)
 
 function card(number: number): Card {
   return {
@@ -10,20 +12,66 @@ function card(number: number): Card {
     imageUrl: null,
     totalMinutes: null,
     source: 'example.com',
+    selections: { main: `main${number}` },
   }
 }
 
 describe('sessionReducer', () => {
-  test('sessionReducer_SubmitAfterEarlierRound_ResetsSessionAndKeepsAnswers', () => {
+  test('sessionReducer_Answer_AppendsIt', () => {
     // Arrange
-    const session: Session = { ...initialSession, liked: [card(1)], seenUrls: [card(1).url] }
-    const answers = { ...initialSession.answers, selections: { main: 'tofu' } }
+    const session: Session = { ...initialSession, answers: [{ questionId: 'warm', value: 'yes' }] }
 
     // Act
-    const next = sessionReducer(session, { type: 'submit', answers })
+    const next = sessionReducer(session, { type: 'answer', answer: { questionId: 'main:tofu', value: 'dontKnow' } })
 
     // Assert
-    expect(next).toEqual({ ...initialSession, phase: 'fetching', answers })
+    expect(next.answers).toEqual([
+      { questionId: 'warm', value: 'yes' },
+      { questionId: 'main:tofu', value: 'dontKnow' },
+    ])
+  })
+
+  test('sessionReducer_Back_PopsTheLastAnswer', () => {
+    // Arrange
+    const session: Session = {
+      ...initialSession,
+      answers: [
+        { questionId: 'warm', value: 'yes' },
+        { questionId: 'spicy', value: 'no' },
+      ],
+    }
+
+    // Act
+    const next = sessionReducer(session, { type: 'back' })
+
+    // Assert
+    expect(next.answers).toEqual([{ questionId: 'warm', value: 'yes' }])
+  })
+
+  test('sessionReducer_IngredientsChanged_StoresBothLists', () => {
+    // Arrange
+    const session = initialSession
+
+    // Act
+    const next = sessionReducer(session, {
+      type: 'ingredientsChanged',
+      positiveIngredients: ['spinach'],
+      negativeIngredients: ['celery'],
+    })
+
+    // Assert
+    expect(next).toEqual({ ...initialSession, positiveIngredients: ['spinach'], negativeIngredients: ['celery'] })
+  })
+
+  test('sessionReducer_ShowMe_StartsFetchingWithIngredientsAndClearsError', () => {
+    // Arrange
+    const session: Session = { ...initialSession, answers: [{ questionId: 'warm', value: 'yes' }], error: 'Oops' }
+
+    // Act
+    const next = sessionReducer(session, { type: 'showMe', positiveIngredients: ['spinach'], negativeIngredients: [] })
+
+    // Assert
+    expect(next).toEqual({ ...session, phase: 'fetching', positiveIngredients: ['spinach'], error: null })
   })
 
   test('sessionReducer_FetchMore_KeepsAnswersSeenAndLikedAndClearsError', () => {
@@ -37,42 +85,18 @@ describe('sessionReducer', () => {
     expect(next).toEqual({ ...session, phase: 'fetching', error: null })
   })
 
-  test('sessionReducer_BatchWithCards_StartsSwipingAndAddsSeenUrls', () => {
+  test('sessionReducer_BatchWithCards_StartsSwipingAddsSeenUrlsAndIncrementsRound', () => {
     // Arrange
-    const session: Session = { ...initialSession, phase: 'fetching', seenUrls: [card(1).url], position: 1 }
+    const session: Session = { ...initialSession, phase: 'fetching', seenUrls: [card(1).url], position: 1, round: 2 }
 
     // Act
-    const next = sessionReducer(session, { type: 'batchLoaded', batch: { cards: [card(2)], randomPicks: [] } })
+    const next = sessionReducer(session, { type: 'batchLoaded', batch: { cards: [card(2)] } })
 
     // Assert
     expect(next.phase).toBe('swiping')
     expect(next.position).toBe(0)
+    expect(next.round).toBe(3)
     expect(next.seenUrls).toEqual([card(1).url, card(2).url])
-  })
-
-  test('sessionReducer_BatchWithRandomPicks_KeepsThemAsAnswers', () => {
-    // Arrange
-    const session: Session = { ...initialSession, phase: 'fetching' }
-    const randomPicks = [{ questionId: 'main', optionId: 'tofu', label: 'Tofu' }]
-
-    // Act
-    const next = sessionReducer(session, { type: 'batchLoaded', batch: { cards: [card(1)], randomPicks } })
-
-    // Assert
-    expect(next.answers.selections).toEqual({ main: 'tofu' })
-    expect(next.randomPicks).toEqual(randomPicks)
-  })
-
-  test('sessionReducer_LaterBatchWithoutPicks_KeepsEarlierPicks', () => {
-    // Arrange
-    const randomPicks = [{ questionId: 'main', optionId: 'tofu', label: 'Tofu' }]
-    const session: Session = { ...initialSession, phase: 'fetching', randomPicks }
-
-    // Act
-    const next = sessionReducer(session, { type: 'batchLoaded', batch: { cards: [card(1)], randomPicks: [] } })
-
-    // Assert
-    expect(next.randomPicks).toEqual(randomPicks)
   })
 
   test('sessionReducer_EmptyBatch_GoesToResults', () => {
@@ -80,22 +104,21 @@ describe('sessionReducer', () => {
     const session: Session = { ...initialSession, phase: 'fetching' }
 
     // Act
-    const next = sessionReducer(session, { type: 'batchLoaded', batch: { cards: [], randomPicks: [] } })
+    const next = sessionReducer(session, { type: 'batchLoaded', batch: { cards: [] } })
 
     // Assert
     expect(next.phase).toBe('results')
   })
 
-  test('sessionReducer_FirstBatchFailed_ReturnsToQuestionsWithAnswersAndError', () => {
+  test('sessionReducer_FirstBatchFailed_ReturnsToQuizWithAnswersAndError', () => {
     // Arrange
-    const answers = { ...initialSession.answers, selections: { main: 'tofu' } }
-    const session: Session = { ...initialSession, phase: 'fetching', answers }
+    const session: Session = { ...initialSession, phase: 'fetching', answers: [{ questionId: 'warm', value: 'yes' }] }
 
     // Act
     const next = sessionReducer(session, { type: 'batchFailed', message: 'Search is down' })
 
     // Assert
-    expect(next).toEqual({ ...session, phase: 'questions', error: 'Search is down' })
+    expect(next).toEqual({ ...session, phase: 'quiz', error: 'Search is down' })
   })
 
   test('sessionReducer_LaterBatchFailed_ReturnsToResultsWithLikesAndError', () => {
@@ -131,7 +154,7 @@ describe('sessionReducer', () => {
     expect(next).toEqual(initialSession)
   })
 
-  test('sessionReducer_SwipeRight_LikesCardAndAdvances', () => {
+  test('sessionReducer_SwipeRight_LikesCardRecordsFeedbackAndAdvances', () => {
     // Arrange
     const session: Session = { ...initialSession, phase: 'swiping', cards: [card(1), card(2)], seenUrls: [card(1).url, card(2).url] }
 
@@ -140,11 +163,12 @@ describe('sessionReducer', () => {
 
     // Assert
     expect(next.liked).toEqual([card(1)])
+    expect(next.feedback).toEqual([{ selections: { main: 'main1' }, liked: true }])
     expect(next.position).toBe(1)
     expect(next.phase).toBe('swiping')
   })
 
-  test('sessionReducer_SwipeLeftOnLastCard_GoesToResultsWithoutLike', () => {
+  test('sessionReducer_SwipeLeftOnLastCard_GoesToResultsAndRecordsSkip', () => {
     // Arrange
     const session: Session = { ...initialSession, phase: 'swiping', cards: [card(1), card(2)], position: 1 }
 
@@ -153,6 +177,7 @@ describe('sessionReducer', () => {
 
     // Assert
     expect(next.liked).toEqual([])
+    expect(next.feedback).toEqual([{ selections: { main: 'main2' }, liked: false }])
     expect(next.phase).toBe('results')
   })
 
@@ -167,14 +192,24 @@ describe('sessionReducer', () => {
     expect(next).toBe(session)
   })
 
-  test('sessionReducer_StartOver_ResetsEverything', () => {
+  test('sessionReducer_StartOver_ClearsEverythingWithNewSeed', () => {
     // Arrange
-    const session: Session = { ...initialSession, phase: 'results', liked: [card(1)], seenUrls: [card(1).url] }
+    const session: Session = {
+      ...initialSession,
+      phase: 'results',
+      answers: [{ questionId: 'warm', value: 'yes' }],
+      positiveIngredients: ['spinach'],
+      feedback: [{ selections: {}, liked: true }],
+      round: 3,
+      liked: [card(1)],
+      seenUrls: [card(1).url],
+    }
 
     // Act
-    const next = sessionReducer(session, { type: 'startOver' })
+    const next = sessionReducer(session, { type: 'startOver', seed: 7 })
 
     // Assert
-    expect(next).toEqual(initialSession)
+    expect(next).toEqual(createSession(7))
+    expect(next.seed).not.toBe(session.seed)
   })
 })

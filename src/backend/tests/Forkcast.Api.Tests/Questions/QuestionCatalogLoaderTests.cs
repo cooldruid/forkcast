@@ -7,7 +7,7 @@ namespace Forkcast.Api.Tests.Questions;
 public class QuestionCatalogLoaderTests
 {
     private const string ValidJson = """
-        { "questions": [{ "id": "a", "text": "A", "queryPosition": 1, "dropOrder": 1, "options": [{ "id": "x", "label": "X", "terms": ["x"] }] }] }
+        { "questions": [{ "id": "a", "queryPosition": 1, "dropOrder": 1, "options": [{ "id": "x", "label": "X", "terms": ["x"] }] }] }
         """;
 
     private static MemoryStream ToStream(string json) => new(Encoding.UTF8.GetBytes(json));
@@ -27,8 +27,8 @@ public class QuestionCatalogLoaderTests
     }
 
     [Theory]
-    [InlineData("\"text\": \"A\", ", "")]
-    [InlineData("\"text\": \"A\"", "\"text\": null")]
+    [InlineData("\"label\": \"X\", ", "")]
+    [InlineData("\"label\": \"X\"", "\"label\": null")]
     [InlineData("\"id\": \"a\"", "\"id\": \"a\", \"txet\": \"A\"")]
     public void Parse_MissingPropertyNullOrTypo_ThrowsJsonException(string original, string replacement)
     {
@@ -66,5 +66,44 @@ public class QuestionCatalogLoaderTests
 
         // Assert
         Assert.Equal(["vegan"], catalog.BaseTerms);
+    }
+
+    [Fact]
+    public void Load_ShippedConfig_ReturnsCatalogWithTraitQuestions()
+    {
+        // Arrange
+        var path = Path.Combine(AppContext.BaseDirectory, "questions.json");
+
+        // Act
+        var catalog = QuestionCatalogLoader.Load(path);
+
+        // Assert
+        Assert.Equal(["format", "cuisine", "main", "time"], catalog.Questions.Select(q => q.Id));
+        Assert.NotEmpty(catalog.TraitQuestions);
+    }
+
+    [Fact]
+    public void Parse_JsonWithTraitsAndTraitQuestions_ReturnsThem()
+    {
+        // Arrange
+        using var json = ToStream("""
+            {
+              "questions": [{ "id": "a", "queryPosition": 1, "dropOrder": 1, "anyPrior": 2, "effort": 3,
+                "options": [{ "id": "x", "label": "X", "text": "Ex?", "terms": ["x"], "prior": 0.5, "traits": { "warm": 0.9 } }] }],
+              "traitQuestions": [{ "id": "warm", "text": "Warm?", "trait": "warm" }]
+            }
+            """);
+
+        // Act
+        var catalog = QuestionCatalogLoader.Parse(json);
+
+        // Assert
+        var question = Assert.Single(catalog.Questions);
+        var option = Assert.Single(question.Options);
+        Assert.Equal((2.0, 3.0), (question.AnyPrior, question.Effort));
+        Assert.Equal(0.5, option.Prior);
+        Assert.Equal("Ex?", option.Text);
+        Assert.Equal(0.9, option.Traits["warm"]);
+        Assert.Equal("warm", Assert.Single(catalog.TraitQuestions).Trait);
     }
 }

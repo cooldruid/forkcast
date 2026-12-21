@@ -1,10 +1,12 @@
 using Forkcast.Api.Batches;
-using Forkcast.Api.Debug;
+using Forkcast.Api.Debugging;
 using Forkcast.Api.Errors;
 using Forkcast.Api.Questions;
+using Forkcast.Api.Quiz;
 using Forkcast.Domain.Batches;
 using Forkcast.Domain.Queries;
 using Forkcast.Domain.Questions;
+using Forkcast.Domain.Quiz;
 using Forkcast.Domain.Selection;
 using Forkcast.Infrastructure.Search;
 
@@ -15,19 +17,30 @@ var questionsPath = Path.Combine(
     builder.Configuration["QuestionsFile"] ?? "questions.json");
 
 builder.Services.AddSingleton(QuestionCatalogLoader.Load(questionsPath));
-builder.Services.AddSingleton(Random.Shared);
-builder.Services.AddSingleton<AnswerResolver>();
 builder.Services.AddSingleton<QueryBuilder>();
 
 var selectionOptions = builder.Configuration.GetSection("Selection").Get<SelectionOptions>() ?? new SelectionOptions();
 ArgumentOutOfRangeException.ThrowIfNegativeOrZero(selectionOptions.BatchSize);
 
 builder.Services.AddSingleton(selectionOptions);
+
+var quizOptions = builder.Configuration.GetSection("Quiz").Get<QuizOptions>() ?? new QuizOptions();
+if (quizOptions.GetErrors() is { Count: > 0 } quizErrors)
+{
+    throw new InvalidDataException($"Invalid Quiz settings: {string.Join(' ', quizErrors)}");
+}
+
+builder.Services.AddSingleton(quizOptions);
+builder.Services.AddSingleton<HypothesisSpace>();
+builder.Services.AddSingleton<BeliefCalculator>();
+builder.Services.AddSingleton<QuestionPicker>();
+builder.Services.AddSingleton<QueryPlanner>();
 builder.Services.AddSingleton<CandidateValidator>();
 builder.Services.AddSingleton<CandidateRanker>();
 builder.Services.AddSingleton<CandidateDeduplicator>();
 builder.Services.AddSingleton<CandidateSelector>();
 builder.Services.AddTransient<BatchService>();
+builder.Services.AddSingleton(new DebugMode(builder.Configuration.GetValue<bool>("DebugMode")));
 
 builder.Services.AddRecipeSearch(builder.Configuration.GetSection("Search"));
 
@@ -42,13 +55,8 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
-app.MapGet("/api/questions", (QuestionCatalog catalog) => catalog.Questions.Select(QuestionResponse.From));
+app.MapQuizEndpoints();
 app.MapBatchEndpoints();
-
-if (app.Configuration.GetValue<bool>("DebugEndpoints"))
-{
-    app.MapDebugEndpoints();
-}
 
 app.MapFallbackToFile("index.html");
 

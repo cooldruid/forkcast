@@ -13,6 +13,9 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problemDetails) :
             RecipeSearchException => (
                 StatusCodes.Status503ServiceUnavailable,
                 "Recipe search is unavailable right now. Please try again in a few minutes."),
+            ContradictoryAnswersException => (
+                StatusCodes.Status422UnprocessableEntity,
+                "Those answers rule out every option. Try going back and changing one."),
             BadHttpRequestException badRequest => (badRequest.StatusCode, "The request was not valid."),
             _ => (StatusCodes.Status500InternalServerError, "Something went wrong on our side. Please try again."),
         };

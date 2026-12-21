@@ -1,6 +1,5 @@
 import type { Session } from '../session/Session'
 import { MessageScreen } from './MessageScreen'
-import { RandomPicksNote } from './RandomPicksNote'
 import { RecipeDetails } from './RecipeDetails'
 import { RecipeImage } from './RecipeImage'
 
@@ -11,7 +10,7 @@ interface ResultsScreenProps {
 }
 
 export function ResultsScreen({ session, onMore, onStartOver }: ResultsScreenProps) {
-  const { cards, liked, seenUrls, randomPicks } = session
+  const { cards, liked, seenUrls } = session
   const exhausted = cards.length === 0
 
   const actions = (
@@ -43,7 +42,6 @@ export function ResultsScreen({ session, onMore, onStartOver }: ResultsScreenPro
   return (
     <div className="results">
       <h1>Your picks</h1>
-      <RandomPicksNote picks={randomPicks} />
       {exhausted && <p role="status">No more new recipes for these answers.</p>}
       <ul>
         {liked.map((card) => (

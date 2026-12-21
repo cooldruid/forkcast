@@ -1,0 +1,32 @@
+using Forkcast.Domain.Quiz;
+
+namespace Forkcast.Domain.Tests.Quiz;
+
+public class QuizOptionsTests
+{
+    [Fact]
+    public void GetErrors_Defaults_ReturnsEmpty()
+    {
+        // Arrange
+        var options = new QuizOptions();
+
+        // Act
+        var errors = options.GetErrors();
+
+        // Assert
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void GetErrors_InvalidValues_ReturnsErrorForEach()
+    {
+        // Arrange
+        var options = new QuizOptions { MaxQuestions = 0, LikeFactor = 0, AnswerNoise = 0.5, StopMass = 0, ConfidentQueries = 0, RepeatEffort = 0.5, PlanSharpness = 0 };
+
+        // Act
+        var errors = options.GetErrors();
+
+        // Assert
+        Assert.Equal(7, errors.Count);
+    }
+}

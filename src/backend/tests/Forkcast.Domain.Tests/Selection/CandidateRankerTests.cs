@@ -38,4 +38,40 @@ public class CandidateRankerTests
         // Assert
         Assert.Equal(["B", "A", "C"], ranked.Select(c => c.Title));
     }
+
+    [Fact]
+    public void Rank_QueryOrder_TakesTurnsStartingWithTheFirstQuery()
+    {
+        // Arrange
+        Candidate[] candidates =
+        [
+            Candidates.Create("Light 1") with { Query = "light" },
+            Candidates.Create("Light 2") with { Query = "light" },
+            Candidates.Create("Heavy 1") with { Query = "heavy" },
+            Candidates.Create("Heavy 2") with { Query = "heavy" },
+        ];
+
+        // Act
+        var ranked = _ranker.Rank(candidates, new Answers(), ["heavy", "light"]);
+
+        // Assert
+        Assert.Equal(["Heavy 1", "Light 1", "Heavy 2", "Light 2"], ranked.Select(c => c.Title));
+    }
+
+    [Fact]
+    public void Rank_QueryMissingFromOrder_ComesLast()
+    {
+        // Arrange
+        Candidate[] candidates =
+        [
+            Candidates.Create("Unknown") with { Query = "unknown" },
+            Candidates.Create("Planned") with { Query = "planned" },
+        ];
+
+        // Act
+        var ranked = _ranker.Rank(candidates, new Answers(), ["planned"]);
+
+        // Assert
+        Assert.Equal(["Planned", "Unknown"], ranked.Select(c => c.Title));
+    }
 }

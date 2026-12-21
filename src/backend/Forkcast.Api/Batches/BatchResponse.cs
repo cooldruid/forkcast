@@ -1,11 +1,13 @@
+using System.Text.Json.Serialization;
 using Forkcast.Domain.Batches;
-using Forkcast.Domain.Questions;
+using Forkcast.Domain.Diagnostics;
 
 namespace Forkcast.Api.Batches;
 
-public sealed record BatchResponse(IReadOnlyList<CardResponse> Cards, IReadOnlyList<RandomPick> RandomPicks)
+public sealed record BatchResponse(
+    IReadOnlyList<CardResponse> Cards,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BatchTrace? Debug = null)
 {
-    public static BatchResponse From(Batch batch) => new(
-        [.. batch.Candidates.Select(CardResponse.From)],
-        batch.RandomPicks);
+    public static BatchResponse From(Batch batch, bool includeDebug) =>
+        new([.. batch.Cards.Select(CardResponse.From)], includeDebug ? batch.Trace : null);
 }

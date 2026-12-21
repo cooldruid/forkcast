@@ -1,7 +1,7 @@
 import type { Card } from './Card'
-import type { RandomPick } from './RandomPick'
+import type { BatchTrace } from './diagnostics/BatchTrace'
 
 export interface Batch {
   cards: Card[]
-  randomPicks: RandomPick[]
+  debug?: BatchTrace
 }

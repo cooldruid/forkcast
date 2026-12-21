@@ -1,12 +1,16 @@
-import type { Answers } from '../api/Answers'
 import type { Card } from '../api/Card'
-import type { RandomPick } from '../api/RandomPick'
+import type { QuizAnswer } from '../api/QuizAnswer'
+import type { SwipeFeedback } from '../api/SwipeFeedback'
 import type { Phase } from './Phase'
 
 export interface Session {
   phase: Phase
-  answers: Answers
-  randomPicks: RandomPick[]
+  answers: QuizAnswer[]
+  positiveIngredients: string[]
+  negativeIngredients: string[]
+  feedback: SwipeFeedback[]
+  seed: number
+  round: number
   seenUrls: string[]
   cards: Card[]
   position: number

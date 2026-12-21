@@ -1,16 +1,16 @@
 # Forkcast
 
-- Plan: [docs/ROADMAP.md](docs/ROADMAP.md) (feature order), [docs/DESIGN.md](docs/DESIGN.md) (§ references).
+- Spec: [docs/DESIGN.md](docs/DESIGN.md) (§ references). Implementation plans: [docs/plans/](docs/plans/), phases in order.
 
-## After finishing a roadmap feature
-When a feature is done (tests pass), rebuild and restart the stack so the user can check it:
+## After finishing a plan
+When a plan is done (tests pass), rebuild and restart the stack so the user can check it:
 
     docker compose up -d --build
 
-Then smoke-test it (`curl -s localhost:8090/api/health`, plus whatever the feature's **Verify** line needs)
+Then smoke-test it (`curl -s localhost:8090/api/health`, plus whatever the plan's verify steps need)
 and tell the user the URL: http://localhost:8090 (the host port can be changed with `FORKCAST_PORT`).
 Don't do this for questions, doc-only edits or work that's still in progress.
-When a feature adds a service (e.g. SearXNG in step 4), add it to `docker-compose.yml`.
+When a feature adds a service (as SearXNG did), add it to `docker-compose.yml`.
 
 ## Comments
 

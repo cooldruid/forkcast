@@ -1,9 +1,9 @@
-using Forkcast.Domain.Questions;
+using Forkcast.Domain.Diagnostics;
 
 namespace Forkcast.Domain.Batches;
 
 public sealed record Batch
 {
-    public required IReadOnlyList<Candidate> Candidates { get; init; }
-    public required IReadOnlyList<RandomPick> RandomPicks { get; init; }
+    public required IReadOnlyList<BatchCard> Cards { get; init; }
+    public BatchTrace? Trace { get; init; }
 }

@@ -1,21 +1,53 @@
+import { publishBatchTrace, publishQuizTrace } from '../diagnostics/debugStore'
 import { GENERIC_MESSAGE } from '../errors/toMessage'
 import { UserError } from '../errors/UserError'
-import type { Answers } from './Answers'
 import type { Batch } from './Batch'
+import type { Evidence } from './Evidence'
 import type { ProblemDetails } from './ProblemDetails'
-import type { Question } from './Question'
+import type { QuizStep } from './QuizStep'
+import type { SwipeFeedback } from './SwipeFeedback'
 
 const MAX_SEEN_URLS = 1000
+const MAX_FEEDBACK = 500
 
-export async function fetchQuestions(signal: AbortSignal): Promise<Question[]> {
-  return request('/api/questions', { signal })
+export async function fetchNextQuestion(evidence: Evidence, signal: AbortSignal): Promise<QuizStep> {
+  const step = await post<QuizStep>('/api/quiz/next', evidence, signal)
+  if (step.debug) {
+    publishQuizTrace(step.debug)
+  }
+  return step
 }
 
-export async function fetchBatch(answers: Answers, seenUrls: string[], signal: AbortSignal): Promise<Batch> {
-  return request('/api/batch', {
+export async function fetchBatch(
+  evidence: Evidence,
+  feedback: SwipeFeedback[],
+  seenUrls: string[],
+  seed: number,
+  round: number,
+  signal: AbortSignal,
+): Promise<Batch> {
+  const batch = await post<Batch>(
+    '/api/batch',
+    {
+      ...evidence,
+      feedback: feedback.slice(-MAX_FEEDBACK),
+      seenUrls: seenUrls.slice(-MAX_SEEN_URLS),
+      seed,
+      round,
+    },
+    signal,
+  )
+  if (batch.debug) {
+    publishBatchTrace(batch.debug)
+  }
+  return batch
+}
+
+async function post<T>(url: string, body: unknown, signal: AbortSignal): Promise<T> {
+  return request(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...answers, seenUrls: seenUrls.slice(-MAX_SEEN_URLS) }),
+    body: JSON.stringify(body),
     signal,
   })
 }

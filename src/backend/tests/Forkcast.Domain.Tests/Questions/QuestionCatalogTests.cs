@@ -7,7 +7,6 @@ public class QuestionCatalogTests
     private static readonly Question Valid = new()
     {
         Id = "format",
-        Text = "What kind of dish?",
         QueryPosition = 1,
         DropOrder = 1,
         Options = [new AnswerOption { Id = "soup", Label = "Soup", Terms = ["soup"] }],
@@ -67,10 +66,10 @@ public class QuestionCatalogTests
     }
 
     [Fact]
-    public void GetErrors_BlankQuestionText_ReturnsError()
+    public void GetErrors_BlankQuestionId_ReturnsError()
     {
         // Arrange
-        var catalog = new QuestionCatalog { Questions = [Valid with { Text = " " }] };
+        var catalog = new QuestionCatalog { Questions = [Valid with { Id = " " }] };
 
         // Act
         var errors = catalog.GetErrors();
@@ -138,5 +137,169 @@ public class QuestionCatalogTests
 
         // Assert
         Assert.Contains("maxMinutes", Assert.Single(errors));
+    }
+
+    [Theory]
+    [InlineData(-0.1)]
+    [InlineData(1.1)]
+    public void GetErrors_TraitValueOutsideUnitRange_ReturnsError(double value)
+    {
+        // Arrange
+        var option = Valid.Options[0] with { Traits = new Dictionary<string, double> { ["warm"] = value } };
+        var catalog = new QuestionCatalog { Questions = [Valid with { Options = [option] }] };
+
+        // Act
+        var errors = catalog.GetErrors();
+
+        // Assert
+        Assert.Contains("trait value", Assert.Single(errors));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void GetErrors_NonPositivePrior_ReturnsError(double prior)
+    {
+        // Arrange
+        var option = Valid.Options[0] with { Prior = prior };
+        var catalog = new QuestionCatalog { Questions = [Valid with { Options = [option] }] };
+
+        // Act
+        var errors = catalog.GetErrors();
+
+        // Assert
+        Assert.Contains("prior", Assert.Single(errors));
+    }
+
+    [Fact]
+    public void GetErrors_NonPositiveAnyPrior_ReturnsError()
+    {
+        // Arrange
+        var catalog = new QuestionCatalog { Questions = [Valid with { AnyPrior = 0 }] };
+
+        // Act
+        var errors = catalog.GetErrors();
+
+        // Assert
+        Assert.Contains("anyPrior", Assert.Single(errors));
+    }
+
+    [Fact]
+    public void GetErrors_NonPositiveQuestionEffort_ReturnsError()
+    {
+        // Arrange
+        var catalog = new QuestionCatalog { Questions = [Valid with { Effort = 0 }] };
+
+        // Act
+        var errors = catalog.GetErrors();
+
+        // Assert
+        Assert.Contains("effort", Assert.Single(errors));
+    }
+
+    [Fact]
+    public void GetErrors_BlankOptionText_ReturnsError()
+    {
+        // Arrange
+        var option = Valid.Options[0] with { Text = " " };
+        var catalog = new QuestionCatalog { Questions = [Valid with { Options = [option] }] };
+
+        // Act
+        var errors = catalog.GetErrors();
+
+        // Assert
+        Assert.Contains("blank text", Assert.Single(errors));
+    }
+
+    [Fact]
+    public void GetErrors_ValidTraitQuestion_ReturnsEmpty()
+    {
+        // Arrange
+        var catalog = CreateWithTraitQuestions(new TraitQuestion { Id = "warm", Text = "Warm?", Trait = "warm" });
+
+        // Act
+        var errors = catalog.GetErrors();
+
+        // Assert
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void GetErrors_DuplicateTraitQuestionIds_ReturnsError()
+    {
+        // Arrange
+        var question = new TraitQuestion { Id = "warm", Text = "Warm?", Trait = "warm" };
+        var catalog = CreateWithTraitQuestions(question, question);
+
+        // Act
+        var errors = catalog.GetErrors();
+
+        // Assert
+        Assert.Contains("Duplicate trait question id", Assert.Single(errors));
+    }
+
+    [Fact]
+    public void GetErrors_TraitQuestionWithOptionQuestionId_ReturnsError()
+    {
+        // Arrange
+        var catalog = CreateWithTraitQuestions(new TraitQuestion { Id = "format:soup", Text = "Warm?", Trait = "warm" });
+
+        // Act
+        var errors = catalog.GetErrors();
+
+        // Assert
+        Assert.Contains("same id", Assert.Single(errors));
+    }
+
+    [Fact]
+    public void GetErrors_TraitQuestionWithUndefinedTrait_ReturnsError()
+    {
+        // Arrange
+        var catalog = CreateWithTraitQuestions(new TraitQuestion { Id = "spicy", Text = "Spicy?", Trait = "spicy" });
+
+        // Act
+        var errors = catalog.GetErrors();
+
+        // Assert
+        Assert.Contains("no option defines", Assert.Single(errors));
+    }
+
+    [Fact]
+    public void GetErrors_NonPositiveTraitQuestionEffort_ReturnsError()
+    {
+        // Arrange
+        var catalog = CreateWithTraitQuestions(
+            new TraitQuestion { Id = "warm", Text = "Warm?", Trait = "warm", Effort = -1 });
+
+        // Act
+        var errors = catalog.GetErrors();
+
+        // Assert
+        Assert.Contains("effort", Assert.Single(errors));
+    }
+
+    private static QuestionCatalog CreateWithTraitQuestions(params TraitQuestion[] traitQuestions)
+    {
+        var option = Valid.Options[0] with { Traits = new Dictionary<string, double> { ["warm"] = 0.9 } };
+        return new QuestionCatalog { Questions = [Valid with { Options = [option] }], TraitQuestions = traitQuestions };
+    }
+
+    [Fact]
+    public void GetOptionQuestions_OptionWithAndWithoutText_UsesTextOrLabel()
+    {
+        // Arrange
+        var options = new[]
+        {
+            Valid.Options[0],
+            new AnswerOption { Id = "stew", Label = "Stew", Text = "A hearty stew?", Terms = ["stew"] },
+        };
+        var catalog = new QuestionCatalog { Questions = [Valid with { Options = options }] };
+
+        // Act
+        var questions = catalog.GetOptionQuestions().ToList();
+
+        // Assert
+        Assert.Equal(["format:soup", "format:stew"], questions.Select(q => q.Id));
+        Assert.Equal(["Soup?", "A hearty stew?"], questions.Select(q => q.Text));
     }
 }
