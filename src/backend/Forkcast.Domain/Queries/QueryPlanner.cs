@@ -14,17 +14,19 @@ public sealed class QueryPlanner(QuestionCatalog catalog, QueryBuilder queryBuil
 
         var random = new Random(unchecked(seed * SeedMultiplier + round));
 
+        var mostLikely = belief.MostLikely();
         var queries = belief.Hypotheses
             .Select((hypothesis, i) => (Hypothesis: hypothesis, Weight: belief.Weights[i], Key: random.NextDouble()))
-            .Where(h => h.Weight > 0)
-            .Select(h => h with { Key = Math.Log(h.Key) / h.Weight })
+            .Where(h => h.Weight > 0 && h.Hypothesis != mostLikely)
+            .Select(h => h with { Key = Math.Log(h.Key) / Math.Pow(h.Weight, options.PlanSharpness) })
             .OrderByDescending(h => h.Key)
-            .Take(options.QueriesPerBatch)
+            .Take(options.QueriesPerBatch - 1)
+            .Prepend((Hypothesis: mostLikely, Weight: belief.Weights.Max(), Key: 0))
+            .OrderByDescending(h => h.Weight)
             .Select(h => CreateQuery(h.Hypothesis.Selections, evidence, h.Weight))
             .DistinctBy(q => q.Text, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        var mostLikely = belief.MostLikely();
         var texts = queries.Select(q => q.Text).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var fallbacks = GetFallbacks(mostLikely, evidence, belief.Weights.Max())
             .Where(q => texts.Add(q.Text))

@@ -4,6 +4,9 @@ namespace Forkcast.Domain.Tests.Quiz;
 
 public class BeliefCalculatorTests
 {
+    private static readonly BeliefCalculator NoiselessCalculator =
+        TestQuiz.CreateCalculator(new QuizOptions { OptionYesNoise = 0, OptionNoNoise = 0 });
+
     private readonly BeliefCalculator _calculator = TestQuiz.CreateCalculator();
 
     private static Evidence Answered(string questionId, string value) =>
@@ -68,13 +71,13 @@ public class BeliefCalculatorTests
     }
 
     [Fact]
-    public void Calculate_OptionYes_KeepsOnlyThatOption()
+    public void Calculate_OptionYesWithoutNoise_KeepsOnlyThatOption()
     {
         // Arrange
         var evidence = Answered("main:tofu", AnswerValues.Yes);
 
         // Act
-        var belief = _calculator.Calculate(evidence);
+        var belief = NoiselessCalculator.Calculate(evidence);
 
         // Assert
         Assert.Equal(1, TestQuiz.WeightOf(belief, "main", "tofu"), 9);
@@ -91,6 +94,19 @@ public class BeliefCalculatorTests
 
         // Assert
         Assert.Equal(0, TestQuiz.WeightOf(belief, "main", "tofu"));
+    }
+
+    [Fact]
+    public void Calculate_OptionYes_RaisesThatOptionButKeepsOthers()
+    {
+        // Arrange
+        var before = TestQuiz.WeightOf(_calculator.Calculate(new Evidence()), "main", "tofu");
+
+        // Act
+        var after = TestQuiz.WeightOf(_calculator.Calculate(Answered("main:tofu", AnswerValues.Yes)), "main", "tofu");
+
+        // Assert
+        Assert.InRange(after, before + 1e-9, 1 - 1e-9);
     }
 
     [Theory]
@@ -188,8 +204,7 @@ public class BeliefCalculatorTests
         // Arrange
         var evidence = new Evidence
         {
-            Answers = [new QuizAnswer("main:lentils", AnswerValues.Yes)],
-            NegativeIngredients = ["lentils"],
+            Answers = [new QuizAnswer("time:quick", AnswerValues.Yes), new QuizAnswer("time:quick", AnswerValues.No)],
         };
 
         // Act

@@ -71,6 +71,51 @@ public class QueryPlannerTests
     }
 
     [Fact]
+    public void Plan_LowerSharpness_PlansLessLikelyHypothesesMoreOften()
+    {
+        // Arrange
+        var belief = new Belief(Space.Hypotheses, [.. Space.Hypotheses.Select(h =>
+            IsSoupLentilsQuick(h) ? 10000.0 : h.Contains("format", "salad") ? 1.0 : 100.0)]);
+        int CountSaladQueries(double sharpness) => Enumerable.Range(0, 50)
+            .Select(round => CreatePlanner(Options with { PlanSharpness = sharpness }).Plan(belief, new Evidence(), 7, round))
+            .Sum(p => p.Queries.Count(q => q.Selections.TryGetValue("format", out var format) && format.Id == "salad"));
+
+        // Act
+        var sharp = CountSaladQueries(1);
+        var flat = CountSaladQueries(0.3);
+
+        // Assert
+        Assert.True(flat > sharp, $"flat {flat}, sharp {sharp}");
+    }
+
+    [Fact]
+    public void Plan_FlatSampling_StillPlansTheMostLikelyHypothesisFirst()
+    {
+        // Arrange
+        var belief = new Belief(Space.Hypotheses, [.. Space.Hypotheses.Select(h => IsSoupLentilsQuick(h) ? 2.0 : 1.0)]);
+        var planner = CreatePlanner(Options with { PlanSharpness = 0.1 });
+
+        // Act
+        var plans = Enumerable.Range(0, 20).Select(round => planner.Plan(belief, new Evidence(), 3, round)).ToList();
+
+        // Assert
+        Assert.All(plans, p => Assert.Equal("quick lentils soup recipe", p.Queries[0].Text));
+    }
+
+    [Fact]
+    public void Plan_SampledQueries_AreOrderedByWeight()
+    {
+        // Arrange
+        var belief = new Belief(Space.Hypotheses, [.. Space.Hypotheses.Select((_, i) => i + 1.0)]);
+
+        // Act
+        var plan = CreatePlanner().Plan(belief, new Evidence(), 5, 0);
+
+        // Assert
+        Assert.Equal(plan.Queries.Select(q => q.Weight).OrderDescending(), plan.Queries.Select(q => q.Weight));
+    }
+
+    [Fact]
     public void Plan_IdenticalTexts_AreMerged()
     {
         // Arrange
@@ -135,7 +180,7 @@ public class QueryPlannerTests
         var belief = Peaked(IsSoupLentilsQuick);
 
         // Act
-        var plan = CreatePlanner(Options with { QueriesPerBatch = 1 }).Plan(belief, new Evidence(), 1, 0);
+        var plan = CreatePlanner(Options with { QueriesPerBatch = 1, PlanSharpness = 1 }).Plan(belief, new Evidence(), 1, 0);
 
         // Assert
         Assert.Equal("quick lentils soup recipe", Assert.Single(plan.Queries).Text);

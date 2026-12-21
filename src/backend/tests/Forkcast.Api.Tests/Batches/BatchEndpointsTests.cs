@@ -87,7 +87,10 @@ public class BatchEndpointsTests(WebApplicationFactory<Program> factory)
     {
         // Arrange
         using var client = CreateClient();
-        var request = new BatchRequest { Answers = [Lentils], NegativeIngredients = ["lentils"] };
+        var request = new BatchRequest
+        {
+            Answers = [new("time:quick", AnswerValues.Yes), new("time:quick", AnswerValues.No)],
+        };
 
         // Act
         var response = await client.PostAsJsonAsync("/api/batch", request);

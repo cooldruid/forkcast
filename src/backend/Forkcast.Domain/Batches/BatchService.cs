@@ -27,6 +27,7 @@ public sealed class BatchService(
         var mostLikely = belief.MostLikely().Selections;
         var defaultAnswers = evidence.ToAnswers(mostLikely);
 
+        string[] queryOrder = [.. plan.Queries.Concat(plan.Fallbacks).Select(q => q.Text)];
         var searched = new Dictionary<string, PlannedQuery>();
         var excluded = new List<Uri>(seenUrls);
         var found = new List<Candidate>();
@@ -44,7 +45,7 @@ public sealed class BatchService(
             excluded.AddRange(candidates.Select(c => c.Url));
 
             var answersByQuery = searched.ToDictionary(s => s.Key, s => s.Value.Answers);
-            selected = selector.Select(found, answersByQuery, defaultAnswers, seenUrls);
+            selected = selector.Select(found, answersByQuery, defaultAnswers, seenUrls, queryOrder);
             if (selected.Count >= options.MinResults)
             {
                 break;

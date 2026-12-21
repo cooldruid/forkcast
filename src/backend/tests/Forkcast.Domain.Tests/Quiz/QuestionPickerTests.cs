@@ -6,7 +6,10 @@ namespace Forkcast.Domain.Tests.Quiz;
 
 public class QuestionPickerTests
 {
-    private static readonly QuizOptions Options = new() { MinTerms = 1, ConfidentQueries = 1, StopMass = 0.9 };
+    private static readonly QuizOptions Options = new()
+    {
+        MinTerms = 1, ConfidentQueries = 1, StopMass = 0.9, OptionYesNoise = 0, OptionNoNoise = 0,
+    };
 
     private static readonly Question Main = new()
     {
@@ -185,7 +188,7 @@ public class QuestionPickerTests
             Effort = 1,
             Options = [TestQuiz.Option("a"), TestQuiz.Option("b"), TestQuiz.Option("c") with { Prior = 2 }],
         };
-        var picker = CreatePicker([], [main]);
+        var picker = CreatePicker([], [main], Options with { OptionYesNoise = 0.2, OptionNoNoise = 0.05 });
 
         // Act
         var step = picker.Next(new Evidence());
@@ -214,6 +217,69 @@ public class QuestionPickerTests
 
         // Assert
         Assert.Equal("side:x", step.Question?.Id);
+    }
+
+    [Theory]
+    [InlineData(1, "main:b")]
+    [InlineData(2, "side:x")]
+    public void Next_EqualScoresAfterAnswerInSameDimension_PrefersAnotherDimensionWhenRepeatsCostMore(
+        double repeatEffort, string expected)
+    {
+        // Arrange
+        var main = Main with { Effort = 1, Options = [TestQuiz.Option("a"), TestQuiz.Option("b")] };
+        var side = main with { Id = "side", Options = [TestQuiz.Option("x"), TestQuiz.Option("y")] };
+        var picker = CreatePicker([], [main, side], Options with { RepeatEffort = repeatEffort });
+        var evidence = Answered(("main:a", AnswerValues.DontKnow));
+
+        // Act
+        var step = picker.Next(evidence);
+
+        // Assert
+        Assert.Equal(expected, step.Question?.Id);
+    }
+
+    [Theory]
+    [InlineData(1, "even")]
+    [InlineData(6, "main:a")]
+    public void Next_TopicAtMaxQuestionsPerTopic_AsksAnotherTopic(int maxPerTopic, string expected)
+    {
+        // Arrange
+        var picker = CreatePicker(
+            [Trait("even", effort: 10)], [Main with { Effort = 1 }], Options with { MaxQuestionsPerTopic = maxPerTopic });
+        var evidence = Answered(("main:d", AnswerValues.DontKnow));
+
+        // Act
+        var step = picker.Next(evidence);
+
+        // Assert
+        Assert.Equal(expected, step.Question?.Id);
+    }
+
+    [Theory]
+    [InlineData(false, "time:quick")]
+    [InlineData(true, null)]
+    public void Next_ConfidentWithAlwaysAskQuestion_AsksItOnce(bool timeAnswered, string? expected)
+    {
+        // Arrange
+        var time = new Question
+        {
+            Id = "time",
+            QueryPosition = 2,
+            DropOrder = 2,
+            Effort = 10,
+            AlwaysAsk = true,
+            Options = [TestQuiz.Option("quick") with { MaxMinutes = 30 }],
+        };
+        var picker = CreatePicker([], [Main, time]);
+        (string, string)[] answers = timeAnswered
+            ? [("main:a", AnswerValues.Yes), ("time:quick", AnswerValues.DontKnow)]
+            : [("main:a", AnswerValues.Yes)];
+
+        // Act
+        var step = picker.Next(Answered(answers));
+
+        // Assert
+        Assert.Equal(expected, step.Question?.Id);
     }
 
     [Fact]

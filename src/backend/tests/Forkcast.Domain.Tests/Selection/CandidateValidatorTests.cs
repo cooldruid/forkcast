@@ -263,6 +263,22 @@ public class CandidateValidatorTests
         Assert.False(isValid);
     }
 
+    [Theory]
+    [InlineData("Lentil Stew", false)]
+    [InlineData("Lentil Wrap", true)]
+    public void IsValid_OptionAnsweredNo_RejectsCandidatesMatchingIt(string title, bool expected)
+    {
+        // Arrange
+        var candidate = Candidates.Create(title);
+        var answers = new Answers { Selections = Select(("main", "lentils")), RejectedOptions = ["format:stew"] };
+
+        // Act
+        var isValid = _validator.IsValid(candidate, answers);
+
+        // Assert
+        Assert.Equal(expected, isValid);
+    }
+
     [Fact]
     public void GetRejection_ValidCandidate_ReturnsNull()
     {

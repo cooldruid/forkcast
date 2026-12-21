@@ -8,6 +8,7 @@ public sealed record Question
     public required IReadOnlyList<AnswerOption> Options { get; init; }
     public double? AnyPrior { get; init; }
     public double Effort { get; init; } = 1;
+    public bool AlwaysAsk { get; init; }
 
     public AnswerOption? GetSelectedOption(Answers answers) =>
         answers.Selections.TryGetValue(Id, out var optionId)

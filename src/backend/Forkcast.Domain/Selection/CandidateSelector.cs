@@ -10,10 +10,11 @@ public sealed class CandidateSelector(
         IEnumerable<Candidate> candidates,
         IReadOnlyDictionary<string, Answers> answersByQuery,
         Answers defaultAnswers,
-        IEnumerable<Uri> seenUrls)
+        IEnumerable<Uri> seenUrls,
+        IReadOnlyList<string>? queryOrder = null)
     {
         var valid = candidates.Where(c => validator.IsValid(c, GetAnswers(c, answersByQuery, defaultAnswers)));
-        var ranked = ranker.Rank(valid, defaultAnswers);
+        var ranked = ranker.Rank(valid, defaultAnswers, queryOrder);
 
         return deduplicator.Deduplicate(ranked, seenUrls).Take(options.BatchSize).ToList();
     }

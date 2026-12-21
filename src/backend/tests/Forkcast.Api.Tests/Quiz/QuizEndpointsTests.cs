@@ -39,7 +39,7 @@ public class QuizEndpointsTests(WebApplicationFactory<Program> factory)
         using var client = factory.CreateClient();
         var request = new QuizRequest
         {
-            Answers = [.. new[] { "warm", "light", "spicy", "handheld", "fresh", "creamy", "comfort", "time:quick", "main:tofu", "main:lentils" }.Select(id => new QuizAnswerRequest(id, AnswerValues.DontKnow))],
+            Answers = [.. new[] { "warm", "light", "spicy", "handheld", "fresh", "creamy", "comfort", "time:quick", "main:tofu", "main:lentils", "main:chickpeas", "main:beans", "main:mushrooms", "main:potatoes", "cuisine:italian", "cuisine:mexican", "cuisine:indian", "cuisine:thai", "format:soup", "format:pasta" }.Select(id => new QuizAnswerRequest(id, AnswerValues.DontKnow))],
         };
 
         // Act
@@ -98,8 +98,7 @@ public class QuizEndpointsTests(WebApplicationFactory<Program> factory)
         using var client = factory.CreateClient();
         var request = new QuizRequest
         {
-            Answers = [new QuizAnswerRequest("main:lentils", AnswerValues.Yes)],
-            NegativeIngredients = ["lentils"],
+            Answers = [new QuizAnswerRequest("time:quick", AnswerValues.Yes), new QuizAnswerRequest("time:quick", AnswerValues.No)],
         };
 
         // Act

@@ -14,6 +14,7 @@ public sealed record Evidence
         Selections = selections.ToDictionary(s => s.Key, string? (s) => s.Value.Id),
         PositiveIngredients = PositiveIngredients,
         NegativeIngredients = NegativeIngredients,
+        RejectedOptions = [.. Answers.Where(a => a.Value == AnswerValues.No).Select(a => a.QuestionId)],
     };
 
     public IReadOnlyList<string> GetWantedIngredients() =>
