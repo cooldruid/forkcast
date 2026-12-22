@@ -92,9 +92,10 @@ where a settled dimension counts as 1.
 
 This is the main relevance change. Each valid recipe gets a score from its own text:
 
-- For each relevance dimension, find the options the recipe mentions in its title, cuisine, category or keywords
-  (`TextMatcher.ContainsWords` over the option's `terms`). For dimensions marked `matchIngredients` (main), also look in
-  the ingredients, at half credit, because many recipes contain some beans.
+- For each relevance dimension, find the options the recipe mentions (`TextMatcher.ContainsWords` over the option's
+  `terms`), and stop at the first place that names any: the title, then the cuisine, category and keywords, then, for
+  dimensions marked `matchIngredients` (main), the ingredients. The title wins because sites often tag loosely: a
+  "Japanese pasta salad" was also tagged Italian. Ingredients count half, because many recipes contain some beans.
 - Dimension match = probability of the best option found ÷ probability of the dimension's likeliest value ("any"
   included). If none is found, use the probability of "any" instead, or 0 if the dimension has no "any": a recipe that
   doesn't say is better than one that says something unlikely. An ingredient-only match never scores below that.
