@@ -11,6 +11,7 @@ public sealed class QuestionPicker(
 {
     private const double Tolerance = 1e-9;
     private const int SeedMultiplier = 1_000_003;
+    private const double MaxUnfinishedProgress = 0.95;
 
     public QuizStep Next(Evidence evidence, int? seed = null)
     {
@@ -21,7 +22,7 @@ public sealed class QuestionPicker(
         var random = seed is { } value ? new Random(unchecked(value * SeedMultiplier + status.AnswerCount)) : null;
         var decision = Decide(evidence, belief, status, random);
 
-        return new QuizStep(decision.Chosen?.Question, GetProgress(status))
+        return new QuizStep(decision.Chosen?.Question, GetProgress(status, decision.Chosen is null))
         {
             Trace = new QuizTrace(
                 status.AnswerCount,
@@ -201,13 +202,25 @@ public sealed class QuestionPicker(
         return catalog.GetOptionQuestions().FirstOrDefault(q => q.Id == lastId)?.Dimension.Id;
     }
 
-    private double GetProgress(QuizStatus status)
+    private double GetProgress(QuizStatus status, bool isDone)
     {
-        var relevance = status.Dimensions.Where(d => d.IsRelevance).ToList();
-        var settled = relevance.Count == 0
-            ? 1
-            : relevance.Average(d => d.IsSettled ? 1 : Math.Min(1, d.ShortlistMass / options.SettledMass));
+        if (isDone)
+        {
+            return 1;
+        }
 
-        return Math.Min(1, Math.Max((double)status.AnswerCount / options.MaxQuestions, settled));
+        var start = calculator.Calculate(new Evidence());
+        var progress = status.Dimensions
+            .Where(d => d.IsRelevance)
+            .Select(d => GetProgress(d.ShortlistMass, start[d.Dimension.Id].ShortlistMass(options.ShortlistSize)))
+            .DefaultIfEmpty(1)
+            .Average();
+
+        return Math.Min(MaxUnfinishedProgress, progress);
     }
+
+    private double GetProgress(double mass, double startMass) =>
+        mass >= options.SettledMass - Tolerance
+            ? 1
+            : Math.Max(0, (mass - startMass) / (options.SettledMass - startMass));
 }

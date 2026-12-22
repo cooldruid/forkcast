@@ -108,8 +108,11 @@ evidence**: they shift probabilities toward concrete options and never put their
   2. `MaxQuestions` (16) answers given → stop (`maxQuestions`).
   3. A dimension is unsettled → trait or option question as above.
   4. Otherwise ask an unasked `alwaysAsk` dimension, else stop (`settled`).
-- The warmer meter shows `progress = min(1, max(answers / MaxQuestions, average over relevance dimensions of min(1, shortlist mass / SettledMass)))`,
-  where a settled dimension counts as 1.
+- The warmer meter shows only certainty: `progress` is the average over relevance dimensions of
+  `(shortlist mass − start mass) / (SettledMass − start mass)`, kept between 0 and 1. The start mass is the shortlist mass
+  without any evidence, so the meter starts at 0 and "I don't know" doesn't move it. A dimension that ran out of
+  questions counts only for the mass it reached. The meter stays at 0.95 or less until the quiz ends, then shows 1.
+  Its text is "Still guessing" below 0.25, "Getting warmer" below 0.75, then "Almost there".
 
 ### 4.5 Other evidence
 

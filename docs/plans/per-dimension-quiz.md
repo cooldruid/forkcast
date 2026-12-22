@@ -72,8 +72,9 @@ the two, not to predict quality. It measures queries only; the ranking change (p
 4. When all three are settled, ask any `alwaysAsk` question that is left ("In a hurry?"), then stop. Always keep room
    for it within `MaxQuestions`.
 
-Progress is `max(answers / MaxQuestions, average over relevance dimensions of min(1, shortlist mass / SettledMass))`,
-where a settled dimension counts as 1.
+Progress shows only certainty: the average over relevance dimensions of
+`(shortlist mass − start mass) / (SettledMass − start mass)`, kept between 0 and 1, where the start mass is the shortlist
+mass without any evidence. It stays at 0.95 or less until the quiz ends, then it is 1.
 
 ### Building the searches
 

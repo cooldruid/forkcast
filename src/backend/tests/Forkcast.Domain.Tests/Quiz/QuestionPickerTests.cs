@@ -422,6 +422,7 @@ public class QuestionPickerTests
         // Assert
         Assert.Equal("time:quick", asked.Question?.Id);
         Assert.Equal(QuestionKinds.AlwaysAsk, asked.Trace!.QuestionKind);
+        Assert.Equal(0.95, asked.Progress);
         Assert.Null(done.Question);
         Assert.Equal(StopReasons.Settled, done.Trace!.StopReason);
         Assert.Equal(1, done.Progress);
@@ -515,7 +516,7 @@ public class QuestionPickerTests
     }
 
     [Fact]
-    public void Next_NoAnswers_ReportsProgressFromShortlistMass()
+    public void Next_NoAnswers_ReportsNoProgress()
     {
         // Arrange
         var picker = CreatePicker();
@@ -524,7 +525,40 @@ public class QuestionPickerTests
         var step = picker.Next(new Evidence());
 
         // Assert
-        Assert.Equal((0.25 + 0.5) / 2 / 0.7, step.Progress, 9);
+        Assert.Equal(0, step.Progress, 9);
+    }
+
+    [Fact]
+    public void Next_OnlyDontKnowAnswers_ReportsNoProgress()
+    {
+        // Arrange
+        var picker = CreatePicker();
+        var evidence = Answered(("even0", AnswerValues.DontKnow), ("format:a", AnswerValues.DontKnow));
+
+        // Act
+        var step = picker.Next(evidence);
+
+        // Assert
+        Assert.NotNull(step.Question);
+        Assert.Equal(0, step.Progress, 9);
+    }
+
+    [Fact]
+    public void Next_OptionRejected_ReportsShareOfTheWayToSettled()
+    {
+        // Arrange
+        var picker = CreatePicker();
+        var evidence = Answered(("format:a", AnswerValues.No));
+        var masses = picker.Next(evidence).Trace!.Belief.Marginals.Where(m => m.IsRelevance).Select(m => m.ShortlistMass);
+        var startMasses = picker.Next(new Evidence()).Trace!.Belief.Marginals.Where(m => m.IsRelevance).Select(m => m.ShortlistMass);
+        var expected = masses.Zip(startMasses, (mass, start) => (mass - start) / (0.7 - start)).Average();
+
+        // Act
+        var step = picker.Next(evidence);
+
+        // Assert
+        Assert.InRange(expected, 0.001, 0.9);
+        Assert.Equal(expected, step.Progress, 9);
     }
 
     [Fact]
