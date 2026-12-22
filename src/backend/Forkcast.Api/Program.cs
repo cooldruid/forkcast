@@ -35,13 +35,13 @@ if (quizOptions.GetErrors() is { Count: > 0 } quizErrors)
 }
 
 builder.Services.AddSingleton(quizOptions);
-builder.Services.AddSingleton<HypothesisSpace>();
-builder.Services.AddSingleton<BeliefCalculator>();
 builder.Services.AddSingleton<TasteCalculator>();
 builder.Services.AddSingleton<QuizStatusCalculator>();
 builder.Services.AddSingleton<QuestionPicker>();
 builder.Services.AddSingleton<QueryPlanner>();
 builder.Services.AddSingleton<CandidateValidator>();
+builder.Services.AddSingleton<RecipeMatcher>();
+builder.Services.AddSingleton<RelevanceScorer>();
 builder.Services.AddSingleton<CandidateRanker>();
 builder.Services.AddSingleton<CandidateDeduplicator>();
 builder.Services.AddSingleton<CandidateSelector>();

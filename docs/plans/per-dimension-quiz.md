@@ -95,14 +95,17 @@ This is the main relevance change. Each valid recipe gets a score from its own t
 - For each relevance dimension, find the options the recipe mentions in its title, cuisine, category or keywords
   (`TextMatcher.ContainsWords` over the option's `terms`). For dimensions marked `matchIngredients` (main), also look in
   the ingredients, at half credit, because many recipes contain some beans.
-- Dimension match = probability of the best option found ÷ probability of the dimension's likeliest option. 0 if none.
+- Dimension match = probability of the best option found ÷ probability of the dimension's likeliest value ("any"
+  included). If none is found, use the probability of "any" instead, or 0 if the dimension has no "any": a recipe that
+  doesn't say is better than one that says something unlikely. An ingredient-only match never scores below that.
 - Dimension importance = `(1 − entropy / maximum entropy) × (1 − P(any))`. A dimension the user has no opinion on
   barely affects the ranking.
 - Recipe score = `Σ importance × match ÷ Σ importance`, from 0 to 1. If total importance is 0 (within a small
   tolerance), every score is 0.
 
-Sort by wanted ingredients mentioned, then score, then today's turn-taking order. At most `MaxCardsPerQuery` cards come
-from one query while others still have recipes, so the deck keeps some variety. Validation rules don't change, so "no"
+Sort by wanted ingredients mentioned, then score, then today's turn-taking order. Variety comes second to relevance: once
+a query has `MaxCardsPerQuery` cards, its next card gives way only to a card from a query below the cap that mentions as
+many wanted ingredients and scores at most `VarietyTolerance` less. Validation rules don't change, so "no"
 answers and avoided ingredients are still filtered out.
 
 **Swipe feedback uses what the recipe is, not what was searched.** A card's `selections` become the options found in the
@@ -120,6 +123,7 @@ recipe, falling back to its query's selections if there are none. Liking the tof
 | `OptionYesNoise` | 0.35 | 0.1 | A yes should nearly settle its dimension; the other options stay possible |
 | `PlanSharpness` | 0.5 | 1 | |
 | `Selection:MaxCardsPerQuery` | – | 4 | New |
+| `Selection:VarietyTolerance` | – | 0.15 | New. Largest score drop accepted for variety |
 | `RepeatEffort`, `effort` in `questions.json` | in use | removed | The question order replaces them |
 
 `MinGain`, `AnswerNoise`, `OptionNoNoise`, `QuestionSpread`, `MinTerms`, `QueriesPerBatch`, `IngredientBoost`, `LikeFactor`
@@ -170,7 +174,7 @@ simulation for about 3 more questions.
     same queries.
   - Scorer: a match in a certain dimension beats one in an uncertain dimension; ingredients count half, and only with
     `matchIngredients`; a dimension leaning to "any" barely counts; no opinions → today's order.
-  - Selector: the per-query cap applies, and is lifted when other queries run out.
+  - Selector: the per-query cap applies between similar scores, and never puts a clearly worse card first.
   - Batch: a card's `selections` come from the recipe, with the query as fallback.
 
 ## Phase 4: remove the old model

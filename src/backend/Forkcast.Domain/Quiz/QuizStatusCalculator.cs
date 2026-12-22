@@ -37,7 +37,7 @@ public sealed class QuizStatusCalculator(QuestionCatalog catalog, QuizOptions op
             .Where(o => !answered.Contains(o.Id) && belief.Probability(o.Option.Id) > Tolerance)
             .ToList();
         var mass = belief.ShortlistMass(options.ShortlistSize);
-        var isRelevance = question.Options.All(o => o.MaxMinutes is null);
+        var isRelevance = question.IsRelevance;
         var isSettled = !isRelevance
             || mass >= options.SettledMass - Tolerance
             || asked >= options.MaxQuestionsPerDimension

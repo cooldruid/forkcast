@@ -4,4 +4,6 @@ export interface CandidateTrace {
   query: string | null
   outcome: 'selected' | 'rejected' | 'dropped'
   reason: string | null
+  score: number
+  matched: Record<string, string>
 }

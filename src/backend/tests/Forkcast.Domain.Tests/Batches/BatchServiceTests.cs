@@ -34,14 +34,17 @@ public class BatchServiceTests
         catalog ??= Catalog;
         var options = new SelectionOptions { BatchSize = 10, MinResults = 2 };
         var quizOptions = new QuizOptions();
+        var matcher = new RecipeMatcher();
+        var scorer = new RelevanceScorer(matcher);
         var selector = new CandidateSelector(
-            new CandidateValidator(catalog), new CandidateRanker(), new CandidateDeduplicator(), options);
+            new CandidateValidator(catalog), new CandidateRanker(scorer), new CandidateDeduplicator(), scorer, options);
 
         return new BatchService(
-            new BeliefCalculator(catalog, new HypothesisSpace(catalog, quizOptions), quizOptions),
             new TasteCalculator(catalog, quizOptions),
             new QuizStatusCalculator(catalog, quizOptions),
             new QueryPlanner(catalog, new QueryBuilder(catalog), quizOptions),
+            matcher,
+            scorer,
             source,
             selector,
             options);
@@ -173,7 +176,7 @@ public class BatchServiceTests
     }
 
     [Fact]
-    public async Task FindAsync_CardsFromDifferentQueries_CarryTheirQuerysSelections()
+    public async Task FindAsync_CardsFromDifferentQueries_CarryTheOptionsTheirRecipesMention()
     {
         // Arrange
         var catalog = Catalog with { Questions = [.. Catalog.Questions.SkipLast(1), CreateQuestion("main", 1, 3, "lentils", "beans")] };
@@ -190,7 +193,7 @@ public class BatchServiceTests
         var lentils = Assert.Single(batch.Cards, c => c.Candidate.Title == "Lentil Dish 1");
         Assert.Equal("beans", beans.Selections["main"]);
         Assert.Equal("lentils", lentils.Selections["main"]);
-        Assert.Equal("indian", lentils.Selections["cuisine"]);
+        Assert.False(lentils.Selections.ContainsKey("cuisine"));
     }
 
     [Fact]
@@ -245,5 +248,91 @@ public class BatchServiceTests
         Assert.Equal(("lentils indian stew recipe", false, true), (query.Text, query.IsFallback, query.IsSearched));
         Assert.Equal((3, 2, 2), (query.Found, query.Valid, query.Selected));
         Assert.All(batch.Trace.Queries.Where(q => q.IsFallback), q => Assert.False(q.IsSearched));
+    }
+
+    [Fact]
+    public async Task FindAsync_CardMentioningOtherOptions_CarriesTheRecipesSelections()
+    {
+        // Arrange
+        var catalog = Catalog with { Questions = [.. Catalog.Questions.SkipLast(1), CreateQuestion("main", 1, 3, "lentils", "beans")] };
+        var source = new StubRecipeSource(_ => [Candidates.Create("Indian Bean Stew", "https://example.com/beans")]);
+        var service = CreateService(source, catalog);
+
+        // Act
+        var batch = await service.FindAsync(new Evidence(), [], 1, 0);
+
+        // Assert
+        var card = Assert.Single(batch.Cards);
+        Assert.Equal("beans", card.Selections["main"]);
+        Assert.Equal("indian", card.Selections["cuisine"]);
+        Assert.Equal("stew", card.Selections["format"]);
+    }
+
+    [Fact]
+    public async Task FindAsync_CardMentioningNoOption_FallsBackToTheQuerysSelections()
+    {
+        // Arrange
+        var source = new StubRecipeSource(_ => [Candidates.Create("Hearty Dinner", "https://example.com/dinner")]);
+        var service = CreateService(source);
+        var evidence = new Evidence { PositiveIngredients = ["dinner"] };
+
+        // Act
+        var batch = await service.FindAsync(evidence, [], 1, 0);
+
+        // Assert
+        var card = Assert.Single(batch.Cards);
+        Assert.Equal(
+            new Dictionary<string, string> { ["format"] = "stew", ["cuisine"] = "indian", ["main"] = "lentils" },
+            card.Selections);
+    }
+
+    [Fact]
+    public async Task FindAsync_MatchedCardOfQuickQuery_KeepsTheTimeSelection()
+    {
+        // Arrange
+        var catalog = Catalog with
+        {
+            Questions =
+            [
+                .. Catalog.Questions,
+                new Question
+                {
+                    Id = "time",
+                    QueryPosition = 0,
+                    DropOrder = 0,
+                    AnyPrior = 1,
+                    Options = [new AnswerOption { Id = "quick", Label = "Quick", Terms = ["quick"], MaxMinutes = 30 }],
+                },
+            ],
+        };
+        var source = new StubRecipeSource(_ => [Recipe(1)]);
+        var service = CreateService(source, catalog);
+        var evidence = new Evidence { Answers = [new QuizAnswer("time:quick", AnswerValues.Yes)] };
+
+        // Act
+        var batch = await service.FindAsync(evidence, [], 1, 0);
+
+        // Assert
+        var card = Assert.Single(batch.Cards);
+        Assert.Equal("lentils", card.Selections["main"]);
+        Assert.Equal("quick", card.Selections["time"]);
+    }
+
+    [Fact]
+    public async Task FindAsync_MixedCandidates_TracesScoreAndMatchedOptions()
+    {
+        // Arrange
+        var source = new StubRecipeSource(_ => [Recipe(1), Candidates.Create("Chocolate Cake", "https://example.com/cake")]);
+        var service = CreateService(source);
+
+        // Act
+        var batch = await service.FindAsync(new Evidence(), [], 1, 0);
+
+        // Assert
+        var lentils = batch.Trace!.Candidates[0];
+        Assert.Equal("lentils", lentils.Matched["main"]);
+        Assert.Equal(1.0 / 3, lentils.Score, 9);
+        Assert.Empty(batch.Trace.Candidates[1].Matched);
+        Assert.Equal(0, batch.Trace.Candidates[1].Score);
     }
 }

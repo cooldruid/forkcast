@@ -93,7 +93,7 @@ public sealed class TasteCalculator(QuestionCatalog catalog, QuizOptions options
     {
         var traitValue = option is not null && option.Traits.TryGetValue(trait, out var own) ? own : NoOpinion;
 
-        return options.AnswerNoise + (1 - 2 * options.AnswerNoise) * traitValue;
+        return options.GetTraitYesProbability(traitValue);
     }
 
     private void ApplyOptionAnswer(

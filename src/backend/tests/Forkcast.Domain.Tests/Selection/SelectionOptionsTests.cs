@@ -29,4 +29,19 @@ public class SelectionOptionsTests
         // Assert
         Assert.Single(errors);
     }
+
+    [Theory]
+    [InlineData(-0.1)]
+    [InlineData(1.1)]
+    public void GetErrors_VarietyToleranceOutsideRange_ReturnsError(double tolerance)
+    {
+        // Arrange
+        var options = new SelectionOptions { VarietyTolerance = tolerance };
+
+        // Act
+        var errors = options.GetErrors();
+
+        // Assert
+        Assert.Single(errors);
+    }
 }

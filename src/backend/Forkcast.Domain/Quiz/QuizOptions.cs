@@ -18,7 +18,7 @@ public sealed record QuizOptions
     public int ConfidentQueries { get; init; } = 4;
     public int MinTerms { get; init; } = 2;
     public int QueriesPerBatch { get; init; } = 6;
-    public double PlanSharpness { get; init; } = 0.5;
+    public double PlanSharpness { get; init; } = 1;
     public double IngredientBoost { get; init; } = 3;
     public double LikeFactor { get; init; } = 1.5;
     public double SkipFactor { get; init; } = 0.85;
@@ -79,6 +79,9 @@ public sealed record QuizOptions
 
         return errors;
     }
+
+    public double GetTraitYesProbability(double traitValue) =>
+        AnswerNoise + (1 - 2 * AnswerNoise) * traitValue;
 
     private static void AddIfNotNoise(List<string> errors, string name, double value)
     {

@@ -53,9 +53,7 @@ public sealed class CandidateValidator(QuestionCatalog catalog)
             return null;
         }
 
-        var texts = GetDescriptions(candidate);
-
-        var isRelevant = terms.Any(term => texts.Any(text => TextMatcher.ContainsWords(text, term)))
+        var isRelevant = terms.Any(candidate.Describes)
             || wantedIngredients.Any(wanted => candidate.MentionsIngredient(wanted));
 
         return isRelevant ? null : terms;
@@ -70,21 +68,11 @@ public sealed class CandidateValidator(QuestionCatalog catalog)
 
     private AnswerOption? GetRejectedOption(Candidate candidate, Answers answers)
     {
-        var texts = GetDescriptions(candidate);
-
         return catalog.GetOptionQuestions()
             .Where(q => q.Option.MaxMinutes is null && answers.RejectedOptions.Contains(q.Id))
             .Select(q => q.Option)
-            .FirstOrDefault(o => o.Terms.Any(term => texts.Any(text => TextMatcher.ContainsWords(text, term))));
+            .FirstOrDefault(o => o.Terms.Any(candidate.Describes));
     }
-
-    private static string[] GetDescriptions(Candidate candidate) =>
-    [
-        candidate.Title,
-        .. candidate.Cuisine ?? [],
-        .. candidate.Category ?? [],
-        .. candidate.Keywords ?? [],
-    ];
 
     private static string? GetUnwantedIngredient(Candidate candidate, Answers answers)
     {

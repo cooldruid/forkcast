@@ -45,6 +45,12 @@ export function BatchTraceView({ trace }: BatchTraceViewProps) {
                 {candidate.title}
               </a>
               <small>
+                {formatPercent(candidate.score)}
+                {' · '}
+                {Object.entries(candidate.matched)
+                  .map(([dimension, option]) => `${dimension}: ${option}`)
+                  .join(', ') || 'no match'}
+                {' · '}
                 {candidate.query ?? '(no query)'}
                 {candidate.reason && ` · ${candidate.reason}`}
               </small>

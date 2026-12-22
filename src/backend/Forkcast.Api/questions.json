@@ -41,6 +41,7 @@
       "queryPosition": 2,
       "dropOrder": 4,
       "anyPrior": 1,
+      "matchIngredients": true,
       "effort": 2.9,
       "options": [
         {"id": "tofu", "label": "Tofu", "text": "Tofu?", "terms": ["tofu"], "traits": {"creamy": 0.2, "comfort": 0.3}},
