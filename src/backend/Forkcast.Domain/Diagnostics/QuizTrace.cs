@@ -3,8 +3,12 @@ namespace Forkcast.Domain.Diagnostics;
 public sealed record QuizTrace(
     int AnswerCount,
     int MaxQuestions,
-    double StopMass,
+    int TraitCount,
+    int MaxTraitQuestions,
+    double SettledMass,
     double MinGain,
     string? StopReason,
+    string? QuestionKind,
+    string? Dimension,
     BeliefTrace Belief,
     IReadOnlyList<QuestionTrace> Questions);

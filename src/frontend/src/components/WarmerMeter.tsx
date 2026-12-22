@@ -1,3 +1,5 @@
+import { getProgressLabel } from './progressLabel'
+
 interface WarmerMeterProps {
   progress: number
 }
@@ -7,11 +9,12 @@ export function WarmerMeter({ progress }: WarmerMeterProps) {
 
   return (
     <div className="meter">
-      <span>Getting warmer</span>
+      <span>{getProgressLabel(progress)}</span>
       <div
         className="meter-track"
         role="progressbar"
-        aria-label="Getting warmer"
+        aria-label="How sure Forkcast is"
+        aria-valuetext={`${getProgressLabel(progress)}, ${percent}%`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}

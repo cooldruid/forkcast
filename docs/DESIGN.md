@@ -1,6 +1,6 @@
 # What To Cook — Design Doc
 
-> Status: v0 prototype done; this revision designs the adaptive quiz (v1) · Built for personal use
+> Status: adaptive quiz with per-dimension beliefs · Built for personal use
 
 ## 1. Problem
 
@@ -11,12 +11,13 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
 ## 2. Goals / Non-goals
 
 **Goals**
-- Fast decision flow: about 2–4 one-tap answers → several queries → a short deck of real recipes.
-- Adaptive questions: each next question is the one that narrows things down the most.
+- Fast decision flow: a handful of one-tap answers (at most 16) → several queries → a short deck of real recipes.
+- Adaptive questions: the quiz asks about each part of a meal until its likeliest options are clear, then stops.
 - "Just show me" at any point, including before the first question.
 - Swipes teach the app within the session: "More like this" follows what was liked.
 - No LLM anywhere in the pipeline.
-- No hand-curated dish catalog; the search space is the combinations of configured options.
+- No hand-curated dish catalog and no list of whole meals: the quiz keeps one probability list per dimension and combines only the likeliest options into searches.
+- Relevance over perfect queries: an odd query is acceptable, an irrelevant card near the top is not.
 - Link out to source sites; don't store or re-render full recipes.
 
 **Non-goals**
@@ -42,10 +43,10 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
    - **Just show me** is always visible and ends the quiz (with no answers it acts as "surprise me").
    - **Back** undoes the last answer.
    - "Ingredients in mind?" expands the optional free-text **wanted** and **avoided** ingredient fields. Not a question; doesn't count.
-   - The quiz ends on its own when it's sure enough or the question budget is spent (§4.4).
+   - The quiz ends on its own when format, cuisine and main are each settled or the question budget is spent (§4.4).
 2. **Fetch.** Plan several queries from the answers, query sources, validate, produce cards. Shows a loading state.
 3. **Swipe.** Batch of ~8–10 cards. Card = image, title, total time, source. Right = like, left = skip.
-   Every swipe is recorded as feedback for the options behind the card (§4.5).
+   Every swipe is recorded as feedback for the options the recipe names (§4.5).
 4. **Results.** Liked cards as a list; each opens the source URL.
    - **More like this**: plan new queries from the same answers plus all swipe feedback so far, excluding seen URLs.
    - **Start over**: back to the quiz with everything reset.
@@ -55,76 +56,77 @@ There's no "here are your queries" screen: the cards already show what was found
 
 ## 4. Questions and the belief model
 
-Core principle, kept from v0: **everything that reaches a query is a real search word.** Mood-style questions are allowed
-now, but **only as evidence**: they shift probabilities toward concrete options and never put their own words in a query.
+Core principle: **everything that reaches a query is a real search word.** Mood-style questions are allowed, but **only as
+evidence**: they shift probabilities toward concrete options and never put their own words in a query.
 
-### 4.1 Dimensions and hypotheses
+### 4.1 Dimensions and beliefs
 
-- **Dimensions** are the v0 questions: format, cuisine, main, time. Each option has search `terms` (as in v0), a `prior`
-  weight (default 1) and `traits` (§4.2).
-- A dimension may allow **"any"** (`anyPrior` set): the hypothesis leaves that dimension out of the query.
+- **Dimensions** are format, cuisine, main and time. Each option has search `terms`, a `prior` weight (default 1) and
+  `traits` (§4.2). Format, cuisine and main are the **relevance dimensions**; time is only a filter (its options have `maxMinutes`).
+- A dimension may allow **"any"** (`anyPrior` set): a value that leaves the dimension out of the query.
   E.g. time has one option, "quick", plus "any" with a high prior, so queries are not "quick" unless the user says so.
-- A **hypothesis** is one value per dimension (an option or "any"). The hypothesis space is every combination,
-  minus those with fewer than `Quiz:MinTerms` non-"any" values among the dimensions that make relevance terms (not time).
-  With ~8 options per dimension that is a few thousand hypotheses: small enough to score all of them on every request.
-- **Prior** of a hypothesis = product of its values' priors.
-- Mixed cuisines fall out naturally: different likely hypotheses differ in cuisine, and each becomes its own query.
+- The **belief** is one probability list per dimension: its options plus "any". Each list adds up to 1 and starts at the
+  priors. There is no list of whole meals, so the numbers grow with the options, not with their combinations.
+- Evidence multiplies the weights of one list, then the list is normalized. A dimension whose weights are all 0 means the
+  answers contradict each other (§4.5).
 
 ### 4.2 Traits and trait questions
 
 - Options carry trait scores in [0, 1], e.g. `soup: { warm: 0.95, light: 0.7 }`, `indian: { spicy: 0.8 }`.
-  Options only list the traits they have an opinion on.
-- A hypothesis's trait value is the **mean of the values defined by its options**; 0.5 (no opinion) if none defines it.
+  Options only list the traits they have an opinion on; the others, and "any", count as 0.5 (no opinion).
 - A **trait question** asks about one trait: "Something warm?", "In the mood for spicy?", "Eat it with your hands?".
-- Trait answers are soft, so one careless tap doesn't rule anything out. With noise ε (`Quiz:AnswerNoise`, 0.1):
-  `P(yes | h) = ε + (1 − 2ε) · trait(h)`, `P(no | h) = 1 − P(yes | h)`. **I don't know** changes nothing.
+- Trait answers are soft, so one careless tap doesn't rule anything out. With noise ε (`Quiz:AnswerNoise`, 0.1) every value
+  in every list is multiplied by `P(yes | v) = ε + (1 − 2ε) · trait(v)` for yes, or `1 − P(yes | v)` for no.
+  **I don't know** changes nothing.
 
 ### 4.3 Option questions
 
 - Every option of every dimension can be asked on its own as a yes/no question ("Indian?", "Lentils?", "In a hurry?"),
-  with the option's `text` (default: its label plus "?"). This is how ingredients (the `main` options) get asked,
-  one at a time, when they score best. The question id is `<dimension>:<option>`.
-- A **yes** is soft: hypotheses without the option keep `Quiz:OptionYesNoise` (0.35) of their weight, so other options
-  can still show up in queries. A **no** is hard (`Quiz:OptionNoNoise`, 0): it removes every hypothesis with that option,
-  and recipes whose title or metadata match the option's terms are rejected (§5.3).
-- At most `Quiz:MaxQuestionsPerTopic` (6) questions are asked per dimension, with all trait questions counting as one topic.
-- A dimension marked `alwaysAsk` (time) is asked before the quiz ends, even if it would otherwise stop.
-- Every question has an `effort` (default 1) for its attention cost; an option question uses its dimension's `effort`.
-  Option questions gain more per answer than noisy trait questions, so dimensions are set higher to keep a mix.
+  with the option's `text` (default: its label plus "?"). The question id is `<dimension>:<option>`.
+- A **yes** is soft: the option is multiplied by `1 − Quiz:OptionYesNoise` (0.1) and the other values of its dimension by
+  `OptionYesNoise`, so it nearly settles the dimension but the rest stay possible. A **no** is hard (`Quiz:OptionNoNoise`, 0):
+  the option drops to 0, and recipes whose title or metadata match its terms are rejected (§5.3).
+- Time options are filters: yes and no are both strict, and no does not reject recipes.
+- A dimension marked `alwaysAsk` (time) is asked once before the quiz ends, even if it would otherwise stop.
 
 ### 4.4 Picking the next question and stopping
 
-- Each question is asked at most once.
-- For every unasked question, compute the **expected confidence gain**: the expected covered mass (see the stop rule
-  below) after the answer, weighted by how likely each answer is, minus the covered mass now. Pick the highest
-  `confidence gain / effort`. Ties go to the higher **expected information gain** per effort (the entropy of the
-  current distribution minus the expected entropy after the answer), then to config order. Questions whose information
-  gain is below `Quiz:MinGain` are not candidates. A question from the same group as the previous answer (the same
-  option dimension, or any trait question after a trait question) costs `Quiz:RepeatEffort` (default 2) times its effort,
-  so the quiz moves between topics instead of running down one list.
-- Stop (the quiz is done) when any of these is true:
-  - `Quiz:MaxQuestions` answers given (I don't know counts: attention was spent),
-  - no question's information gain reaches `Quiz:MinGain`,
-  - the algorithm is confident about `Quiz:ConfidentQueries` (default 4) queries: a query is any partial combination
-    with at least `Quiz:MinTerms` relevance options (e.g. "indian chickpeas"), its mass is the probability of every
-    hypothesis it covers, and the best `ConfidentQueries` of them (picked greedily, so overlap counts once) together
-    cover at least `Quiz:StopMass`. Whole hypotheses split their mass over every format and time, so they never
-    concentrate enough to stop on.
-- The warmer meter shows `progress = min(1, max(answers / MaxQuestions, coveredMass / StopMass))`.
+- A relevance dimension is **settled** when its `Quiz:ShortlistSize` (3) likeliest values hold at least `Quiz:SettledMass`
+  (0.7) of its probability, or it has had `Quiz:MaxQuestionsPerDimension` (5) option questions, or it has no option left to
+  ask. "I don't know" counts as a question, so a dimension the user has no opinion on is not asked about forever.
+- While a dimension is unsettled and fewer than `Quiz:MaxTraitQuestions` (3) trait questions were asked, ask a **trait
+  question**. Its score is the expected entropy drop summed over the unsettled dimensions; traits scoring below `Quiz:MinGain`
+  (0.05) are skipped. If none is left, ask an option question instead.
+- Otherwise ask an **option question** for the unsettled dimension whose shortlist holds the least probability, avoiding the
+  dimension asked last if another is unsettled. Ties go to the dimension asked about least, then to config order. An
+  option's score is its probability. Asked options are not asked again.
+- The question is drawn at random, weighted by score, from those scoring at least `1 − Quiz:QuestionSpread` (0.7) of the
+  best, using the client's session `seed` and the answer count. The same seed and answers give the same question, so Back
+  is stable. Without a seed the best question is always picked.
+- Order of checks before each question:
+  1. An unasked `alwaysAsk` dimension is asked now if only enough room is left for it within `Quiz:MaxQuestions`.
+  2. `MaxQuestions` (16) answers given → stop (`maxQuestions`).
+  3. A dimension is unsettled → trait or option question as above.
+  4. Otherwise ask an unasked `alwaysAsk` dimension, else stop (`settled`).
+- The warmer meter shows only certainty: `progress` is the average over relevance dimensions of
+  `(shortlist mass − start mass) / (SettledMass − start mass)`, kept between 0 and 1. The start mass is the shortlist mass
+  without any evidence, so the meter starts at 0 and "I don't know" doesn't move it. A dimension that ran out of
+  questions counts only for the mass it reached. The meter stays at 0.95 or less until the quiz ends, then shows 1.
+  Its text is "Still guessing" below 0.25, "Getting warmer" below 0.75, then "Almost there".
 
 ### 4.5 Other evidence
 
-- **Avoided ingredients:** hypotheses with an option whose term matches an avoided ingredient are removed (as v0's random picks did).
-- **Wanted ingredients:** hypotheses with an option whose term matches a wanted ingredient are multiplied by
-  `Quiz:IngredientBoost`. Wanted ingredients are also added to queries as in v0 (≤2 per query).
-- **Swipe feedback:** each card carries the options of the query that found it. For each of those options,
-  hypotheses that contain it are multiplied by `Quiz:LikeFactor` (like) or `Quiz:SkipFactor` (skip; milder, because a skip is often about that one recipe).
-- If the evidence leaves zero probability (contradictory answers), the API returns 422 with a user-facing message.
+- **Avoided ingredients:** options whose term matches an avoided ingredient get weight 0.
+- **Wanted ingredients:** options whose term matches a wanted ingredient are multiplied by `Quiz:IngredientBoost`.
+  Wanted ingredients are also added to queries (≤2 per query).
+- **Swipe feedback:** a card carries the options its recipe names (§5.4). For each, its weight in its own list is
+  multiplied by `Quiz:LikeFactor` (like) or `Quiz:SkipFactor` (skip; milder, because a skip is often about that one recipe).
+- If any dimension is left with zero probability (contradictory answers), the API returns 422 with a user-facing message.
 
 ### 4.6 Statelessness
 
 The server keeps no session. Every request carries the full evidence (answers, ingredients, feedback) and the server
-recomputes the distribution from scratch. That is cheap at this size and keeps the server stateless as in v0.
+recomputes the beliefs from scratch. That is cheap at this size and keeps the server stateless.
 
 ## 5. Fetch pipeline
 
@@ -137,25 +139,28 @@ evidence ──► Belief ──► QueryPlanner ──► [planned query, ...]
                                               │
                                 Validator (against that query's answers)
                                               │
-                                    rank + dedupe + take N
+                         score by relevance + rank + dedupe + take N
                                               │
                                             cards (tagged with options)
 ```
 
 ### 5.1 Query planning
-- The **most likely hypothesis** is always the first query, so the batch reflects what was answered yes.
-- **Sample** the other `Quiz:QueriesPerBatch - 1` distinct hypotheses (default 6 queries in total) from the distribution,
-  weighted, without replacement. The weights are raised to `Quiz:PlanSharpness` (default 0.5) first, so a batch mixes in
-  less likely cuisines and mains. Queries are ordered by weight.
-  Searches are cheap, so several queries per batch is fine. The RNG is seeded from a client-sent `seed` and `round`, so a
-  request is reproducible while each "More like this" round explores new hypotheses.
-  With no answers this is v0's "surprise me": varied random combinations.
-- Each sampled hypothesis becomes a **planned query**: its selections (non-"any" options) plus the user's ingredients,
-  turned into text by the v0 QueryBuilder (first variant only), e.g. `vegan quick lentils indian stew recipe`.
-  Identical query texts are merged.
+- Take the `Quiz:ShortlistSize` (3) likeliest values of format, cuisine and main ("any" can be one). Values with zero
+  probability are left out and ties are broken with the seed, never config order.
+- Combine them: at most 3 × 3 × 3 = **27** combinations, however large the catalog is. Drop combinations naming fewer than
+  `Quiz:MinTerms` (2) options, unless that leaves none.
+- Time is not combined: the likeliest time value joins every query; if it is "any", none does.
+- Score each combination as the product of its values' probabilities before trait answers, times each trait answer applied
+  to the *mean* of the trait values its options define (0.5 if none defines the trait). A handheld Mexican sandwich then beats a handheld soup.
+- The best combination is always searched (ties go to the seed). The other `Quiz:QueriesPerBatch - 1` (6 queries in total)
+  are drawn without replacement, weighted by score raised to `Quiz:PlanSharpness` (1). The RNG is seeded from the client's
+  `seed` and `round`, so a request is reproducible while each "More like this" round explores new combinations.
+  With no answers this is "surprise me": varied random combinations.
+- Each combination becomes a **planned query**: its selections plus the user's ingredients, turned into text by the
+  QueryBuilder (first variant only), e.g. `vegan quick lentils indian stew recipe`. Identical query texts are merged.
 - Negative ingredients are **never** put in the query; they're filtered in validation.
-- **Fallback ladder:** if all planned queries together yield fewer than `Selection:MinResults` valid results, run the v0
-  fallbacks (drop the least important term, in `dropOrder`) for the **most likely** hypothesis.
+- **Fallback ladder:** if all planned queries together yield fewer than `Selection:MinResults` valid results, run broader
+  queries for the best combination, dropping one value at a time in `dropOrder`.
 
 ### 5.2 Source interface
 All sources implement the same contract:
@@ -176,7 +181,7 @@ Candidate:
 ```
 
 **WebSource**
-- Search via `ISearchProvider` (v0 implementation: SearXNG JSON API) → URLs not seen yet. Results of all queries are interleaved, deduplicated and capped at `Search:MaxPages`.
+- Search via `ISearchProvider` (SearXNG JSON API) → URLs not seen yet. Results of all queries are interleaved, deduplicated and capped at `Search:MaxPages`.
 - Fetch each page, extract schema.org `Recipe` JSON-LD in .NET — no Python module:
   - Collect `<script type="application/ld+json">` blocks (AngleSharp or similar).
   - Parse with System.Text.Json. Handle all common shapes: single object, top-level array, and `@graph`; `@type` may be a string or an array (`["Recipe"]`).
@@ -194,26 +199,47 @@ found it** (its selections plus the user's ingredients), so a card from the "mex
 mexican or beans, not to every query of the batch. A candidate must pass all applicable checks:
 
 1. **Has schema.org `Recipe` data** (web only). No markup → reject. Filters out listicles, forums, SEO pages.
-2. **Relevance:** title fuzzy-matches at least one key query term, or `recipeCuisine` / `recipeCategory` / `keywords` contain it. Key terms are all terms of the query's selected options plus the wanted ingredients, without `baseTerms` and time terms; a wanted ingredient may also match `ingredients`. Matching ignores case, accents and plurals and allows word prefixes ("stew" matches "stewed"). No key terms → allow.
-3. **Time:** if `total_time` is present and the query's hypothesis is quick, it must not exceed the option's `maxMinutes`. Missing time → allow.
+2. **Mentions a key term:** title fuzzy-matches at least one key query term, or `recipeCuisine` / `recipeCategory` / `keywords` contain it. Key terms are all terms of the query's selected options plus the wanted ingredients, without `baseTerms` and time terms; a wanted ingredient may also match `ingredients`. Matching ignores case, accents and plurals and allows word prefixes ("stew" matches "stewed"). No key terms → allow.
+3. **Time:** if `total_time` is present and the query includes a time option, it must not exceed the option's `maxMinutes`. Missing time → allow.
 4. **Rejected options:** reject if the title, `recipeCuisine`, `recipeCategory` or `keywords` match any term of an option answered no (time options excluded), so an option lists its synonyms ("chowder", "ramen" for soup).
 5. **Negative ingredients:** reject if any negative term substring-matches the title or `ingredients`. Missing ingredients → check the title only (and accept the risk). This is a *preference* filter, not an allergy-safety guarantee — the UI should not imply otherwise.
 6. **Dedupe** (after ranking, so the best-ranked copy wins) by URL (ignoring scheme, `www.`, fragment, trailing slash, `utm_*`) and normalized title; exclude URLs already seen this session.
 
-A candidate without a `query` (a future non-web source) is checked against the most likely hypothesis's answers.
+A candidate without a `query` (a future non-web source) is checked against the answers of the best planned query.
+
+The validator only removes what the user ruled out. How well a recipe fits is judged by the ranking (§5.4).
 
 ### 5.4 Ranking
-- Queries take turns by weight: the best candidate of the heaviest query, then the best of the next query, and so on,
-  then every query's second candidate. Fallback queries come after every sampled query. Within a query, candidates matching more wanted ingredients come first, then search order.
-- Take first N (~8–10) for the swipe batch.
-- Each card carries the selections of its query, which the client sends back as swipe feedback (§4.5).
+
+Each valid candidate gets a **relevance score** from 0 to 1, computed from its own text and the current belief:
+
+- For each relevance dimension, find the options the recipe names (word match over the option's `terms`) and **stop at
+  the first place that names any**: the title; then cuisine, category and keywords; then, for dimensions marked
+  `matchIngredients` (main), the ingredients, worth half. Options with zero probability are ignored; within one place the
+  likeliest option wins. The title comes first because sites often tag loosely.
+- Dimension match = probability of the option found (halved for an ingredient match) ÷ probability of the dimension's
+  likeliest value ("any" included). If none is found, the match is the probability of "any" (0 if the dimension has no
+  "any"): a recipe that doesn't say is better than one that says something unlikely. An ingredient-only match never scores
+  below that.
+- Dimension importance = `(1 − entropy / maximum entropy) × (1 − P(any))`, so a dimension the user has no opinion on barely
+  counts.
+- Score = `Σ importance × match ÷ Σ importance`. With no importance at all, every score is 0.
+
+Candidates are sorted by the number of wanted ingredients they mention, then by score, then by turn. Candidates tied on both take turns in query order: each query's best, then each query's second best, and so on. Fallback queries come after every planned query.
+
+Up to `Selection:BatchSize` (~10) cards are taken in that order. Variety comes second to relevance: once a query has
+`Selection:MaxCardsPerQuery` (4) cards, its next card gives way only to a card from a query below the cap that mentions as
+many wanted ingredients and scores at most `Selection:VarietyTolerance` (0.15) less.
+
+Each card carries the options its recipe names, falling back to the selections of its query if it names none. A card also keeps its query's time option, if it has one. The client
+sends them back as swipe feedback (§4.5), so liking a tofu dish found by a beans query boosts tofu, not beans.
 
 ## 6. State
 
 Session-only, in the browser's memory (the server is stateless):
 - Quiz answers (in order, so Back can undo), wanted / avoided ingredients
 - Session `seed` (random per session) and `round` (batches fetched so far)
-- Swipe feedback (card selections + liked)
+- Swipe feedback (the options on the card + liked)
 - Seen URLs, liked cards
 
 No persistence. (Whether to persist history/likes is an open question; it would enable learning across sessions.)
@@ -225,7 +251,7 @@ Clean-architecture layout under `src/backend/`, dependencies pointing inward:
 
 | Project | Contains | Depends on |
 |---|---|---|
-| `Forkcast.Domain` | `Candidate`, the `IRecipeSource` port, and the pure logic: belief model, question picker, query planning, QueryBuilder, Validator, ranking | nothing |
+| `Forkcast.Domain` | `Candidate`, the `IRecipeSource` port, and the pure logic: belief model, question picker, query planning, QueryBuilder, Validator, relevance scoring, ranking | nothing |
 | `Forkcast.Infrastructure.Search` | Adapters that produce `Candidate`s: `Web/` (JSON-LD extractor, `ISearchProvider` + SearXNG, `WebRecipeSource`) | Domain |
 | `Forkcast.Api` | Composition root, endpoints, static frontend | Domain, Infrastructure.Search |
 | `tests/*.Tests` | One test project per project under test | that project |
@@ -263,20 +289,22 @@ No separate Application project yet; the use cases (next question, get a batch) 
 
 ## 8. Configuration
 
-- `questions.json`: dimensions (options, terms, priors, traits, `anyPrior`, `effort`), trait questions, `baseTerms`
-- Quiz tuning (`Quiz:*`): `MaxQuestions`, `MinGain`, `StopMass`, `ConfidentQueries`, `AnswerNoise`, `OptionYesNoise`, `OptionNoNoise`, `MaxQuestionsPerTopic`, `RepeatEffort`, `PlanSharpness`,
-  `MinTerms`, `QueriesPerBatch`, `IngredientBoost`, `LikeFactor`, `SkipFactor`
+- `questions.json`: dimensions (options, terms, priors, traits, `anyPrior`, `alwaysAsk`, `matchIngredients`, `queryPosition`, `dropOrder`), trait questions, `baseTerms`
+- Quiz tuning (`Quiz:*`): `MaxQuestions`, `MaxTraitQuestions`, `MaxQuestionsPerDimension`, `ShortlistSize`, `SettledMass`, `MinGain`, `AnswerNoise`, `OptionYesNoise`, `OptionNoNoise`, `QuestionSpread`,
+  `MinTerms`, `QueriesPerBatch`, `PlanSharpness`, `IngredientBoost`, `LikeFactor`, `SkipFactor`
 - SearXNG base URL, page budget, concurrency, timeouts and page size limit (`Search:*`)
-- `DebugMode`: adds a `debug` trace (belief, question scores, planned queries, every recipe found and why it was kept
-  or dropped) to `/api/quiz/next` and `/api/batch`, shown in a side panel. On in `docker-compose.yml` and Development.
-- Batch size (`Selection:BatchSize`), minimum before fallbacks (`Selection:MinResults`); the quick-time threshold is `maxMinutes` in `questions.json`
+- `DebugMode`: adds a `debug` trace (per-dimension beliefs and shortlist mass, question scores, planned queries, every recipe
+  found with its relevance score, matched options and why it was kept or dropped) to `/api/quiz/next` and `/api/batch`,
+  shown in a side panel. On in `docker-compose.yml` and Development.
+- Selection (`Selection:*`): `BatchSize`, `MinResults` (minimum before fallbacks), `MaxCardsPerQuery`, `VarietyTolerance`; the quick-time threshold is `maxMinutes` in `questions.json`
 
 ## 9. Open questions
 
 - Trait list and trait values: draft them once (an LLM may help offline), then tune by playing.
   Check that every trait question splits the options roughly in half; a trait almost everything has is a wasted question.
-- Default `Quiz:*` values, especially `MaxQuestions` (3 or 4?) and `StopMass`.
-- Odd combinations ("italian cauliflower sandwich") may search badly: add a small incompatible-pairs list or prior penalty if they show up often.
+- Default `Quiz:*` values, especially `SettledMass` (higher is surer but asks more) and `MaxQuestions`.
+- Odd combinations ("japanese lasagna") may search badly: add a small incompatible-pairs list if they lead to bad cards.
+- Words with two meanings ("rice" in "rice noodles") can match the wrong option in the relevance score; fix the option's `terms` if it shows up.
 - PWA / mobile-friendliness level.
 - Persist likes/history across sessions?
 

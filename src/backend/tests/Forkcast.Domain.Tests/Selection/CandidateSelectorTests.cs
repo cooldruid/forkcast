@@ -1,14 +1,19 @@
 using Forkcast.Domain.Questions;
+using Forkcast.Domain.Quiz;
 using Forkcast.Domain.Selection;
+using Forkcast.Domain.Tests.Quiz;
 
 namespace Forkcast.Domain.Tests.Selection;
 
 public class CandidateSelectorTests
 {
+    private static readonly RelevanceScorer Scorer = new(new RecipeMatcher());
+
     private readonly CandidateSelector _selector = new(
         new CandidateValidator(new QuestionCatalog { Questions = [] }),
-        new CandidateRanker(),
+        new CandidateRanker(Scorer),
         new CandidateDeduplicator(),
+        Scorer,
         new SelectionOptions { BatchSize = 2 });
 
     private static readonly Dictionary<string, Answers> NoQueries = [];
@@ -33,8 +38,9 @@ public class CandidateSelectorTests
 
     private readonly CandidateSelector _relevanceSelector = new(
         new CandidateValidator(Catalog),
-        new CandidateRanker(),
+        new CandidateRanker(Scorer),
         new CandidateDeduplicator(),
+        Scorer,
         new SelectionOptions { BatchSize = 10 });
 
     private static Answers Main(string option) =>
@@ -49,7 +55,7 @@ public class CandidateSelectorTests
         Uri[] seen = [];
 
         // Act
-        var selected = _selector.Select(candidates, NoQueries, answers, seen);
+        var selected = _selector.Select(candidates, NoQueries, answers, TestBeliefs.Empty, seen);
 
         // Assert
         Assert.Equal(["Dish 1", "Dish 2"], selected.Select(c => c.Title));
@@ -68,7 +74,7 @@ public class CandidateSelectorTests
         Uri[] seen = [];
 
         // Act
-        var selected = _selector.Select(candidates, NoQueries, answers, seen);
+        var selected = _selector.Select(candidates, NoQueries, answers, TestBeliefs.Empty, seen);
 
         // Assert
         Assert.Equal("https://b.com/1", Assert.Single(selected).Url.AbsoluteUri);
@@ -89,7 +95,7 @@ public class CandidateSelectorTests
         Uri[] seen = [new("https://a.com/2")];
 
         // Act
-        var selected = _selector.Select(candidates, NoQueries, answers, seen);
+        var selected = _selector.Select(candidates, NoQueries, answers, TestBeliefs.Empty, seen);
 
         // Assert
         Assert.Equal(["Bean Stew", "Pea Stew"], selected.Select(c => c.Title));
@@ -104,7 +110,7 @@ public class CandidateSelectorTests
         Uri[] seen = [];
 
         // Act
-        var selected = _selector.Select(candidates, NoQueries, answers, seen);
+        var selected = _selector.Select(candidates, NoQueries, answers, TestBeliefs.Empty, seen);
 
         // Assert
         Assert.Empty(selected);
@@ -121,7 +127,7 @@ public class CandidateSelectorTests
         Uri[] seen = [];
 
         // Act
-        var selected = _relevanceSelector.Select(candidates, answersByQuery, Main("tofu"), seen);
+        var selected = _relevanceSelector.Select(candidates, answersByQuery, Main("tofu"), TestBeliefs.Empty, seen);
 
         // Assert
         Assert.Equal(expectedKept, selected.Count == 1);
@@ -142,9 +148,129 @@ public class CandidateSelectorTests
         Uri[] seen = [];
 
         // Act
-        var selected = _relevanceSelector.Select(candidates, answersByQuery, Main("lentils"), seen);
+        var selected = _relevanceSelector.Select(candidates, answersByQuery, Main("lentils"), TestBeliefs.Empty, seen);
 
         // Assert
         Assert.Equal("Lentil Soup", Assert.Single(selected).Title);
+    }
+
+    private readonly CandidateSelector _cappedSelector = new(
+        new CandidateValidator(new QuestionCatalog { Questions = [] }),
+        new CandidateRanker(Scorer),
+        new CandidateDeduplicator(),
+        Scorer,
+        new SelectionOptions { BatchSize = 4, MaxCardsPerQuery = 2 });
+
+    private static IEnumerable<Candidate> FromQuery(string query, int count) =>
+        Enumerable.Range(1, count).Select(i => Candidates.Create($"{query} {i}", $"https://{query}.com/{i}") with { Query = query });
+
+    private static readonly TasteBelief SoupAndLentilsBelief =
+        TestBeliefs.Create(ScoringCatalog.Create(), new() { ["format"] = [8, 1, 1], ["main"] = [8, 6, 1] });
+
+    private static IEnumerable<Candidate> Titled(string query, string title, int count) =>
+        Enumerable.Range(1, count).Select(i => Candidates.Create($"{title} {i}", $"https://{query}.com/{i}") with { Query = query });
+
+    [Fact]
+    public void Select_OneQueryScoresSlightlyHigher_CapsItsCardsForVariety()
+    {
+        // Arrange
+        Candidate[] candidates = [.. Titled("a", "Lentil Soup", 5), .. Titled("b", "Tofu Soup", 3)];
+        var order = new[] { "a", "b" };
+
+        // Act
+        var selected = _cappedSelector.Select(candidates, NoQueries, new Answers(), SoupAndLentilsBelief, [], order);
+
+        // Assert
+        Assert.Equal(["Lentil Soup 1", "Lentil Soup 2", "Tofu Soup 1", "Tofu Soup 2"], selected.Select(c => c.Title));
+    }
+
+    [Fact]
+    public void Select_OtherQueryScoresMuchLower_IsNotPulledAheadOfTheCappedQuery()
+    {
+        // Arrange
+        Candidate[] candidates = [.. Titled("a", "Lentil Soup", 8), .. Titled("b", "Chocolate Cake", 3)];
+        var selector = new CandidateSelector(
+            new CandidateValidator(new QuestionCatalog { Questions = [] }),
+            new CandidateRanker(Scorer),
+            new CandidateDeduplicator(),
+            Scorer,
+            new SelectionOptions { BatchSize = 11, MaxCardsPerQuery = 4 });
+
+        // Act
+        var selected = selector.Select(candidates, NoQueries, new Answers(), SoupAndLentilsBelief, [], ["a", "b"]);
+
+        // Assert
+        Assert.Equal(
+            [.. Enumerable.Range(1, 8).Select(i => $"Lentil Soup {i}"), .. Enumerable.Range(1, 3).Select(i => $"Chocolate Cake {i}")],
+            selected.Select(c => c.Title));
+    }
+
+    [Fact]
+    public void Select_OtherQueryMentionsFewerWantedIngredients_IsNotPulledAheadOfTheCappedQuery()
+    {
+        // Arrange
+        Candidate[] candidates =
+        [
+            .. Titled("a", "Spinach Lentil Soup", 3),
+            .. Titled("b", "Lentil Soup", 2),
+        ];
+        var answers = new Answers { PositiveIngredients = ["spinach", "lentil"] };
+        var selector = new CandidateSelector(
+            new CandidateValidator(new QuestionCatalog { Questions = [] }),
+            new CandidateRanker(Scorer),
+            new CandidateDeduplicator(),
+            Scorer,
+            new SelectionOptions { BatchSize = 5, MaxCardsPerQuery = 1 });
+
+        // Act
+        var selected = selector.Select(candidates, NoQueries, answers, SoupAndLentilsBelief, [], ["a", "b"]);
+
+        // Assert
+        Assert.Equal(["Spinach Lentil Soup 1", "Spinach Lentil Soup 2", "Spinach Lentil Soup 3", "Lentil Soup 1", "Lentil Soup 2"], selected.Select(c => c.Title));
+    }
+
+    [Fact]
+    public void Select_OtherQueriesRunOut_LiftsTheCap()
+    {
+        // Arrange
+        Candidate[] candidates = [.. FromQuery("a", 5), .. FromQuery("b", 1)];
+        var order = new[] { "a", "b" };
+
+        // Act
+        var selected = _cappedSelector.Select(candidates, NoQueries, new Answers(), TestBeliefs.Empty, [], order);
+
+        // Assert
+        Assert.Equal(["a 1", "b 1", "a 2", "a 3"], selected.Select(c => c.Title));
+    }
+
+    [Fact]
+    public void Select_CandidatesWithoutQuery_AreNotCapped()
+    {
+        // Arrange
+        Candidate[] candidates = [.. Enumerable.Range(1, 4).Select(i => Candidates.Create($"Loose {i}", $"https://loose.com/{i}")), .. FromQuery("a", 1)];
+
+        // Act
+        var selected = _cappedSelector.Select(candidates, NoQueries, new Answers(), TestBeliefs.Empty, [], ["a"]);
+
+        // Assert
+        Assert.Equal(["a 1", "Loose 1", "Loose 2", "Loose 3"], selected.Select(c => c.Title));
+    }
+
+    [Fact]
+    public void Select_DuplicatesOfACappedQuery_DoNotCountAgainstTheCap()
+    {
+        // Arrange
+        Candidate[] candidates =
+        [
+            Candidates.Create("Stew", "https://a.com/1") with { Query = "a" },
+            Candidates.Create("Stew", "https://b.com/1") with { Query = "a" },
+            Candidates.Create("Soup", "https://a.com/2") with { Query = "a" },
+        ];
+
+        // Act
+        var selected = _cappedSelector.Select(candidates, NoQueries, new Answers(), TestBeliefs.Empty, [], ["a"]);
+
+        // Assert
+        Assert.Equal(["Stew", "Soup"], selected.Select(c => c.Title));
     }
 }

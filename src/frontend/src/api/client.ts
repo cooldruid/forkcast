@@ -10,8 +10,8 @@ import type { SwipeFeedback } from './SwipeFeedback'
 const MAX_SEEN_URLS = 1000
 const MAX_FEEDBACK = 500
 
-export async function fetchNextQuestion(evidence: Evidence, signal: AbortSignal): Promise<QuizStep> {
-  const step = await post<QuizStep>('/api/quiz/next', evidence, signal)
+export async function fetchNextQuestion(evidence: Evidence, seed: number, signal: AbortSignal): Promise<QuizStep> {
+  const step = await post<QuizStep>('/api/quiz/next', { ...evidence, seed }, signal)
   if (step.debug) {
     publishQuizTrace(step.debug)
   }

@@ -15,7 +15,7 @@ export function BatchTraceView({ trace }: BatchTraceViewProps) {
           <thead>
             <tr>
               <th>Query</th>
-              <th className="number" title="Weight of the sampled hypothesis">Weight</th>
+              <th className="number" title="Weight of the combination">Weight</th>
               <th className="number" title="Found / valid / selected">F / V / S</th>
             </tr>
           </thead>
@@ -45,6 +45,12 @@ export function BatchTraceView({ trace }: BatchTraceViewProps) {
                 {candidate.title}
               </a>
               <small>
+                {formatPercent(candidate.score)}
+                {' · '}
+                {Object.entries(candidate.matched)
+                  .map(([dimension, option]) => `${dimension}: ${option}`)
+                  .join(', ') || 'no match'}
+                {' · '}
                 {candidate.query ?? '(no query)'}
                 {candidate.reason && ` · ${candidate.reason}`}
               </small>

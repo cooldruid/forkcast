@@ -7,8 +7,10 @@ public sealed record Question
     public required int DropOrder { get; init; }
     public required IReadOnlyList<AnswerOption> Options { get; init; }
     public double? AnyPrior { get; init; }
-    public double Effort { get; init; } = 1;
     public bool AlwaysAsk { get; init; }
+    public bool MatchIngredients { get; init; }
+
+    public bool IsRelevance => Options.All(o => o.MaxMinutes is null);
 
     public AnswerOption? GetSelectedOption(Answers answers) =>
         answers.Selections.TryGetValue(Id, out var optionId)

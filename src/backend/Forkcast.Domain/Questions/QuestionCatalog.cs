@@ -39,11 +39,6 @@ public sealed record QuestionCatalog
                 errors.Add($"Question '{question.Id}' needs a positive anyPrior.");
             }
 
-            if (question.Effort <= 0)
-            {
-                errors.Add($"Question '{question.Id}' needs a positive effort.");
-            }
-
             if (question.Options.Count == 0)
             {
                 errors.Add($"Question '{question.Id}' has no options.");
@@ -107,11 +102,6 @@ public sealed record QuestionCatalog
             if (optionQuestionIds.Contains(question.Id))
             {
                 errors.Add($"Trait question '{question.Id}' has the same id as an option question.");
-            }
-
-            if (question.Effort <= 0)
-            {
-                errors.Add($"Trait question '{question.Id}' needs a positive effort.");
             }
 
             if (!traits.Contains(question.Trait))

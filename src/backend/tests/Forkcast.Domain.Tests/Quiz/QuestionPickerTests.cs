@@ -6,322 +6,566 @@ namespace Forkcast.Domain.Tests.Quiz;
 
 public class QuestionPickerTests
 {
-    private static readonly QuizOptions Options = new()
+    private static readonly QuizOptions Options = new() { ShortlistSize = 1 };
+
+    private static readonly Question Time = new()
     {
-        MinTerms = 1, ConfidentQueries = 1, StopMass = 0.9, OptionYesNoise = 0, OptionNoNoise = 0,
+        Id = "time",
+        QueryPosition = 0,
+        DropOrder = 1,
+        AnyPrior = 4,
+        AlwaysAsk = true,
+        Options = [TestQuiz.Option("quick") with { MaxMinutes = 30 }],
     };
 
-    private static readonly Question Main = new()
+    private static Question Dimension(string id, params string[] options) => new()
     {
-        Id = "main",
+        Id = id,
         QueryPosition = 1,
         DropOrder = 1,
-        Effort = 10,
         Options =
         [
-            TestQuiz.Option("a", new() { ["even"] = 1, ["skewed"] = 1, ["shared"] = 1 }),
-            TestQuiz.Option("b", new() { ["even"] = 1, ["skewed"] = 0, ["shared"] = 1 }),
-            TestQuiz.Option("c", new() { ["even"] = 0, ["skewed"] = 0, ["shared"] = 1 }),
-            TestQuiz.Option("d", new() { ["even"] = 0, ["skewed"] = 0, ["shared"] = 1 }),
+            .. options.Select((o, i) => TestQuiz.Option(o, new() { ["even"] = i < options.Length / 2 ? 1 : 0, ["shared"] = 1 })),
         ],
     };
 
-    private static TraitQuestion Trait(string trait, string? id = null, double effort = 1) =>
-        new() { Id = id ?? trait, Text = $"{trait}?", Trait = trait, Effort = effort };
+    private static QuestionCatalog CreateCatalog(bool withTime = true, int evenTraits = 1) => new()
+    {
+        Questions =
+        [
+            Dimension("format", "a", "b", "c", "d"),
+            Dimension("cuisine", "x", "y"),
+            .. withTime ? new[] { Time } : [],
+        ],
+        TraitQuestions =
+        [
+            .. Enumerable.Range(0, evenTraits).Select(i => new TraitQuestion { Id = $"even{i}", Text = "even?", Trait = "even" }),
+            new TraitQuestion { Id = "shared", Text = "shared?", Trait = "shared" },
+        ],
+    };
 
-    private static QuestionPicker CreatePicker(
-        IReadOnlyList<TraitQuestion> traitQuestions, IReadOnlyList<Question>? questions = null, QuizOptions? options = null)
+    private static QuestionCatalog WeightedCatalog() => new()
+    {
+        Questions =
+        [
+            new Question
+            {
+                Id = "main",
+                QueryPosition = 1,
+                DropOrder = 1,
+                Options =
+                [
+                    TestQuiz.Option("a") with { Prior = 6 },
+                    TestQuiz.Option("b") with { Prior = 2.5 },
+                    TestQuiz.Option("c") with { Prior = 1 },
+                    TestQuiz.Option("d") with { Prior = 0.5 },
+                ],
+            },
+        ],
+        TraitQuestions = [],
+    };
+
+    private static QuestionCatalog WeakTraitCatalog() => new()
+    {
+        Questions =
+        [
+            new Question
+            {
+                Id = "main",
+                QueryPosition = 1,
+                DropOrder = 1,
+                Options =
+                [
+                    TestQuiz.Option("a", new() { ["weak"] = 0.55 }),
+                    TestQuiz.Option("b", new() { ["weak"] = 0.45 }),
+                    TestQuiz.Option("c", new() { ["weak"] = 0.5 }),
+                    TestQuiz.Option("d", new() { ["weak"] = 0.5 }),
+                ],
+            },
+        ],
+        TraitQuestions = [new TraitQuestion { Id = "weak", Text = "weak?", Trait = "weak" }],
+    };
+
+    private static QuestionPicker CreatePicker(QuizOptions? options = null, QuestionCatalog? catalog = null)
     {
         options ??= Options;
-        var catalog = new QuestionCatalog { Questions = questions ?? [Main], TraitQuestions = traitQuestions };
-        return new QuestionPicker(catalog, TestQuiz.CreateCalculator(options, catalog), options);
+        catalog ??= CreateCatalog();
+        return new QuestionPicker(
+            catalog,
+            new TasteCalculator(catalog, options),
+            new QuizStatusCalculator(catalog, options),
+            options);
     }
 
     private static Evidence Answered(params (string QuestionId, string Value)[] answers) =>
         new() { Answers = [.. answers.Select(a => new QuizAnswer(a.QuestionId, a.Value))] };
 
     [Fact]
-    public void Next_TraitsWithDifferentSplits_PicksTheEvenSplit()
+    public void Next_NoAnswers_AsksTraitBeforeOptions()
     {
         // Arrange
-        var picker = CreatePicker([Trait("skewed"), Trait("even")]);
+        var picker = CreatePicker();
 
         // Act
         var step = picker.Next(new Evidence());
 
         // Assert
-        Assert.Equal(new AskedQuestion("even", "even?"), step.Question);
+        Assert.Equal("even0", step.Question?.Id);
+        Assert.Equal(QuestionKinds.Trait, step.Trace!.QuestionKind);
     }
 
     [Fact]
-    public void Next_TraitEveryOptionShares_IsNeverPicked()
+    public void Next_TraitEveryOptionShares_IsNeverAsked()
     {
         // Arrange
-        var picker = CreatePicker([Trait("shared")]);
+        var picker = CreatePicker();
 
         // Act
         var step = picker.Next(new Evidence());
 
         // Assert
-        Assert.Equal("main:a", step.Question?.Id);
+        Assert.Equal("even0", step.Question?.Id);
+        Assert.False(step.Trace!.Questions.Single(q => q.Id == "shared").IsEligible);
     }
 
     [Fact]
-    public void Next_EqualGainButHigherEffort_PicksTheCheaperQuestion()
+    public void Next_MaxTraitQuestionsAnswered_AsksOptionQuestion()
     {
         // Arrange
-        var picker = CreatePicker([Trait("even", "costly", effort: 2), Trait("even", "cheap")]);
+        var picker = CreatePicker(Options with { MaxTraitQuestions = 2 }, CreateCatalog(evenTraits: 3));
+        var evidence = Answered(("even0", AnswerValues.DontKnow), ("even1", AnswerValues.DontKnow));
+
+        // Act
+        var step = picker.Next(evidence);
+
+        // Assert
+        Assert.Equal(QuestionKinds.Option, step.Trace!.QuestionKind);
+    }
+
+    [Fact]
+    public void Next_UnsettledDimensions_AsksTheOneWithTheLeastShortlistMass()
+    {
+        // Arrange
+        var catalog = new QuestionCatalog
+        {
+            Questions = [Dimension("cuisine", "x", "y"), Dimension("format", "a", "b", "c", "d")],
+            TraitQuestions = [],
+        };
+        var picker = CreatePicker(catalog: catalog);
 
         // Act
         var step = picker.Next(new Evidence());
 
         // Assert
-        Assert.Equal("cheap", step.Question?.Id);
+        Assert.Equal("format:a", step.Question?.Id);
+        Assert.Equal("format", step.Trace!.Dimension);
     }
 
     [Fact]
-    public void Next_EqualScores_PicksTheFirstInConfigOrder()
+    public void Next_DimensionsTieOnShortlistMass_AsksTheOneWithFewerQuestionsAsked()
     {
         // Arrange
-        var picker = CreatePicker([Trait("even", "first"), Trait("even", "second")]);
+        var catalog = new QuestionCatalog
+        {
+            Questions = [Dimension("first", "x", "y"), Dimension("second", "p", "q")],
+            TraitQuestions = [new TraitQuestion { Id = "even0", Text = "even?", Trait = "even" }],
+        };
+        var picker = CreatePicker(Options with { MaxTraitQuestions = 1 }, catalog);
+        var evidence = Answered(("first:x", AnswerValues.DontKnow), ("even0", AnswerValues.DontKnow));
+
+        // Act
+        var step = picker.Next(evidence);
+
+        // Assert
+        Assert.Equal("second", step.Trace!.Dimension);
+    }
+
+    [Fact]
+    public void Next_CandidatesBelowTheSpreadThreshold_AreNeverDrawn()
+    {
+        // Arrange
+        var picker = CreatePicker(catalog: WeightedCatalog());
+
+        // Act
+        var asked = Enumerable.Range(1, 200).Select(seed => picker.Next(new Evidence(), seed).Question!.Id).ToList();
+
+        // Assert
+        Assert.All(asked, id => Assert.Contains(id, new[] { "main:a", "main:b" }));
+    }
+
+    [Fact]
+    public void Next_SeededDraw_ChoosesTheBetterCandidateMoreOften()
+    {
+        // Arrange
+        var picker = CreatePicker(catalog: WeightedCatalog());
+
+        // Act
+        var asked = Enumerable.Range(1, 300).Select(seed => picker.Next(new Evidence(), seed).Question!.Id).ToList();
+
+        // Assert
+        var better = asked.Count(id => id == "main:a");
+        var worse = asked.Count(id => id == "main:b");
+        Assert.True(worse > 0);
+        Assert.True(better > worse * 1.5);
+    }
+
+    [Fact]
+    public void Next_TraitWithGainBelowMinGain_IsSkippedForAnOptionQuestion()
+    {
+        // Arrange
+        var catalog = WeakTraitCatalog();
+        var strict = CreatePicker(Options with { MinGain = 0.05 }, catalog);
+        var lenient = CreatePicker(Options with { MinGain = 0 }, catalog);
+
+        // Act
+        var skipped = strict.Next(new Evidence());
+        var asked = lenient.Next(new Evidence());
+
+        // Assert
+        Assert.Equal(QuestionKinds.Option, skipped.Trace!.QuestionKind);
+        Assert.Equal(QuestionKinds.Trait, asked.Trace!.QuestionKind);
+        Assert.InRange(asked.Trace.Questions[0].Score, 1e-6, 0.05);
+    }
+
+    [Fact]
+    public void Next_TraitGain_CountsOnlyUnsettledDimensions()
+    {
+        // Arrange
+        var cuisine = new Question
+        {
+            Id = "cuisine",
+            QueryPosition = 1,
+            DropOrder = 1,
+            Options =
+            [
+                TestQuiz.Option("x", new() { ["cuisineSplit"] = 1 }),
+                TestQuiz.Option("y", new() { ["cuisineSplit"] = 0 }),
+            ],
+        };
+        var format = new Question
+        {
+            Id = "format",
+            QueryPosition = 2,
+            DropOrder = 2,
+            Options =
+            [
+                TestQuiz.Option("a", new() { ["formatSplit"] = 1 }),
+                TestQuiz.Option("b", new() { ["formatSplit"] = 1 }),
+                TestQuiz.Option("c", new() { ["formatSplit"] = 0 }),
+                TestQuiz.Option("d", new() { ["formatSplit"] = 0 }),
+            ],
+        };
+        var catalog = new QuestionCatalog
+        {
+            Questions = [cuisine, format],
+            TraitQuestions =
+            [
+                new TraitQuestion { Id = "cuisineSplit", Text = "cuisine?", Trait = "cuisineSplit" },
+                new TraitQuestion { Id = "formatSplit", Text = "format?", Trait = "formatSplit" },
+            ],
+        };
+        var picker = CreatePicker(Options with { ShortlistSize = 2 }, catalog);
 
         // Act
         var step = picker.Next(new Evidence());
 
         // Assert
-        Assert.Equal("first", step.Question?.Id);
+        Assert.Equal("formatSplit", step.Question?.Id);
+        Assert.False(step.Trace!.Questions.Single(q => q.Id == "cuisineSplit").IsEligible);
     }
 
     [Fact]
-    public void Next_MaxQuestionsAnswered_ReturnsDone()
+    public void Next_LastQuestionWasInTheLeastSettledDimension_AsksAnotherUnsettledDimension()
     {
         // Arrange
-        var picker = CreatePicker([Trait("even"), Trait("skewed")], options: Options with { MaxQuestions = 1 });
-        var evidence = Answered(("even", AnswerValues.DontKnow));
+        var picker = CreatePicker(Options with { MaxTraitQuestions = 1 });
+        var evidence = Answered(("even0", AnswerValues.DontKnow), ("format:a", AnswerValues.DontKnow));
+
+        // Act
+        var step = picker.Next(evidence);
+
+        // Assert
+        Assert.Equal("cuisine:x", step.Question?.Id);
+    }
+
+    [Fact]
+    public void Next_OnlyDimensionLeftWasAskedLast_AsksItAgain()
+    {
+        // Arrange
+        var picker = CreatePicker(Options with { ShortlistSize = 2, MaxTraitQuestions = 1 });
+        var evidence = Answered(("even0", AnswerValues.DontKnow), ("format:a", AnswerValues.DontKnow));
+
+        // Act
+        var step = picker.Next(evidence);
+
+        // Assert
+        Assert.Equal("format:b", step.Question?.Id);
+    }
+
+    [Fact]
+    public void Next_SettledDimension_IsNotAsked()
+    {
+        // Arrange
+        var picker = CreatePicker(Options with { ShortlistSize = 2, MaxTraitQuestions = 1 });
+        var evidence = Answered(("even0", AnswerValues.DontKnow));
+
+        // Act
+        var step = picker.Next(evidence);
+
+        // Assert
+        Assert.StartsWith("format:", step.Question?.Id);
+        Assert.DoesNotContain(step.Trace!.Questions, q => q.Id.StartsWith("cuisine:"));
+    }
+
+    [Fact]
+    public void Next_DontKnowAnswersReachDimensionLimit_StopsAskingThatDimension()
+    {
+        // Arrange
+        var picker = CreatePicker(Options with { MaxQuestionsPerDimension = 1 }, CreateCatalog(withTime: false));
+        var evidence = Answered(("cuisine:x", AnswerValues.DontKnow), ("format:a", AnswerValues.DontKnow));
 
         // Act
         var step = picker.Next(evidence);
 
         // Assert
         Assert.Null(step.Question);
-        Assert.Equal(1, step.Progress);
+        Assert.Equal(StopReasons.Settled, step.Trace!.StopReason);
     }
 
     [Fact]
-    public void Next_StopMassReached_ReturnsDone()
+    public void Next_DontKnowToTraitQuestion_CountsTowardsTraitLimit()
     {
         // Arrange
-        var picker = CreatePicker([Trait("even"), Trait("skewed")]);
-        var evidence = Answered(("main:a", AnswerValues.Yes));
+        var picker = CreatePicker(Options with { MaxTraitQuestions = 1 }, CreateCatalog(evenTraits: 2));
+        var evidence = Answered(("even0", AnswerValues.DontKnow));
+
+        // Act
+        var step = picker.Next(evidence);
+
+        // Assert
+        Assert.Equal(QuestionKinds.Option, step.Trace!.QuestionKind);
+        Assert.Equal(1, step.Trace.TraitCount);
+    }
+
+    [Fact]
+    public void Next_DimensionWithNoOptionLeftToAsk_CountsAsSettled()
+    {
+        // Arrange
+        var format = Dimension("format", "a", "b") with { AnyPrior = 1 };
+        var catalog = new QuestionCatalog { Questions = [format], TraitQuestions = [] };
+        var picker = CreatePicker(catalog: catalog);
+        var evidence = Answered(("format:a", AnswerValues.DontKnow), ("format:b", AnswerValues.DontKnow));
 
         // Act
         var step = picker.Next(evidence);
 
         // Assert
         Assert.Null(step.Question);
-        Assert.Equal(1, step.Progress);
+        Assert.Equal(StopReasons.Settled, step.Trace!.StopReason);
     }
 
     [Fact]
-    public void Next_NoAnswers_ReportsProgressFromCoveredMass()
+    public void Next_NonRelevanceDimensionWithoutAlwaysAsk_IsNeverAsked()
     {
         // Arrange
-        var picker = CreatePicker([Trait("even")]);
+        var catalog = CreateCatalog() with { Questions = [Dimension("cuisine", "x"), Time with { AlwaysAsk = false }] };
+        var picker = CreatePicker(catalog: catalog);
 
         // Act
         var step = picker.Next(new Evidence());
 
         // Assert
-        Assert.Equal(0.25 / 0.9, step.Progress, 9);
-    }
-
-    [Fact]
-    public void Next_TwoConfidentQueriesCoverStopMass_ReturnsDone()
-    {
-        // Arrange
-        var picker = CreatePicker([Trait("even")], options: Options with { ConfidentQueries = 2 });
-        var evidence = Answered(("main:c", AnswerValues.No), ("main:d", AnswerValues.No));
-
-        // Act
-        var step = picker.Next(evidence);
-
-        // Assert
         Assert.Null(step.Question);
-        Assert.Equal(1, step.Progress);
+        Assert.Equal(StopReasons.Settled, step.Trace!.StopReason);
     }
 
     [Fact]
-    public void Next_OneConfidentQueryOfTwoNeeded_KeepsAsking()
+    public void Next_AnswerWithUnknownQuestionId_CountsTowardsNothing()
     {
         // Arrange
-        var picker = CreatePicker([Trait("even")]);
-        var evidence = Answered(("main:c", AnswerValues.No), ("main:d", AnswerValues.No));
+        var picker = CreatePicker(Options with { MaxQuestions = 1 });
+        var evidence = Answered(("bogus", AnswerValues.Yes));
 
         // Act
         var step = picker.Next(evidence);
 
         // Assert
         Assert.NotNull(step.Question);
-        Assert.Equal(0.5 / 0.9, step.Progress, 9);
+        Assert.Equal(0, step.Trace!.AnswerCount);
     }
 
     [Fact]
-    public void Next_AnsweredQuestion_IsNotAskedAgain()
+    public void Next_SameQuestionAnsweredTwice_CountsOnce()
     {
         // Arrange
-        var picker = CreatePicker([Trait("even")]);
-        var evidence = Answered(("even", AnswerValues.DontKnow));
+        var picker = CreatePicker(Options with { MaxQuestions = 2 });
+        var evidence = Answered(("even0", AnswerValues.DontKnow), ("even0", AnswerValues.DontKnow));
 
         // Act
         var step = picker.Next(evidence);
 
         // Assert
-        Assert.Equal("main:a", step.Question?.Id);
+        Assert.NotNull(step.Question);
+        Assert.Equal(1, step.Trace!.AnswerCount);
     }
 
     [Fact]
-    public void Next_OptionQuestions_PicksTheMostEvenlySplitOption()
+    public void Next_AllRelevanceDimensionsSettled_AsksAlwaysAskQuestionOnce()
     {
         // Arrange
-        var main = Main with
-        {
-            Effort = 1,
-            Options = [TestQuiz.Option("a"), TestQuiz.Option("b"), TestQuiz.Option("c") with { Prior = 2 }],
-        };
-        var picker = CreatePicker([], [main], Options with { OptionYesNoise = 0.2, OptionNoNoise = 0.05 });
+        var picker = CreatePicker(Options with { ShortlistSize = 4 });
+
+        // Act
+        var asked = picker.Next(new Evidence());
+        var done = picker.Next(Answered(("time:quick", AnswerValues.DontKnow)));
+
+        // Assert
+        Assert.Equal("time:quick", asked.Question?.Id);
+        Assert.Equal(QuestionKinds.AlwaysAsk, asked.Trace!.QuestionKind);
+        Assert.Equal(0.95, asked.Progress);
+        Assert.Null(done.Question);
+        Assert.Equal(StopReasons.Settled, done.Trace!.StopReason);
+        Assert.Equal(1, done.Progress);
+    }
+
+    [Fact]
+    public void Next_MaxQuestionsReachedWithAlwaysAskLeft_AsksItAnyway()
+    {
+        // Arrange
+        var picker = CreatePicker(Options with { MaxQuestions = 1 });
+        var evidence = Answered(("even0", AnswerValues.DontKnow));
+
+        // Act
+        var step = picker.Next(evidence);
+
+        // Assert
+        Assert.Equal("time:quick", step.Question?.Id);
+    }
+
+    [Fact]
+    public void Next_MaxQuestionsReachedAndAlwaysAskAnswered_ReturnsDone()
+    {
+        // Arrange
+        var picker = CreatePicker(Options with { MaxQuestions = 1 });
+        var evidence = Answered(("time:quick", AnswerValues.DontKnow));
+
+        // Act
+        var step = picker.Next(evidence);
+
+        // Assert
+        Assert.Null(step.Question);
+        Assert.Equal(StopReasons.MaxQuestions, step.Trace!.StopReason);
+        Assert.Equal(1, step.Progress);
+    }
+
+    [Theory]
+    [InlineData(3, true)]
+    [InlineData(4, false)]
+    public void Next_AnswersPlusAlwaysAskReachMaxQuestions_AsksAlwaysAskNext(int maxQuestions, bool expected)
+    {
+        // Arrange
+        var picker = CreatePicker(Options with { MaxQuestions = maxQuestions });
+        var evidence = Answered(("even0", AnswerValues.DontKnow), ("format:a", AnswerValues.DontKnow));
+
+        // Act
+        var step = picker.Next(evidence);
+
+        // Assert
+        Assert.Equal(expected, step.Question?.Id == "time:quick");
+    }
+
+    [Fact]
+    public void Next_NoSeed_PicksTheBestAndBreaksTiesByConfigOrder()
+    {
+        // Arrange
+        var picker = CreatePicker(catalog: CreateCatalog(evenTraits: 4));
 
         // Act
         var step = picker.Next(new Evidence());
 
         // Assert
-        Assert.Equal("main:c", step.Question?.Id);
+        Assert.Equal("even0", step.Question?.Id);
     }
 
     [Fact]
-    public void Next_OptionAnsweredYes_AsksAboutAnotherDimension()
+    public void Next_SameSeedAndAnswers_AsksTheSameQuestion()
     {
         // Arrange
-        var side = new Question
-        {
-            Id = "side",
-            QueryPosition = 2,
-            DropOrder = 2,
-            Effort = 10,
-            Options = [TestQuiz.Option("x"), TestQuiz.Option("y")],
-        };
-        var picker = CreatePicker([], [Main with { Effort = 1 }, side], Options with { MinTerms = 2 });
-        var evidence = Answered(("main:a", AnswerValues.Yes));
+        var picker = CreatePicker(catalog: CreateCatalog(evenTraits: 12));
+        var evidence = Answered(("even0", AnswerValues.DontKnow));
 
         // Act
-        var step = picker.Next(evidence);
+        var first = picker.Next(evidence, 7);
+        var second = picker.Next(evidence, 7);
 
         // Assert
-        Assert.Equal("side:x", step.Question?.Id);
-    }
-
-    [Theory]
-    [InlineData(1, "main:b")]
-    [InlineData(2, "side:x")]
-    public void Next_EqualScoresAfterAnswerInSameDimension_PrefersAnotherDimensionWhenRepeatsCostMore(
-        double repeatEffort, string expected)
-    {
-        // Arrange
-        var main = Main with { Effort = 1, Options = [TestQuiz.Option("a"), TestQuiz.Option("b")] };
-        var side = main with { Id = "side", Options = [TestQuiz.Option("x"), TestQuiz.Option("y")] };
-        var picker = CreatePicker([], [main, side], Options with { RepeatEffort = repeatEffort });
-        var evidence = Answered(("main:a", AnswerValues.DontKnow));
-
-        // Act
-        var step = picker.Next(evidence);
-
-        // Assert
-        Assert.Equal(expected, step.Question?.Id);
-    }
-
-    [Theory]
-    [InlineData(1, "even")]
-    [InlineData(6, "main:a")]
-    public void Next_TopicAtMaxQuestionsPerTopic_AsksAnotherTopic(int maxPerTopic, string expected)
-    {
-        // Arrange
-        var picker = CreatePicker(
-            [Trait("even", effort: 10)], [Main with { Effort = 1 }], Options with { MaxQuestionsPerTopic = maxPerTopic });
-        var evidence = Answered(("main:d", AnswerValues.DontKnow));
-
-        // Act
-        var step = picker.Next(evidence);
-
-        // Assert
-        Assert.Equal(expected, step.Question?.Id);
-    }
-
-    [Theory]
-    [InlineData(false, "time:quick")]
-    [InlineData(true, null)]
-    public void Next_ConfidentWithAlwaysAskQuestion_AsksItOnce(bool timeAnswered, string? expected)
-    {
-        // Arrange
-        var time = new Question
-        {
-            Id = "time",
-            QueryPosition = 2,
-            DropOrder = 2,
-            Effort = 10,
-            AlwaysAsk = true,
-            Options = [TestQuiz.Option("quick") with { MaxMinutes = 30 }],
-        };
-        var picker = CreatePicker([], [Main, time]);
-        (string, string)[] answers = timeAnswered
-            ? [("main:a", AnswerValues.Yes), ("time:quick", AnswerValues.DontKnow)]
-            : [("main:a", AnswerValues.Yes)];
-
-        // Act
-        var step = picker.Next(Answered(answers));
-
-        // Assert
-        Assert.Equal(expected, step.Question?.Id);
+        Assert.Equal(first.Question, second.Question);
     }
 
     [Fact]
-    public void Next_OptionWithText_AsksWithThatText()
+    public void Next_DifferentSeeds_CanAskDifferentQuestions()
     {
         // Arrange
-        var quick = new AnswerOption { Id = "quick", Label = "Quick", Text = "In a hurry?", Terms = ["quick"], MaxMinutes = 30 };
-        var time = new Question { Id = "time", QueryPosition = 2, DropOrder = 2, AnyPrior = 1, Options = [quick] };
-        var picker = CreatePicker([], [Main, time]);
-        var evidence = Answered(
-            ("main:a", AnswerValues.DontKnow),
-            ("main:b", AnswerValues.DontKnow),
-            ("main:c", AnswerValues.DontKnow),
-            ("main:d", AnswerValues.DontKnow));
+        var picker = CreatePicker(catalog: CreateCatalog(evenTraits: 12));
 
         // Act
-        var step = picker.Next(evidence);
+        var questions = Enumerable.Range(1, 30).Select(seed => picker.Next(new Evidence(), seed).Question?.Id).ToList();
 
         // Assert
-        Assert.Equal(new AskedQuestion("time:quick", "In a hurry?"), step.Question);
+        Assert.True(questions.Distinct().Count() > 1);
     }
 
     [Fact]
-    public void Next_FilterQuestionWithMoreGain_LosesToQuestionThatBuildsAQuery()
+    public void Next_NoAnswers_ReportsNoProgress()
     {
         // Arrange
-        var quick = new AnswerOption { Id = "quick", Label = "Quick", Terms = ["quick"], MaxMinutes = 30 };
-        var time = new Question { Id = "time", QueryPosition = 2, DropOrder = 2, AnyPrior = 1, Options = [quick] };
-        var picker = CreatePicker([], [Main with { Effort = 1 }, time]);
+        var picker = CreatePicker();
 
         // Act
         var step = picker.Next(new Evidence());
 
         // Assert
-        Assert.Equal("main:a", step.Question?.Id);
+        Assert.Equal(0, step.Progress, 9);
     }
 
     [Fact]
-    public void Next_QuestionAsked_TracesItFirstWithoutStopReason()
+    public void Next_OnlyDontKnowAnswers_ReportsNoProgress()
     {
         // Arrange
-        var picker = CreatePicker([Trait("even"), Trait("shared")]);
+        var picker = CreatePicker();
+        var evidence = Answered(("even0", AnswerValues.DontKnow), ("format:a", AnswerValues.DontKnow));
+
+        // Act
+        var step = picker.Next(evidence);
+
+        // Assert
+        Assert.NotNull(step.Question);
+        Assert.Equal(0, step.Progress, 9);
+    }
+
+    [Fact]
+    public void Next_OptionRejected_ReportsShareOfTheWayToSettled()
+    {
+        // Arrange
+        var picker = CreatePicker();
+        var evidence = Answered(("format:a", AnswerValues.No));
+        var masses = picker.Next(evidence).Trace!.Belief.Marginals.Where(m => m.IsRelevance).Select(m => m.ShortlistMass);
+        var startMasses = picker.Next(new Evidence()).Trace!.Belief.Marginals.Where(m => m.IsRelevance).Select(m => m.ShortlistMass);
+        var expected = masses.Zip(startMasses, (mass, start) => (mass - start) / (0.7 - start)).Average();
+
+        // Act
+        var step = picker.Next(evidence);
+
+        // Assert
+        Assert.InRange(expected, 0.001, 0.9);
+        Assert.Equal(expected, step.Progress, 9);
+    }
+
+    [Fact]
+    public void Next_QuestionAsked_TracesItAsChosenWithoutStopReason()
+    {
+        // Arrange
+        var picker = CreatePicker();
 
         // Act
         var step = picker.Next(new Evidence());
@@ -329,41 +573,36 @@ public class QuestionPickerTests
         // Assert
         Assert.Null(step.Trace!.StopReason);
         Assert.Equal(step.Question!.Id, step.Trace.Questions[0].Id);
-        Assert.False(step.Trace.Questions.Single(q => q.Id == "shared").IsEligible);
-    }
-
-    [Theory]
-    [InlineData("main:a", AnswerValues.Yes, 10, StopReasons.Confident)]
-    [InlineData("even", AnswerValues.DontKnow, 1, StopReasons.MaxQuestions)]
-    public void Next_Done_TracesTheStopReason(string questionId, string value, int maxQuestions, string expected)
-    {
-        // Arrange
-        var picker = CreatePicker([Trait("even")], options: Options with { MaxQuestions = maxQuestions });
-        var evidence = Answered((questionId, value));
-
-        // Act
-        var step = picker.Next(evidence);
-
-        // Assert
-        Assert.Equal(expected, step.Trace!.StopReason);
+        Assert.True(step.Trace.Questions[0].IsChosen);
+        Assert.Single(step.Trace.Questions, q => q.IsChosen);
     }
 
     [Fact]
-    public void Next_OnlyUninformativeQuestionsLeft_TracesNoInformativeQuestion()
+    public void Next_SimulatedQuizOfDontKnowAnswers_StopsOnlyWhenEveryRelevanceDimensionIsSettledOrAtItsLimit()
     {
         // Arrange
-        var picker = CreatePicker([Trait("shared")], options: Options with { StopMass = 1 });
-        var evidence = Answered(
-            ("main:a", AnswerValues.DontKnow),
-            ("main:b", AnswerValues.DontKnow),
-            ("main:c", AnswerValues.DontKnow),
-            ("main:d", AnswerValues.DontKnow));
+        var options = Options with { MaxQuestions = 100 };
+        var catalog = CreateCatalog();
+        var picker = CreatePicker(options, catalog);
+        var statusCalculator = new QuizStatusCalculator(catalog, options);
+        var calculator = new TasteCalculator(catalog, options);
+        var evidence = new Evidence();
 
         // Act
-        var step = picker.Next(evidence);
+        QuizStep step;
+        var guard = 0;
+        while ((step = picker.Next(evidence, 3)).Question is { } question && guard++ < 100)
+        {
+            evidence = evidence with { Answers = [.. evidence.Answers, new QuizAnswer(question.Id, AnswerValues.DontKnow)] };
+        }
 
         // Assert
-        Assert.Null(step.Question);
-        Assert.Equal(StopReasons.NoInformativeQuestion, step.Trace!.StopReason);
+        var status = statusCalculator.Calculate(evidence, calculator.Calculate(evidence));
+        Assert.Equal(StopReasons.Settled, step.Trace!.StopReason);
+        Assert.All(status.Dimensions.Where(d => d.IsRelevance), d =>
+            Assert.True(
+                d.QuestionsAsked >= options.MaxQuestionsPerDimension
+                || d.ShortlistMass >= options.SettledMass
+                || d.AskableOptions.Count == 0));
     }
 }

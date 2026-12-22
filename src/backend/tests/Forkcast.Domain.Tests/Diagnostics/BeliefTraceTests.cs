@@ -6,15 +6,22 @@ namespace Forkcast.Domain.Tests.Diagnostics;
 
 public class BeliefTraceTests
 {
+    private static BeliefTrace Trace(Evidence evidence)
+    {
+        var options = new QuizOptions();
+        var belief = TestQuiz.CreateTasteCalculator(options).Calculate(evidence);
+
+        return BeliefTrace.From(belief, new QuizStatusCalculator(TestQuiz.Catalog, options).Calculate(evidence, belief));
+    }
+
     [Fact]
     public void From_DimensionWithAnyPrior_AddsAnyAsTheRemainingProbability()
     {
         // Arrange
-        var options = new QuizOptions { MinTerms = 2 };
-        var belief = TestQuiz.CreateCalculator(options).Calculate(new Evidence());
+        var evidence = new Evidence();
 
         // Act
-        var trace = BeliefTrace.From(belief, TestQuiz.Catalog, 2, 0.5);
+        var trace = Trace(evidence);
 
         // Assert
         var time = trace.Marginals.Single(m => m.Dimension == "time");
@@ -23,19 +30,18 @@ public class BeliefTraceTests
     }
 
     [Fact]
-    public void From_Belief_ListsTopHypothesesByWeight()
+    public void From_AnsweredDimension_ReportsQuestionsAskedAndSettled()
     {
         // Arrange
-        var options = new QuizOptions { MinTerms = 2 };
-        var evidence = new Evidence { Answers = [new QuizAnswer("warm", AnswerValues.Yes)] };
-        var belief = TestQuiz.CreateCalculator(options).Calculate(evidence);
+        var evidence = new Evidence { Answers = [new QuizAnswer("main:tofu", AnswerValues.Yes)] };
 
         // Act
-        var trace = BeliefTrace.From(belief, TestQuiz.Catalog, 2, 0.5);
+        var trace = Trace(evidence);
 
         // Assert
-        Assert.Equal(belief.Weights.Max(), trace.TopHypotheses[0].Weight, 9);
-        Assert.Equal(trace.TopHypotheses.Select(h => h.Weight).OrderDescending(), trace.TopHypotheses.Select(h => h.Weight));
-        Assert.Equal(belief.CoveredMass(2), trace.CoveredMass, 9);
+        var main = trace.Marginals.Single(m => m.Dimension == "main");
+        Assert.Equal(1, main.QuestionsAsked);
+        Assert.True(main.IsSettled);
+        Assert.Equal(1, main.ShortlistMass, 9);
     }
 }

@@ -7,10 +7,11 @@ using Forkcast.Domain.Selection;
 namespace Forkcast.Domain.Batches;
 
 public sealed class BatchService(
-    QuestionCatalog catalog,
-    QuizOptions quizOptions,
-    BeliefCalculator calculator,
+    TasteCalculator tasteCalculator,
+    QuizStatusCalculator statusCalculator,
     QueryPlanner planner,
+    RecipeMatcher matcher,
+    RelevanceScorer scorer,
     IRecipeSource source,
     CandidateSelector selector,
     SelectionOptions options)
@@ -22,9 +23,9 @@ public sealed class BatchService(
         int round,
         CancellationToken cancellationToken = default)
     {
-        var belief = calculator.Calculate(evidence);
-        var plan = planner.Plan(belief, evidence, seed, round);
-        var mostLikely = belief.MostLikely().Selections;
+        var tasteBelief = tasteCalculator.Calculate(evidence);
+        var plan = planner.Plan(tasteBelief, evidence, seed, round);
+        var mostLikely = plan.Queries[0].Selections;
         var defaultAnswers = evidence.ToAnswers(mostLikely);
 
         string[] queryOrder = [.. plan.Queries.Concat(plan.Fallbacks).Select(q => q.Text)];
@@ -45,7 +46,7 @@ public sealed class BatchService(
             excluded.AddRange(candidates.Select(c => c.Url));
 
             var answersByQuery = searched.ToDictionary(s => s.Key, s => s.Value.Answers);
-            selected = selector.Select(found, answersByQuery, defaultAnswers, seenUrls, queryOrder);
+            selected = selector.Select(found, answersByQuery, defaultAnswers, tasteBelief, seenUrls, queryOrder);
             if (selected.Count >= options.MinResults)
             {
                 break;
@@ -57,9 +58,9 @@ public sealed class BatchService(
 
         return new Batch
         {
-            Cards = [.. selected.Select(c => new BatchCard(c, ToIds(GetSelections(c, searched) ?? mostLikely)))],
+            Cards = [.. selected.Select(c => new BatchCard(c, GetCardSelections(c)))],
             Trace = new BatchTrace(
-                BeliefTrace.From(belief, catalog, quizOptions.ConfidentQueries, quizOptions.StopMass),
+                BeliefTrace.From(tasteBelief, statusCalculator.Calculate(evidence, tasteBelief)),
                 [
                     .. plan.Queries.Select(q => TraceQuery(q, false)),
                     .. plan.Fallbacks.Select(q => TraceQuery(q, true)),
@@ -86,9 +87,37 @@ public sealed class BatchService(
             var rejection = selector.GetRejection(candidate, finalAnswers, defaultAnswers);
             var (outcome, reason) = selectedSet.Contains(candidate) ? (CandidateOutcomes.Selected, null)
                 : rejection is not null ? (CandidateOutcomes.Rejected, rejection)
-                : (CandidateOutcomes.Dropped, "Duplicate, already seen, or past the batch size.");
+                : (CandidateOutcomes.Dropped, "Duplicate, already seen, or past the batch size or per-query limit.");
 
-            return new CandidateTrace(candidate.Title, candidate.Url, candidate.Query, outcome, reason);
+            return new CandidateTrace(
+                candidate.Title,
+                candidate.Url,
+                candidate.Query,
+                outcome,
+                reason,
+                scorer.Score(candidate, tasteBelief),
+                matcher.Match(candidate, tasteBelief).ToDictionary(m => m.Dimension.Question.Id, m => m.Option.Id));
+        }
+
+        Dictionary<string, string> GetCardSelections(Candidate candidate)
+        {
+            var fallback = GetSelections(candidate, searched) ?? mostLikely;
+            var matches = matcher.Match(candidate, tasteBelief);
+            if (matches.Count == 0)
+            {
+                return ToIds(fallback);
+            }
+
+            var selections = matches.ToDictionary(m => m.Dimension.Question.Id, m => m.Option.Id);
+            foreach (var (id, option) in fallback)
+            {
+                if (tasteBelief.Dimensions.TryGetValue(id, out var dimension) && !dimension.Question.IsRelevance)
+                {
+                    selections[id] = option.Id;
+                }
+            }
+
+            return selections;
         }
     }
 

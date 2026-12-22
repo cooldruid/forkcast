@@ -5,10 +5,15 @@ import { BeliefTraceView } from './BeliefTraceView'
 
 const COLLAPSED_QUESTIONS = 8
 
+const QUESTION_KINDS: Record<NonNullable<QuizTrace['questionKind']>, string> = {
+  trait: 'Choosing a trait question, by expected entropy drop across unsettled dimensions',
+  option: 'Choosing an option question, by probability',
+  alwaysAsk: 'Choosing an always-ask question, by probability',
+}
+
 const STOP_REASONS: Record<NonNullable<QuizTrace['stopReason']>, string> = {
   maxQuestions: 'Stopped: question limit reached',
-  confident: 'Stopped: confident queries cover the stop mass',
-  noInformativeQuestion: 'Stopped: no question reaches the minimum gain',
+  settled: 'Stopped: every dimension is settled',
 }
 
 interface QuizTraceViewProps {
@@ -28,39 +33,46 @@ export function QuizTraceView({ trace }: QuizTraceViewProps) {
           <dd>
             {trace.answerCount} / {trace.maxQuestions}
           </dd>
-          <dt>Covered / stop mass</dt>
+          <dt>Trait answers</dt>
           <dd>
-            {formatPercent(trace.belief.coveredMass)} / {formatPercent(trace.stopMass)}
+            {trace.traitCount} / {trace.maxTraitQuestions}
           </dd>
+          <dt>Settled mass</dt>
+          <dd>{formatPercent(trace.settledMass)}</dd>
           <dt>Min gain</dt>
           <dd>{formatNumber(trace.minGain)} bits</dd>
         </dl>
       </section>
       <section>
         <h3>Candidate questions</h3>
+        {trace.questionKind && (
+          <p className="debug-status">
+            {QUESTION_KINDS[trace.questionKind]}
+            {trace.dimension && ` for ${trace.dimension}`}
+          </p>
+        )}
         <table className="debug-table">
           <thead>
             <tr>
               <th>Question</th>
-              <th className="number" title="Expected confidence gain">Conf.</th>
-              <th className="number" title="Expected information gain (bits)">Info</th>
-              <th className="number">Effort</th>
-              <th className="number" title="Confidence gain / effort">Score</th>
+              <th className="number" title={trace.questionKind === 'trait' ? 'Expected entropy drop (bits)' : 'Probability'}>
+                {trace.questionKind === 'trait' ? 'Gain' : 'Prob.'}
+              </th>
             </tr>
           </thead>
           <tbody>
-            {questions.map((question, index) => (
+            {questions.map((question) => (
               <tr
                 key={question.id}
-                className={
-                  index === 0 && !trace.stopReason ? 'chosen' : question.isEligible ? undefined : 'ineligible'
-                }
+                className={question.isChosen ? 'chosen' : question.isEligible ? undefined : 'ineligible'}
               >
-                <td title={question.text}>{question.id}</td>
-                <td className="number">{formatNumber(question.confidenceGain)}</td>
-                <td className="number">{formatNumber(question.informationGain)}</td>
-                <td className="number">{question.effort}</td>
-                <td className="number">{formatNumber(question.score)}</td>
+                <td title={question.text}>
+                  {question.id}
+                  {question.isInPool && !question.isChosen && <span className="debug-tag">pool</span>}
+                </td>
+                <td className="number">
+                  {trace.questionKind === 'trait' ? formatNumber(question.score) : formatPercent(question.score)}
+                </td>
               </tr>
             ))}
           </tbody>
