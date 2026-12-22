@@ -21,6 +21,10 @@ builder.Services.AddSingleton<QueryBuilder>();
 
 var selectionOptions = builder.Configuration.GetSection("Selection").Get<SelectionOptions>() ?? new SelectionOptions();
 ArgumentOutOfRangeException.ThrowIfNegativeOrZero(selectionOptions.BatchSize);
+if (selectionOptions.GetErrors() is { Count: > 0 } selectionErrors)
+{
+    throw new InvalidDataException($"Invalid Selection settings: {string.Join(' ', selectionErrors)}");
+}
 
 builder.Services.AddSingleton(selectionOptions);
 
@@ -33,6 +37,7 @@ if (quizOptions.GetErrors() is { Count: > 0 } quizErrors)
 builder.Services.AddSingleton(quizOptions);
 builder.Services.AddSingleton<HypothesisSpace>();
 builder.Services.AddSingleton<BeliefCalculator>();
+builder.Services.AddSingleton<TasteCalculator>();
 builder.Services.AddSingleton<QuestionPicker>();
 builder.Services.AddSingleton<QueryPlanner>();
 builder.Services.AddSingleton<CandidateValidator>();

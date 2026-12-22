@@ -67,13 +67,7 @@ public sealed class Belief
 
     public Hypothesis MostLikely() => Hypotheses[Array.IndexOf(_weights, _weights.Max())];
 
-    public static double EntropyOf(IEnumerable<double> weights)
-    {
-        var positive = weights.Where(w => w > 0).ToList();
-        var total = positive.Sum();
-
-        return positive.Sum(w => -(w / total) * Math.Log2(w / total));
-    }
+    public static double EntropyOf(IEnumerable<double> weights) => Entropies.Of(weights);
 
     private Dictionary<string, double> SumQueryMasses(bool[] covered)
     {

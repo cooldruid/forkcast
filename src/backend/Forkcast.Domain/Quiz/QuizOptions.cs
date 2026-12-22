@@ -4,6 +4,10 @@ public sealed record QuizOptions
 {
     public int MaxQuestions { get; init; } = 20;
     public int MaxQuestionsPerTopic { get; init; } = 6;
+    public int MaxTraitQuestions { get; init; } = 3;
+    public int MaxQuestionsPerDimension { get; init; } = 5;
+    public int ShortlistSize { get; init; } = 3;
+    public double SettledMass { get; init; } = 0.7;
     public double MinGain { get; init; } = 0.05;
     public double StopMass { get; init; } = 0.6;
     public double AnswerNoise { get; init; } = 0.1;
@@ -25,6 +29,9 @@ public sealed record QuizOptions
 
         AddIfNotPositive(errors, nameof(MaxQuestions), MaxQuestions);
         AddIfNotPositive(errors, nameof(MaxQuestionsPerTopic), MaxQuestionsPerTopic);
+        AddIfNotPositive(errors, nameof(MaxTraitQuestions), MaxTraitQuestions);
+        AddIfNotPositive(errors, nameof(MaxQuestionsPerDimension), MaxQuestionsPerDimension);
+        AddIfNotPositive(errors, nameof(ShortlistSize), ShortlistSize);
         AddIfNotPositive(errors, nameof(ConfidentQueries), ConfidentQueries);
         AddIfNotPositive(errors, nameof(QueriesPerBatch), QueriesPerBatch);
         AddIfNotPositive(errors, nameof(IngredientBoost), IngredientBoost);
@@ -54,6 +61,11 @@ public sealed record QuizOptions
         if (StopMass is <= 0 or > 1)
         {
             errors.Add($"{nameof(StopMass)} must be in (0, 1].");
+        }
+
+        if (SettledMass is <= 0 or > 1)
+        {
+            errors.Add($"{nameof(SettledMass)} must be in (0, 1].");
         }
 
         AddIfNotNoise(errors, nameof(AnswerNoise), AnswerNoise);

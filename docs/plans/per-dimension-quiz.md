@@ -76,7 +76,8 @@ where a settled dimension counts as 1.
 
 ### Building the searches
 
-1. Take the `ShortlistSize` best values of format, cuisine and main. **Break ties with the seed**, never config order.
+1. Take the `ShortlistSize` best values of format, cuisine and main. Leave out values with zero
+   probability. **Break ties with the seed**, never config order.
 2. Combine them: at most 3 × 3 × 3 = **27**, however large the catalog is. Drop combinations with fewer than `MinTerms`
    terms, unless that leaves none.
 3. Time is not combined. "Quick" is added to every query only if it is the likeliest time value.
@@ -96,7 +97,8 @@ This is the main relevance change. Each valid recipe gets a score from its own t
 - Dimension match = probability of the best option found ÷ probability of the dimension's likeliest option. 0 if none.
 - Dimension importance = `(1 − entropy / maximum entropy) × (1 − P(any))`. A dimension the user has no opinion on
   barely affects the ranking.
-- Recipe score = `Σ importance × match ÷ Σ importance`, from 0 to 1. If total importance is 0, every score is 0.
+- Recipe score = `Σ importance × match ÷ Σ importance`, from 0 to 1. If total importance is 0 (within a small
+  tolerance), every score is 0.
 
 Sort by wanted ingredients mentioned, then score, then today's turn-taking order. At most `MaxCardsPerQuery` cards come
 from one query while others still have recipes, so the deck keeps some variety. Validation rules don't change, so "no"

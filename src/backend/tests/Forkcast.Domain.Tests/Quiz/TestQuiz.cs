@@ -67,6 +67,9 @@ internal static class TestQuiz
         return new BeliefCalculator(catalog, new HypothesisSpace(catalog, options), options);
     }
 
+    public static TasteCalculator CreateTasteCalculator(QuizOptions? options = null, QuestionCatalog? catalog = null) =>
+        new(catalog ?? Catalog, options ?? new QuizOptions());
+
     public static double WeightOf(Belief belief, Func<Hypothesis, bool> predicate) =>
         belief.Hypotheses.Index().Where(h => predicate(h.Item)).Sum(h => belief.Weights[h.Index]);
 
