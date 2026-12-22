@@ -19,6 +19,7 @@ interface QuizScreenProps {
   answers: QuizAnswer[]
   positiveIngredients: string[]
   negativeIngredients: string[]
+  seed: number
   onAnswer: (questionId: string, value: AnswerValue) => void
   onBack: () => void
   onIngredientsChanged: (positiveIngredients: string[], negativeIngredients: string[]) => void
@@ -30,6 +31,7 @@ export function QuizScreen({
   answers,
   positiveIngredients,
   negativeIngredients,
+  seed,
   onAnswer,
   onBack,
   onIngredientsChanged,
@@ -51,7 +53,7 @@ export function QuizScreen({
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchNextQuestion(request.evidence, controller.signal)
+    fetchNextQuestion(request.evidence, seed, controller.signal)
       .then((step) => {
         setLoaded({ request, step })
         setShown(step)
@@ -63,7 +65,7 @@ export function QuizScreen({
         }
       })
     return () => controller.abort()
-  }, [request, onError])
+  }, [request, seed, onError])
 
   const loading = loaded?.request !== request
   const failed = !loading && loaded.step === null

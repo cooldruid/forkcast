@@ -80,19 +80,22 @@ describe('client', () => {
     })
   })
 
-  test('fetchNextQuestion_Evidence_PostsItToTheQuizEndpoint', async () => {
+  test('fetchNextQuestion_EvidenceAndSeed_PostsThemToTheQuizEndpoint', async () => {
     // Arrange
     let url = ''
-    vi.stubGlobal('fetch', async (requestUrl: string) => {
+    let body: unknown = null
+    vi.stubGlobal('fetch', async (requestUrl: string, init: RequestInit) => {
       url = requestUrl
+      body = JSON.parse(init.body as string)
       return new Response(JSON.stringify({ question: null, progress: 1 }), { status: 200 })
     })
 
     // Act
-    const step = await fetchNextQuestion(evidence, new AbortController().signal)
+    const step = await fetchNextQuestion(evidence, 123, new AbortController().signal)
 
     // Assert
     expect(url).toBe('/api/quiz/next')
+    expect(body).toEqual({ ...evidence, seed: 123 })
     expect(step).toEqual({ question: null, progress: 1 })
   })
 
@@ -102,7 +105,7 @@ describe('client', () => {
     respondWith({ question: null, progress: 1, debug: trace })
 
     // Act
-    await fetchNextQuestion(evidence, new AbortController().signal)
+    await fetchNextQuestion(evidence, 1, new AbortController().signal)
 
     // Assert
     expect(getDebugState()).toEqual({ quiz: trace, batch: null, latest: 'quiz' })

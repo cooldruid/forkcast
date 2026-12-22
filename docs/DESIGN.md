@@ -102,6 +102,9 @@ now, but **only as evidence**: they shift probabilities toward concrete options 
   gain is below `Quiz:MinGain` are not candidates. A question from the same group as the previous answer (the same
   option dimension, or any trait question after a trait question) costs `Quiz:RepeatEffort` (default 2) times its effort,
   so the quiz moves between topics instead of running down one list.
+- For variety between sessions, the client sends its session `seed` and the question is drawn at random, weighted by
+  score, from the candidates scoring within `Quiz:QuestionSpread` (0.7) of the best. The same seed and answers give the
+  same question, so Back is stable. Without a seed the best question is always picked.
 - Stop (the quiz is done) when any of these is true:
   - `Quiz:MaxQuestions` answers given (I don't know counts: attention was spent),
   - no question's information gain reaches `Quiz:MinGain`,

@@ -43,6 +43,7 @@ export default function App() {
             answers={session.answers}
             positiveIngredients={session.positiveIngredients}
             negativeIngredients={session.negativeIngredients}
+            seed={session.seed}
             onAnswer={answer}
             onBack={back}
             onIngredientsChanged={changeIngredients}
