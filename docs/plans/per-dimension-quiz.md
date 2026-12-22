@@ -66,8 +66,9 @@ the two, not to predict quality. It measures queries only; the ranking change (p
    gain is the expected entropy drop summed over the unsettled dimensions. Draw with the seed, weighted by gain, from
    those with at least `1 − QuestionSpread` of the best gain. Traits below `MinGain` are skipped.
 3. Otherwise ask an **option question** for the unsettled dimension whose shortlist holds the least mass, avoiding the
-   dimension asked last if another is unsettled. Draw it the same way, weighted by probability, from the options with at
-   least `1 − QuestionSpread` of the best probability.
+   dimension asked last if another is unsettled. Ties go to the dimension asked about least, then to config order. Draw
+   it the same way, weighted by probability, from the options with at least `1 − QuestionSpread` of the best
+   probability.
 4. When all three are settled, ask any `alwaysAsk` question that is left ("In a hurry?"), then stop. Always keep room
    for it within `MaxQuestions`.
 

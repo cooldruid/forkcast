@@ -7,9 +7,9 @@ using Forkcast.Domain.Selection;
 namespace Forkcast.Domain.Batches;
 
 public sealed class BatchService(
-    QuestionCatalog catalog,
-    QuizOptions quizOptions,
     BeliefCalculator calculator,
+    TasteCalculator tasteCalculator,
+    QuizStatusCalculator statusCalculator,
     QueryPlanner planner,
     IRecipeSource source,
     CandidateSelector selector,
@@ -23,6 +23,7 @@ public sealed class BatchService(
         CancellationToken cancellationToken = default)
     {
         var belief = calculator.Calculate(evidence);
+        var tasteBelief = tasteCalculator.Calculate(evidence);
         var plan = planner.Plan(belief, evidence, seed, round);
         var mostLikely = belief.MostLikely().Selections;
         var defaultAnswers = evidence.ToAnswers(mostLikely);
@@ -59,7 +60,7 @@ public sealed class BatchService(
         {
             Cards = [.. selected.Select(c => new BatchCard(c, ToIds(GetSelections(c, searched) ?? mostLikely)))],
             Trace = new BatchTrace(
-                BeliefTrace.From(belief, catalog, quizOptions.ConfidentQueries, quizOptions.StopMass),
+                BeliefTrace.From(tasteBelief, statusCalculator.Calculate(evidence, tasteBelief)),
                 [
                     .. plan.Queries.Select(q => TraceQuery(q, false)),
                     .. plan.Fallbacks.Select(q => TraceQuery(q, true)),

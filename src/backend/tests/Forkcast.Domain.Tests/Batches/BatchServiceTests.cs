@@ -38,9 +38,9 @@ public class BatchServiceTests
             new CandidateValidator(catalog), new CandidateRanker(), new CandidateDeduplicator(), options);
 
         return new BatchService(
-            catalog,
-            quizOptions,
             new BeliefCalculator(catalog, new HypothesisSpace(catalog, quizOptions), quizOptions),
+            new TasteCalculator(catalog, quizOptions),
+            new QuizStatusCalculator(catalog, quizOptions),
             new QueryPlanner(catalog, new QueryBuilder(catalog), quizOptions),
             source,
             selector,

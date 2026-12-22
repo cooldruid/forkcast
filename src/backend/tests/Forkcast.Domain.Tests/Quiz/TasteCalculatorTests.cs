@@ -86,10 +86,11 @@ public class TasteCalculatorTests
     public void Calculate_OptionYes_RaisesOptionAndShrinksRestOfItsDimension()
     {
         // Arrange
+        var calculator = TestQuiz.CreateTasteCalculator(new QuizOptions { OptionYesNoise = 0.35 });
         var evidence = Answered("format:soup", AnswerValues.Yes);
 
         // Act
-        var belief = _calculator.Calculate(evidence);
+        var belief = calculator.Calculate(evidence);
 
         // Assert
         AssertWeights(Normalized(0.65, 0.35, 0.35), belief["format"].Weights);

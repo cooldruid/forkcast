@@ -3,189 +3,211 @@ using Forkcast.Domain.Questions;
 
 namespace Forkcast.Domain.Quiz;
 
-public sealed class QuestionPicker(QuestionCatalog catalog, BeliefCalculator calculator, QuizOptions options)
+public sealed class QuestionPicker(
+    QuestionCatalog catalog,
+    TasteCalculator calculator,
+    QuizStatusCalculator statusCalculator,
+    QuizOptions options)
 {
     private const double Tolerance = 1e-9;
     private const int SeedMultiplier = 1_000_003;
-    private const string TraitGroup = "";
 
     public QuizStep Next(Evidence evidence, int? seed = null)
     {
         ArgumentNullException.ThrowIfNull(evidence);
 
         var belief = calculator.Calculate(evidence);
-        var optionQuestions = catalog.GetOptionQuestions().ToList();
-        var answered = evidence.Answers.Select(a => a.QuestionId).ToHashSet();
-        var answerCount = optionQuestions.Count(q => answered.Contains(q.Id))
-            + catalog.TraitQuestions.Count(q => answered.Contains(q.Id));
+        var status = statusCalculator.Calculate(evidence, belief);
+        var random = seed is { } value ? new Random(unchecked(value * SeedMultiplier + status.AnswerCount)) : null;
+        var decision = Decide(evidence, belief, status, random);
 
-        var confidence = belief.Confidence(options.ConfidentQueries, options.StopMass);
-        var progress = Math.Min(1, Math.Max((double)answerCount / options.MaxQuestions, confidence / options.StopMass));
+        return new QuizStep(decision.Chosen?.Question, GetProgress(status))
+        {
+            Trace = new QuizTrace(
+                status.AnswerCount,
+                options.MaxQuestions,
+                status.TraitCount,
+                options.MaxTraitQuestions,
+                options.SettledMass,
+                options.MinGain,
+                decision.StopReason,
+                decision.Kind,
+                decision.Dimension,
+                BeliefTrace.From(belief, status),
+                [.. decision.Candidates
+                    .OrderByDescending(c => c == decision.Chosen)
+                    .ThenByDescending(decision.Pool.Contains)
+                    .ThenByDescending(c => c.IsEligible)
+                    .ThenByDescending(c => c.Score)
+                    .Select(c => new QuestionTrace(
+                        c.Question.Id,
+                        c.Question.Text,
+                        c.Score,
+                        c.IsEligible,
+                        decision.Pool.Contains(c),
+                        c == decision.Chosen))]),
+        };
+    }
 
-        var lastGroup = GetGroup(optionQuestions, evidence.Answers.LastOrDefault()?.QuestionId);
-        var askedPerGroup = evidence.Answers
-            .Select(a => a.QuestionId)
-            .Distinct()
-            .Select(id => GetGroup(optionQuestions, id))
-            .OfType<string>()
-            .CountBy(g => g)
-            .ToDictionary();
-        var current = new Outlook(belief.Entropy(), confidence, options.ConfidentQueries, options.StopMass);
-        var scored = optionQuestions
-            .Where(q => !answered.Contains(q.Id) && HasRoom(q.Dimension.Id, askedPerGroup))
-            .Select(q => ScoreOptionQuestion(belief, current, q, RepeatEffort(q.Dimension.Id, lastGroup)))
-            .Concat(catalog.TraitQuestions
-                .Where(q => !answered.Contains(q.Id) && HasRoom(TraitGroup, askedPerGroup))
-                .Select(q => ScoreTraitQuestion(belief, current, q, RepeatEffort(TraitGroup, lastGroup))))
+    private QuestionDecision Decide(Evidence evidence, TasteBelief belief, QuizStatus status, Random? random)
+    {
+        var pending = status.Dimensions
+            .Where(d => d.Dimension.AlwaysAsk && d.QuestionsAsked == 0 && d.AskableOptions.Count > 0)
+            .ToList();
+        var unsettled = status.Dimensions.Where(d => !d.IsSettled).ToList();
+
+        if (pending.Count > 0 && status.AnswerCount + pending.Count >= options.MaxQuestions)
+        {
+            return AskAlways(pending[0], belief);
+        }
+
+        if (status.AnswerCount >= options.MaxQuestions)
+        {
+            return Stop(StopReasons.MaxQuestions);
+        }
+
+        if (unsettled.Count > 0)
+        {
+            if (status.TraitCount < options.MaxTraitQuestions
+                && AskTrait(belief, status, unsettled, random) is { } trait)
+            {
+                return trait;
+            }
+
+            return AskOption(evidence, belief, unsettled, random);
+        }
+
+        return pending.Count > 0 ? AskAlways(pending[0], belief) : Stop(StopReasons.Settled);
+    }
+
+    private QuestionDecision? AskTrait(
+        TasteBelief belief,
+        QuizStatus status,
+        List<DimensionStatus> unsettled,
+        Random? random)
+    {
+        var candidates = catalog.TraitQuestions
+            .Where(q => !status.AnsweredIds.Contains(q.Id))
+            .Select(q =>
+            {
+                var gain = unsettled.Sum(d => GetTraitGain(belief[d.Dimension.Id], q.Trait));
+                return new QuestionCandidate(new AskedQuestion(q.Id, q.Text), gain, gain >= options.MinGain && gain > Tolerance);
+            })
             .ToList();
 
-        ScoredQuestion? best = null;
-        foreach (var candidate in scored.Where(c => c.Gain >= options.MinGain))
+        var (chosen, pool) = Choose(candidates, random);
+
+        return chosen is null ? null : new QuestionDecision(QuestionKinds.Trait, null, candidates, chosen, pool, null);
+    }
+
+    private QuestionDecision AskOption(
+        Evidence evidence,
+        TasteBelief belief,
+        List<DimensionStatus> unsettled,
+        Random? random)
+    {
+        var lastDimension = GetLastDimension(evidence);
+        var others = unsettled.Where(d => d.Dimension.Id != lastDimension).ToList();
+        var dimension = GetLeastSettled(others.Count > 0 ? others : unsettled);
+        var candidates = GetOptionCandidates(dimension, belief);
+        var (chosen, pool) = Choose(candidates, random);
+
+        return new QuestionDecision(QuestionKinds.Option, dimension.Dimension.Id, candidates, chosen, pool, null);
+    }
+
+    private static QuestionDecision AskAlways(DimensionStatus dimension, TasteBelief belief)
+    {
+        var candidates = GetOptionCandidates(dimension, belief);
+        var chosen = candidates.MaxBy(c => c.Score);
+
+        return new QuestionDecision(QuestionKinds.AlwaysAsk, dimension.Dimension.Id, candidates, chosen, [], null);
+    }
+
+    private static DimensionStatus GetLeastSettled(List<DimensionStatus> dimensions)
+    {
+        var least = dimensions[0];
+        foreach (var dimension in dimensions.Skip(1))
         {
-            if (best is null
-                || candidate.Score > best.Score + Tolerance
-                || (candidate.Score > best.Score - Tolerance && candidate.GainScore > best.GainScore + Tolerance))
+            var difference = dimension.ShortlistMass - least.ShortlistMass;
+            if (difference < -Tolerance || (difference <= Tolerance && dimension.QuestionsAsked < least.QuestionsAsked))
+            {
+                least = dimension;
+            }
+        }
+
+        return least;
+    }
+
+    private static QuestionDecision Stop(string reason) => new(null, null, [], null, [], reason);
+
+    private static List<QuestionCandidate> GetOptionCandidates(DimensionStatus dimension, TasteBelief belief) =>
+        [.. dimension.AskableOptions.Select(o =>
+            new QuestionCandidate(new AskedQuestion(o.Id, o.Text), belief[o.Dimension.Id].Probability(o.Option.Id), true))];
+
+    private (QuestionCandidate? Chosen, IReadOnlyList<QuestionCandidate> Pool) Choose(
+        List<QuestionCandidate> candidates,
+        Random? random)
+    {
+        QuestionCandidate? best = null;
+        foreach (var candidate in candidates.Where(c => c.IsEligible))
+        {
+            if (best is null || candidate.Score > best.Score + Tolerance)
             {
                 best = candidate;
             }
         }
 
-        var pool = GetPool(scored, best);
-        var chosen = seed is { } value && pool.Count > 1
-            ? PickWeighted(pool, new Random(unchecked(value * SeedMultiplier + answerCount)))
-            : best;
-
-        var stopReason = answerCount >= options.MaxQuestions ? StopReasons.MaxQuestions
-            : confidence >= options.StopMass - Tolerance ? StopReasons.Confident
-            : best is null ? StopReasons.NoInformativeQuestion
-            : null;
-
-        var mustAsk = scored
-            .Where(q => optionQuestions.Any(o => o.Id == q.Question.Id && o.Dimension.AlwaysAsk))
-            .DistinctBy(q => GetGroup(optionQuestions, q.Question.Id))
-            .Where(q => !askedPerGroup.ContainsKey(GetGroup(optionQuestions, q.Question.Id)!))
-            .ToList();
-        if (mustAsk.Count > 0 && (stopReason is not null || answerCount + mustAsk.Count >= options.MaxQuestions))
-        {
-            chosen = mustAsk[0];
-            stopReason = null;
-        }
-
-        return new QuizStep(stopReason is null ? chosen!.Question : null, progress)
-        {
-            Trace = new QuizTrace(
-                answerCount,
-                options.MaxQuestions,
-                options.StopMass,
-                options.MinGain,
-                stopReason,
-                BeliefTrace.From(belief, catalog, options.ConfidentQueries, options.StopMass),
-                [.. scored
-                    .OrderByDescending(q => q == chosen)
-                    .ThenByDescending(pool.Contains)
-                    .ThenByDescending(q => q.Gain >= options.MinGain)
-                    .ThenByDescending(q => q.Score)
-                    .ThenByDescending(q => q.GainScore)
-                    .Select(q => new QuestionTrace(
-                        q.Question.Id,
-                        q.Question.Text,
-                        q.ConfidenceGain,
-                        q.Gain,
-                        q.Effort,
-                        q.Score,
-                        q.Gain >= options.MinGain,
-                        pool.Contains(q)))]),
-        };
-    }
-
-    private ScoredQuestion ScoreOptionQuestion(Belief belief, Outlook current, OptionQuestion question, double repeatEffort)
-    {
-        var outcomes = new[] { true, false }.Select(isYes =>
-        {
-            var factors = calculator.GetOptionAnswerFactors(question, isYes);
-            return belief.Weights.Select((w, i) => w * factors[i]);
-        });
-
-        return Score(belief, current, new AskedQuestion(question.Id, question.Text), outcomes, question.Dimension.Effort * repeatEffort);
-    }
-
-    private ScoredQuestion ScoreTraitQuestion(Belief belief, Outlook current, TraitQuestion question, double repeatEffort)
-    {
-        var yes = calculator.GetYesProbabilities(question.Trait);
-        var outcomes = new[] { true, false }.Select(isYes =>
-            belief.Weights.Select((w, i) => w * (isYes ? yes[i] : 1 - yes[i])));
-
-        return Score(belief, current, new AskedQuestion(question.Id, question.Text), outcomes, question.Effort * repeatEffort);
-    }
-
-    private string? GetGroup(List<OptionQuestion> optionQuestions, string? questionId) =>
-        questionId is null ? null
-        : optionQuestions.FirstOrDefault(q => q.Id == questionId) is { } option ? option.Dimension.Id
-        : catalog.TraitQuestions.Any(q => q.Id == questionId) ? TraitGroup
-        : null;
-
-    private bool HasRoom(string group, IReadOnlyDictionary<string, int> askedPerGroup) =>
-        askedPerGroup.GetValueOrDefault(group) < options.MaxQuestionsPerTopic;
-
-    private double RepeatEffort(string group, string? lastGroup) => group == lastGroup ? options.RepeatEffort : 1;
-
-    private List<ScoredQuestion> GetPool(List<ScoredQuestion> scored, ScoredQuestion? best)
-    {
         if (best is null)
         {
-            return [];
+            return (null, []);
         }
 
-        var byConfidence = best.Score > Tolerance;
-        var threshold = Key(best) * (1 - options.QuestionSpread) - Tolerance;
+        var threshold = best.Score * (1 - options.QuestionSpread) - Tolerance;
+        var pool = candidates.Where(c => c.IsEligible && c.Score >= threshold).ToList();
 
-        return [.. scored.Where(q => q.Gain >= options.MinGain && Key(q) >= threshold)];
-
-        double Key(ScoredQuestion question) => byConfidence ? question.Score : question.GainScore;
+        return (random is null || pool.Count == 1 ? best : PickWeighted(pool, random), pool);
     }
 
-    private static ScoredQuestion PickWeighted(List<ScoredQuestion> pool, Random random)
+    private static QuestionCandidate PickWeighted(List<QuestionCandidate> pool, Random random)
     {
-        var byConfidence = pool.Max(q => q.Score) > Tolerance;
-        var keys = pool.Select(q => Math.Max(byConfidence ? q.Score : q.GainScore, Tolerance)).ToList();
-        var target = random.NextDouble() * keys.Sum();
+        var target = random.NextDouble() * pool.Sum(c => c.Score);
 
-        for (var i = 0; i < pool.Count; i++)
+        foreach (var candidate in pool)
         {
-            target -= keys[i];
+            target -= candidate.Score;
             if (target < 0)
             {
-                return pool[i];
+                return candidate;
             }
         }
 
         return pool[^1];
     }
 
-    private static ScoredQuestion Score(
-        Belief belief,
-        Outlook current,
-        AskedQuestion question,
-        IEnumerable<IEnumerable<double>> outcomes,
-        double effort)
+    private double GetTraitGain(DimensionBelief belief, string trait)
     {
-        var posteriors = outcomes.Select(o => o.ToList()).ToList();
-        var masses = posteriors.Select(p => p.Sum()).ToList();
-        var total = masses.Sum();
+        var yes = belief.Values.Select(v => calculator.GetTraitYesProbability(v, trait)).ToList();
+        var yesWeights = belief.Weights.Zip(yes, (w, y) => w * y).ToList();
+        var noWeights = belief.Weights.Zip(yes, (w, y) => w * (1 - y)).ToList();
+        var expected = yesWeights.Sum() * Entropies.Of(yesWeights) + noWeights.Sum() * Entropies.Of(noWeights);
 
-        var expectedEntropy = 0.0;
-        var expectedConfidence = 0.0;
-        foreach (var (posterior, mass) in posteriors.Zip(masses).Where(p => p.Second > 0))
-        {
-            expectedEntropy += mass / total * Belief.EntropyOf(posterior);
-            expectedConfidence += mass / total
-                * new Belief(belief.Hypotheses, posterior).Confidence(current.ConfidentQueries, current.StopMass);
-        }
+        return Math.Max(0, belief.Entropy() - expected);
+    }
 
-        return new ScoredQuestion(
-            question,
-            current.Entropy - expectedEntropy,
-            expectedConfidence - current.Confidence,
-            effort);
+    private string? GetLastDimension(Evidence evidence)
+    {
+        var lastId = evidence.Answers.LastOrDefault()?.QuestionId;
+
+        return catalog.GetOptionQuestions().FirstOrDefault(q => q.Id == lastId)?.Dimension.Id;
+    }
+
+    private double GetProgress(QuizStatus status)
+    {
+        var relevance = status.Dimensions.Where(d => d.IsRelevance).ToList();
+        var settled = relevance.Count == 0
+            ? 1
+            : relevance.Average(d => d.IsSettled ? 1 : Math.Min(1, d.ShortlistMass / options.SettledMass));
+
+        return Math.Min(1, Math.Max((double)status.AnswerCount / options.MaxQuestions, settled));
     }
 }

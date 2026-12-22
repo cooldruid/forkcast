@@ -124,6 +124,7 @@ public class QuizEndpointsTests(WebApplicationFactory<Program> factory)
         var step = await response.Content.ReadFromJsonAsync<QuizStepResponse>();
         Assert.Equal(step!.Question!.Id, step.Debug!.Questions[0].Id);
         Assert.NotEmpty(step.Debug.Belief.Marginals);
+        Assert.True(step.Debug.Questions[0].IsChosen);
     }
 
     [Fact]

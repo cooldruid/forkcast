@@ -84,12 +84,16 @@ public sealed class TasteCalculator(QuestionCatalog catalog, QuizOptions options
 
         for (var i = 0; i < weights.Length; i++)
         {
-            var traitValue = values[i] is { } option && option.Traits.TryGetValue(question.Trait, out var own)
-                ? own
-                : NoOpinion;
-            var yes = options.AnswerNoise + (1 - 2 * options.AnswerNoise) * traitValue;
+            var yes = GetTraitYesProbability(values[i], question.Trait);
             weights[i] *= answer.Value == AnswerValues.Yes ? yes : 1 - yes;
         }
+    }
+
+    public double GetTraitYesProbability(AnswerOption? option, string trait)
+    {
+        var traitValue = option is not null && option.Traits.TryGetValue(trait, out var own) ? own : NoOpinion;
+
+        return options.AnswerNoise + (1 - 2 * options.AnswerNoise) * traitValue;
     }
 
     private void ApplyOptionAnswer(
