@@ -1,4 +1,3 @@
-using Forkcast.Domain.Questions;
 using Forkcast.Domain.Quiz;
 
 namespace Forkcast.Domain.Selection;
@@ -20,33 +19,29 @@ public sealed class RecipeMatcher
 
     private static RecipeMatch? MatchDimension(Candidate candidate, DimensionBelief dimension)
     {
-        RecipeMatch? best = null;
+        return Find(candidate.TitleDescribes, 1, false)
+            ?? Find(candidate.TagsDescribe, 1, false)
+            ?? (dimension.Question.MatchIngredients ? Find(candidate.HasIngredient, IngredientCredit, true) : null);
 
-        for (var i = 0; i < dimension.Values.Count; i++)
+        RecipeMatch? Find(Func<string, bool> mentions, double credit, bool fromIngredients)
         {
-            if (dimension.Values[i] is not { } option || dimension.Weights[i] <= 0)
+            RecipeMatch? best = null;
+
+            for (var i = 0; i < dimension.Values.Count; i++)
             {
-                continue;
+                if (dimension.Values[i] is not { } option || dimension.Weights[i] <= 0 || !option.Terms.Any(mentions))
+                {
+                    continue;
+                }
+
+                var strength = dimension.Weights[i] * credit;
+                if (strength > (best?.Strength ?? 0))
+                {
+                    best = new RecipeMatch(dimension, option, strength, fromIngredients);
+                }
             }
 
-            var credit = GetCredit(candidate, dimension.Question, option);
-            var strength = dimension.Weights[i] * credit;
-            if (strength > (best?.Strength ?? 0))
-            {
-                best = new RecipeMatch(dimension, option, strength, credit < 1);
-            }
+            return best;
         }
-
-        return best;
-    }
-
-    private static double GetCredit(Candidate candidate, Question question, AnswerOption option)
-    {
-        if (option.Terms.Any(candidate.Describes))
-        {
-            return 1;
-        }
-
-        return question.MatchIngredients && option.Terms.Any(candidate.HasIngredient) ? IngredientCredit : 0;
     }
 }

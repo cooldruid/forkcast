@@ -269,6 +269,22 @@ public class BatchServiceTests
     }
 
     [Fact]
+    public async Task FindAsync_CardWhoseTitleAndTagsDisagree_CarriesTheOptionNamedInTheTitle()
+    {
+        // Arrange
+        var catalog = Catalog with { Questions = [.. Catalog.Questions.SkipLast(1), CreateQuestion("main", 1, 3, "lentils", "beans")] };
+        var source = new StubRecipeSource(_ => [Candidates.Create("Bean Stew", "https://example.com/beans") with { Keywords = ["lentils"] }]);
+        var service = CreateService(source, catalog);
+
+        // Act
+        var batch = await service.FindAsync(new Evidence(), [], 1, 0);
+
+        // Assert
+        var card = Assert.Single(batch.Cards);
+        Assert.Equal("beans", card.Selections["main"]);
+    }
+
+    [Fact]
     public async Task FindAsync_CardMentioningNoOption_FallsBackToTheQuerysSelections()
     {
         // Arrange
