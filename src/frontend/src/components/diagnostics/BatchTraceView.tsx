@@ -15,7 +15,7 @@ export function BatchTraceView({ trace }: BatchTraceViewProps) {
           <thead>
             <tr>
               <th>Query</th>
-              <th className="number" title="Weight of the sampled hypothesis">Weight</th>
+              <th className="number" title="Weight of the combination">Weight</th>
               <th className="number" title="Found / valid / selected">F / V / S</th>
             </tr>
           </thead>

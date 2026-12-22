@@ -185,19 +185,6 @@ public class QuestionCatalogTests
     }
 
     [Fact]
-    public void GetErrors_NonPositiveQuestionEffort_ReturnsError()
-    {
-        // Arrange
-        var catalog = new QuestionCatalog { Questions = [Valid with { Effort = 0 }] };
-
-        // Act
-        var errors = catalog.GetErrors();
-
-        // Assert
-        Assert.Contains("effort", Assert.Single(errors));
-    }
-
-    [Fact]
     public void GetErrors_BlankOptionText_ReturnsError()
     {
         // Arrange
@@ -262,20 +249,6 @@ public class QuestionCatalogTests
 
         // Assert
         Assert.Contains("no option defines", Assert.Single(errors));
-    }
-
-    [Fact]
-    public void GetErrors_NonPositiveTraitQuestionEffort_ReturnsError()
-    {
-        // Arrange
-        var catalog = CreateWithTraitQuestions(
-            new TraitQuestion { Id = "warm", Text = "Warm?", Trait = "warm", Effort = -1 });
-
-        // Act
-        var errors = catalog.GetErrors();
-
-        // Assert
-        Assert.Contains("effort", Assert.Single(errors));
     }
 
     private static QuestionCatalog CreateWithTraitQuestions(params TraitQuestion[] traitQuestions)

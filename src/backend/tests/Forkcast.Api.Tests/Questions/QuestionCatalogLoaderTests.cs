@@ -88,7 +88,7 @@ public class QuestionCatalogLoaderTests
         // Arrange
         using var json = ToStream("""
             {
-              "questions": [{ "id": "a", "queryPosition": 1, "dropOrder": 1, "anyPrior": 2, "effort": 3,
+              "questions": [{ "id": "a", "queryPosition": 1, "dropOrder": 1, "anyPrior": 2,
                 "options": [{ "id": "x", "label": "X", "text": "Ex?", "terms": ["x"], "prior": 0.5, "traits": { "warm": 0.9 } }] }],
               "traitQuestions": [{ "id": "warm", "text": "Warm?", "trait": "warm" }]
             }
@@ -100,7 +100,7 @@ public class QuestionCatalogLoaderTests
         // Assert
         var question = Assert.Single(catalog.Questions);
         var option = Assert.Single(question.Options);
-        Assert.Equal((2.0, 3.0), (question.AnyPrior, question.Effort));
+        Assert.Equal(2.0, question.AnyPrior);
         Assert.Equal(0.5, option.Prior);
         Assert.Equal("Ex?", option.Text);
         Assert.Equal(0.9, option.Traits["warm"]);

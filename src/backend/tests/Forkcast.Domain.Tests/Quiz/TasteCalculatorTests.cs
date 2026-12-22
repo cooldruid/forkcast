@@ -165,6 +165,19 @@ public class TasteCalculatorTests
     }
 
     [Fact]
+    public void Calculate_AvoidedIngredientInOtherFormAndCase_ZeroesMatchingOptions()
+    {
+        // Arrange
+        var evidence = new Evidence { NegativeIngredients = ["Lentil"] };
+
+        // Act
+        var belief = _calculator.Calculate(evidence);
+
+        // Assert
+        AssertWeights(Normalized(0, 1, 1), belief["main"].Weights);
+    }
+
+    [Fact]
     public void Calculate_WantedIngredient_BoostsMatchingOptions()
     {
         // Arrange
@@ -231,6 +244,23 @@ public class TasteCalculatorTests
         // Assert
         AssertWeights(Normalized(1, 1, 1), belief["format"].Weights);
         AssertWeights(Normalized(1, 1, 1), belief["main"].Weights);
+    }
+
+    [Theory]
+    [InlineData("format:soup", AnswerValues.DontKnow)]
+    [InlineData("time:quick", AnswerValues.DontKnow)]
+    [InlineData("main:tofu", "tofu")]
+    public void Calculate_OptionAnswerThatIsNotYesOrNo_ChangesNothing(string questionId, string value)
+    {
+        // Arrange
+        var baseline = _calculator.Calculate(new Evidence());
+        var evidence = Answered(questionId, value);
+
+        // Act
+        var belief = _calculator.Calculate(evidence);
+
+        // Assert
+        Assert.All(baseline.Dimensions, d => AssertWeights([.. d.Value.Weights], belief[d.Key].Weights));
     }
 
     [Fact]

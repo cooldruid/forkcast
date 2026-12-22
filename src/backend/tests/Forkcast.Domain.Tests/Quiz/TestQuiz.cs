@@ -15,7 +15,6 @@ internal static class TestQuiz
                 QueryPosition = 2,
                 DropOrder = 2,
                 AnyPrior = 1,
-                Effort = 2,
                 Options =
                 [
                     Option("soup", new() { ["warm"] = 0.9, ["light"] = 0.8 }),
@@ -28,7 +27,6 @@ internal static class TestQuiz
                 QueryPosition = 1,
                 DropOrder = 3,
                 AnyPrior = 1,
-                Effort = 2,
                 Options =
                 [
                     Option("lentils", new() { ["warm"] = 0.7, ["light"] = 0.8 }),
@@ -60,19 +58,6 @@ internal static class TestQuiz
         Traits = traits ?? [],
     };
 
-    public static BeliefCalculator CreateCalculator(QuizOptions? options = null, QuestionCatalog? catalog = null)
-    {
-        options ??= new QuizOptions();
-        catalog ??= Catalog;
-        return new BeliefCalculator(catalog, new HypothesisSpace(catalog, options), options);
-    }
-
     public static TasteCalculator CreateTasteCalculator(QuizOptions? options = null, QuestionCatalog? catalog = null) =>
         new(catalog ?? Catalog, options ?? new QuizOptions());
-
-    public static double WeightOf(Belief belief, Func<Hypothesis, bool> predicate) =>
-        belief.Hypotheses.Index().Where(h => predicate(h.Item)).Sum(h => belief.Weights[h.Index]);
-
-    public static double WeightOf(Belief belief, string questionId, string optionId) =>
-        WeightOf(belief, h => h.Contains(questionId, optionId));
 }

@@ -7,7 +7,6 @@ public sealed record Question
     public required int DropOrder { get; init; }
     public required IReadOnlyList<AnswerOption> Options { get; init; }
     public double? AnyPrior { get; init; }
-    public double Effort { get; init; } = 1;
     public bool AlwaysAsk { get; init; }
     public bool MatchIngredients { get; init; }
 
