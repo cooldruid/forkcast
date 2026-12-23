@@ -183,7 +183,7 @@ internal sealed record MealieTag(Guid? Id, Guid? GroupId, string? Name, string? 
 - **Migration:** none.
 - **Done when:** a recipe can be added, and its status is still there after "More like this" and after opening the settings.
 
-### Phase 5: docs and rebuild
+### Phase 5: docs and rebuild ✓
 
 - **Files:** `docs/DESIGN.md` (§2, §3, §6.2, §7, §10).
 - **Tests:** full backend and frontend suites. Then `docker compose up -d --build` and a smoke test (main session).
