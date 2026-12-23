@@ -107,19 +107,11 @@ internal sealed class MealieClient(IHttpClientFactory clients) : IMealieClient
         ArgumentException.ThrowIfNullOrWhiteSpace(slug);
         ArgumentException.ThrowIfNullOrWhiteSpace(tag);
 
-        using var request = new HttpRequestMessage(
-            HttpMethod.Post, new Uri(connection.Url, "api/recipes/bulk-actions/tag"))
-        {
-            Content = JsonContent.Create(new { recipes = new[] { slug }, tags = new[] { new { name = tag } } }),
-        };
-
         try
         {
-            using var response = await SendAsync(connection, request, cancellationToken);
-            if (!response.IsSuccessStatusCode)
-            {
-                throw UnexpectedStatus(connection, response.StatusCode);
-            }
+            var saved = await FindTagAsync(connection, tag, cancellationToken)
+                ?? await CreateTagAsync(connection, tag, cancellationToken);
+            await AttachTagAsync(connection, slug, saved, cancellationToken);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
@@ -129,6 +121,69 @@ internal sealed class MealieClient(IHttpClientFactory clients) : IMealieClient
                 exception);
         }
     }
+
+    private async Task<MealieTag?> FindTagAsync(
+        MealieConnection connection, string tag, CancellationToken cancellationToken)
+    {
+        var filter = Uri.EscapeDataString($"slug = \"{tag}\"");
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get, new Uri(connection.Url, $"api/organizers/tags?perPage=1&queryFilter={filter}"));
+        using var response = await SendAsync(connection, request, cancellationToken);
+        if (response.StatusCode != HttpStatusCode.OK)
+        {
+            throw UnexpectedStatus(connection, response.StatusCode);
+        }
+
+        var page = await ReadJsonAsync<MealieTagPage>(connection, response, "a tag list", cancellationToken);
+        return page?.Items switch
+        {
+            null => throw new MealieConnectionException(
+                MealieFailure.NotMealie, $"{connection.Url.Authority} did not answer with a tag list."),
+            [] => null,
+            [var found, ..] => RequireAllFields(connection, found),
+        };
+    }
+
+    private async Task<MealieTag> CreateTagAsync(
+        MealieConnection connection, string tag, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(connection.Url, "api/organizers/tags"))
+        {
+            Content = JsonContent.Create(new { name = tag }),
+        };
+        using var response = await SendAsync(connection, request, cancellationToken);
+        if (response.StatusCode != HttpStatusCode.Created)
+        {
+            return await FindTagAsync(connection, tag, cancellationToken)
+                ?? throw UnexpectedStatus(connection, response.StatusCode);
+        }
+
+        var created = await ReadJsonAsync<MealieTag>(connection, response, "a tag", cancellationToken);
+        return RequireAllFields(connection, created);
+    }
+
+    private async Task AttachTagAsync(
+        MealieConnection connection, string slug, MealieTag tag, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post, new Uri(connection.Url, "api/recipes/bulk-actions/tag"))
+        {
+            Content = JsonContent.Create(new { recipes = new[] { slug }, tags = new[] { tag } }),
+        };
+        using var response = await SendAsync(connection, request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw UnexpectedStatus(connection, response.StatusCode);
+        }
+    }
+
+    private static MealieTag RequireAllFields(MealieConnection connection, MealieTag? tag) =>
+        tag is { Id: not null, GroupId: not null }
+        && !string.IsNullOrWhiteSpace(tag.Name)
+        && !string.IsNullOrWhiteSpace(tag.Slug)
+            ? tag
+            : throw new MealieConnectionException(
+                MealieFailure.NotMealie, $"{connection.Url.Authority} did not answer with a complete tag.");
 
     private async Task<HttpResponseMessage> SendAsync(
         MealieConnection connection,

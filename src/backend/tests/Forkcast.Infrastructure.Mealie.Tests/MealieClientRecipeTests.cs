@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Forkcast.Application.Mealie;
 using Forkcast.Application.Settings;
 
@@ -25,6 +26,30 @@ public class MealieClientRecipeTests
 
     private static HttpResponseMessage Imported() => Json("\"lentil-stew\"", HttpStatusCode.Created);
 
+    private const string SavedTag =
+        """{"id":"0f8fad5b-d9cb-469f-a165-70867728950e","groupId":"7c9e6679-7425-40de-944b-e07fc1f90ae7","name":"forkcast","slug":"forkcast"}""";
+
+    private const string AttachBody = $$"""{"recipes":["lentil-stew"],"tags":[{{SavedTag}}]}""";
+
+    private static HttpResponseMessage Tags(params string[] items) =>
+        Json($$"""{ "page": 1, "total": {{items.Length}}, "items": [{{string.Join(',', items)}}] }""");
+
+    private static string TagStep(HttpRequestMessage request) =>
+        request.RequestUri!.AbsolutePath.EndsWith("/bulk-actions/tag", StringComparison.Ordinal) ? "attach"
+        : request.Method == HttpMethod.Get ? "find"
+        : "create";
+
+    private static HttpResponseMessage TagAnswer(HttpRequestMessage request, bool tagExists = true) =>
+        TagStep(request) switch
+        {
+            "find" => tagExists ? Tags(SavedTag) : Tags(),
+            "create" => Json(SavedTag, HttpStatusCode.Created),
+            _ => Json("{}"),
+        };
+
+    private static Task TagAsync(MealieClient client, CancellationToken cancellationToken = default) =>
+        client.TagRecipeAsync(Connection(), "lentil-stew", "forkcast", cancellationToken);
+
     private static Task CallAsync(
         MealieClient client, string call, MealieConnection connection, CancellationToken cancellationToken) =>
         call switch
@@ -35,12 +60,12 @@ public class MealieClientRecipeTests
             _ => throw new ArgumentOutOfRangeException(nameof(call)),
         };
 
-    private static HttpResponseMessage Success(string call) =>
+    private static HttpResponseMessage Success(string call, HttpRequestMessage request) =>
         call switch
         {
             "has" => Found(0),
             "import" => Imported(),
-            _ => Json("{}"),
+            _ => TagAnswer(request),
         };
 
     [Theory]
@@ -139,39 +164,296 @@ public class MealieClientRecipeTests
     }
 
     [Theory]
-    [InlineData("http://mealie.lan:9000/", "http://mealie.lan:9000/api/recipes/bulk-actions/tag")]
-    [InlineData("http://home.lan/mealie/", "http://home.lan/mealie/api/recipes/bulk-actions/tag")]
-    public async Task TagRecipeAsync_SlugAndTag_PostsThemWithToken(string mealie, string endpoint)
+    [InlineData("http://mealie.lan:9000/", "http://mealie.lan:9000/api/")]
+    [InlineData("http://home.lan/mealie/", "http://home.lan/mealie/api/")]
+    public async Task TagRecipeAsync_ExistingTag_FindsItAndAttachesAllItsFields(string mealie, string api)
     {
         // Arrange
-        var handler = new StubHttpMessageHandler(_ => Json("{}"));
+        var handler = new StubHttpMessageHandler(request => TagAnswer(request));
         var client = new MealieClient(new StubHttpClientFactory(handler));
 
         // Act
         await client.TagRecipeAsync(Connection(mealie), "lentil-stew", "forkcast", CancellationToken.None);
 
         // Assert
-        Assert.Equal(HttpMethod.Post, handler.Request!.Method);
-        Assert.Equal(endpoint, handler.Request.RequestUri!.AbsoluteUri);
-        Assert.Equal($"Bearer {Token}", handler.Request.Headers.Authorization!.ToString());
-        Assert.Equal("""{"recipes":["lentil-stew"],"tags":[{"name":"forkcast"}]}""", handler.Body);
+        Assert.Equal([HttpMethod.Get, HttpMethod.Post], handler.Requests.Select(request => request.Method));
+        Assert.Equal(
+            [
+                $"{api}organizers/tags?perPage=1&queryFilter=slug%20%3D%20%22forkcast%22",
+                $"{api}recipes/bulk-actions/tag",
+            ],
+            handler.Requests.Select(request => request.RequestUri!.AbsoluteUri));
+        Assert.All(
+            handler.Requests,
+            request => Assert.Equal($"Bearer {Token}", request.Headers.Authorization!.ToString()));
+        Assert.Equal([null, AttachBody], handler.Bodies);
+    }
+
+    [Theory]
+    [InlineData("http://mealie.lan:9000/", "http://mealie.lan:9000/api/")]
+    [InlineData("http://home.lan/mealie/", "http://home.lan/mealie/api/")]
+    public async Task TagRecipeAsync_MissingTag_CreatesItAndThenAttachesIt(string mealie, string api)
+    {
+        // Arrange
+        var handler = new StubHttpMessageHandler(request => TagAnswer(request, tagExists: false));
+        var client = new MealieClient(new StubHttpClientFactory(handler));
+
+        // Act
+        await client.TagRecipeAsync(Connection(mealie), "lentil-stew", "forkcast", CancellationToken.None);
+
+        // Assert
+        Assert.Equal(
+            [HttpMethod.Get, HttpMethod.Post, HttpMethod.Post], handler.Requests.Select(request => request.Method));
+        Assert.Equal(
+            [
+                $"{api}organizers/tags?perPage=1&queryFilter=slug%20%3D%20%22forkcast%22",
+                $"{api}organizers/tags",
+                $"{api}recipes/bulk-actions/tag",
+            ],
+            handler.Requests.Select(request => request.RequestUri!.AbsoluteUri));
+        Assert.All(
+            handler.Requests,
+            request => Assert.Equal($"Bearer {Token}", request.Headers.Authorization!.ToString()));
+        Assert.Equal([null, """{"name":"forkcast"}""", AttachBody], handler.Bodies);
     }
 
     [Theory]
     [InlineData(HttpStatusCode.OK)]
     [InlineData(HttpStatusCode.Created)]
     [InlineData(HttpStatusCode.NoContent)]
-    public async Task TagRecipeAsync_AnySuccessStatus_Succeeds(HttpStatusCode status)
+    public async Task TagRecipeAsync_AnySuccessStatusWhenAttaching_Succeeds(HttpStatusCode status)
     {
         // Arrange
-        var client = CreateClient(_ => new HttpResponseMessage(status));
+        var client = CreateClient(
+            request => TagStep(request) == "attach" ? new HttpResponseMessage(status) : TagAnswer(request));
 
         // Act
-        var exception = await Record.ExceptionAsync(
-            () => CallAsync(client, "tag", Connection(), CancellationToken.None));
+        var exception = await Record.ExceptionAsync(() => TagAsync(client));
 
         // Assert
         Assert.Null(exception);
+    }
+
+    [Theory]
+    [InlineData("find", HttpStatusCode.Created, 1)]
+    [InlineData("find", HttpStatusCode.NotFound, 1)]
+    [InlineData("find", HttpStatusCode.InternalServerError, 1)]
+    [InlineData("create", HttpStatusCode.OK, 3)]
+    [InlineData("create", HttpStatusCode.Forbidden, 3)]
+    [InlineData("create", HttpStatusCode.InternalServerError, 3)]
+    [InlineData("attach", HttpStatusCode.Forbidden, 2)]
+    [InlineData("attach", HttpStatusCode.InternalServerError, 2)]
+    public async Task TagRecipeAsync_UnsuccessfulStatusInOneCall_ThrowsTaggingFailedAndStops(
+        string step, HttpStatusCode status, int requests)
+    {
+        // Arrange
+        var handler = new StubHttpMessageHandler(request => TagStep(request) == step
+            ? Json(SavedTag, status)
+            : TagAnswer(request, tagExists: step != "create"));
+        var client = new MealieClient(new StubHttpClientFactory(handler));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => TagAsync(client));
+
+        // Assert
+        Assert.Equal(MealieFailure.TaggingFailed, Assert.IsType<MealieConnectionException>(exception).Failure);
+        Assert.Equal(requests, handler.Requests.Count);
+        Assert.DoesNotContain(Token, exception.ToString());
+    }
+
+    [Theory]
+    [InlineData("http://mealie.lan:9000/", "http://mealie.lan:9000/api/", HttpStatusCode.BadRequest)]
+    [InlineData("http://home.lan/mealie/", "http://home.lan/mealie/api/", HttpStatusCode.Conflict)]
+    [InlineData("http://mealie.lan:9000/", "http://mealie.lan:9000/api/", HttpStatusCode.OK)]
+    [InlineData("http://mealie.lan:9000/", "http://mealie.lan:9000/api/", HttpStatusCode.InternalServerError)]
+    public async Task TagRecipeAsync_RefusedCreateThenTagFound_AttachesTheFoundTag(
+        string mealie, string api, HttpStatusCode status)
+    {
+        // Arrange
+        var finds = 0;
+        var handler = new StubHttpMessageHandler(request => TagStep(request) switch
+        {
+            "find" => ++finds == 1 ? Tags() : Tags(SavedTag),
+            "create" => Json("\"private-body\"", status),
+            _ => Json("{}"),
+        });
+        var client = new MealieClient(new StubHttpClientFactory(handler));
+
+        // Act
+        await client.TagRecipeAsync(Connection(mealie), "lentil-stew", "forkcast", CancellationToken.None);
+
+        // Assert
+        var find = $"{api}organizers/tags?perPage=1&queryFilter=slug%20%3D%20%22forkcast%22";
+        Assert.Equal(
+            [HttpMethod.Get, HttpMethod.Post, HttpMethod.Get, HttpMethod.Post],
+            handler.Requests.Select(request => request.Method));
+        Assert.Equal(
+            [find, $"{api}organizers/tags", find, $"{api}recipes/bulk-actions/tag"],
+            handler.Requests.Select(request => request.RequestUri!.AbsoluteUri));
+        Assert.All(
+            handler.Requests,
+            request => Assert.Equal($"Bearer {Token}", request.Headers.Authorization!.ToString()));
+        Assert.Equal([null, """{"name":"forkcast"}""", null, AttachBody], handler.Bodies);
+    }
+
+    [Fact]
+    public async Task TagRecipeAsync_RefusedCreateThenTagStillMissing_ThrowsTaggingFailedWithTheCreateFailure()
+    {
+        // Arrange
+        var handler = new StubHttpMessageHandler(request => TagStep(request) == "create"
+            ? Json("\"private-body\"", HttpStatusCode.Conflict)
+            : Tags());
+        var client = new MealieClient(new StubHttpClientFactory(handler));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => TagAsync(client));
+
+        // Assert
+        Assert.Equal(MealieFailure.TaggingFailed, Assert.IsType<MealieConnectionException>(exception).Failure);
+        Assert.Contains("409", exception.GetBaseException().Message);
+        Assert.Equal(3, handler.Requests.Count);
+        Assert.DoesNotContain("private-body", exception.ToString());
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError, "{}")]
+    [InlineData(HttpStatusCode.OK, "{}")]
+    [InlineData(HttpStatusCode.OK, """{ "items": [{ "name": "forkcast" }] }""")]
+    public async Task TagRecipeAsync_RefusedCreateThenUnusableFind_ThrowsTaggingFailedAndAttachesNothing(
+        HttpStatusCode status, string body)
+    {
+        // Arrange
+        var finds = 0;
+        var handler = new StubHttpMessageHandler(request => TagStep(request) == "create"
+            ? Json("{}", HttpStatusCode.Conflict)
+            : ++finds == 1 ? Tags() : Json(body, status));
+        var client = new MealieClient(new StubHttpClientFactory(handler));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => TagAsync(client));
+
+        // Assert
+        Assert.Equal(MealieFailure.TaggingFailed, Assert.IsType<MealieConnectionException>(exception).Failure);
+        Assert.Equal(3, handler.Requests.Count);
+        Assert.DoesNotContain(handler.Requests, request => TagStep(request) == "attach");
+    }
+
+    [Theory]
+    [InlineData(HttpRequestError.ConnectionError)]
+    [InlineData(HttpRequestError.ResponseEnded)]
+    public async Task TagRecipeAsync_RequestErrorWhenCreating_ThrowsTaggingFailedWithoutFindingAgain(
+        HttpRequestError error)
+    {
+        // Arrange
+        var handler = new StubHttpMessageHandler(request => TagStep(request) == "create"
+            ? throw new HttpRequestException(error, "failed")
+            : Tags());
+        var client = new MealieClient(new StubHttpClientFactory(handler));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => TagAsync(client));
+
+        // Assert
+        Assert.Equal(MealieFailure.TaggingFailed, Assert.IsType<MealieConnectionException>(exception).Failure);
+        Assert.Equal(2, handler.Requests.Count);
+    }
+
+    [Theory]
+    [InlineData("find", 1)]
+    [InlineData("create", 2)]
+    [InlineData("attach", 2)]
+    public async Task TagRecipeAsync_TimeoutInOneCall_ThrowsTaggingFailedWithTheCauseAndStops(
+        string step, int requests)
+    {
+        // Arrange
+        var timeout = new TaskCanceledException("timeout");
+        var handler = new StubHttpMessageHandler(request => TagStep(request) == step
+            ? throw timeout
+            : TagAnswer(request, tagExists: step != "create"));
+        var client = new MealieClient(new StubHttpClientFactory(handler));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => TagAsync(client));
+
+        // Assert
+        Assert.Equal(MealieFailure.TaggingFailed, Assert.IsType<MealieConnectionException>(exception).Failure);
+        Assert.Same(timeout, exception.GetBaseException());
+        Assert.Equal(requests, handler.Requests.Count);
+    }
+
+    [Theory]
+    [InlineData("<html>private-body</html>")]
+    [InlineData("")]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("{}")]
+    [InlineData("""{ "items": null }""")]
+    [InlineData("""{ "items": [null] }""")]
+    [InlineData("""{ "items": [{ "id": "private-body" }] }""")]
+    public async Task TagRecipeAsync_UnusableTagList_ThrowsTaggingFailedAndStops(string body)
+    {
+        // Arrange
+        var handler = new StubHttpMessageHandler(_ => Json(body));
+        var client = new MealieClient(new StubHttpClientFactory(handler));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => TagAsync(client));
+
+        // Assert
+        Assert.Equal(MealieFailure.TaggingFailed, Assert.IsType<MealieConnectionException>(exception).Failure);
+        Assert.Single(handler.Requests);
+        Assert.DoesNotContain("private-body", exception.ToString());
+    }
+
+    [Theory]
+    [InlineData("<html>private-body</html>")]
+    [InlineData("")]
+    [InlineData("null")]
+    [InlineData("{}")]
+    public async Task TagRecipeAsync_UnusableCreatedTag_ThrowsTaggingFailedAndAttachesNothing(string body)
+    {
+        // Arrange
+        var handler = new StubHttpMessageHandler(
+            request => TagStep(request) == "create" ? Json(body, HttpStatusCode.Created) : Tags());
+        var client = new MealieClient(new StubHttpClientFactory(handler));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => TagAsync(client));
+
+        // Assert
+        Assert.Equal(MealieFailure.TaggingFailed, Assert.IsType<MealieConnectionException>(exception).Failure);
+        Assert.Equal(2, handler.Requests.Count);
+        Assert.DoesNotContain("private-body", exception.ToString());
+    }
+
+    [Theory]
+    [InlineData("find", "id")]
+    [InlineData("find", "groupId")]
+    [InlineData("find", "name")]
+    [InlineData("find", "slug")]
+    [InlineData("create", "id")]
+    [InlineData("create", "groupId")]
+    [InlineData("create", "name")]
+    [InlineData("create", "slug")]
+    public async Task TagRecipeAsync_TagWithoutOneField_ThrowsTaggingFailedAndAttachesNothing(
+        string step, string field)
+    {
+        // Arrange
+        var tag = JsonNode.Parse(SavedTag)!.AsObject();
+        tag.Remove(field);
+        var incomplete = tag.ToJsonString();
+        var handler = new StubHttpMessageHandler(request => TagStep(request) == "create"
+            ? Json(incomplete, HttpStatusCode.Created)
+            : step == "find" ? Tags(incomplete) : Tags());
+        var client = new MealieClient(new StubHttpClientFactory(handler));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => TagAsync(client));
+
+        // Assert
+        Assert.Equal(MealieFailure.TaggingFailed, Assert.IsType<MealieConnectionException>(exception).Failure);
+        Assert.DoesNotContain(handler.Requests, request => TagStep(request) == "attach");
+        Assert.Equal(step == "find" ? 1 : 2, handler.Requests.Count);
     }
 
     [Theory]
@@ -185,7 +467,7 @@ public class MealieClientRecipeTests
         string call, bool allowUntrusted, string name)
     {
         // Arrange
-        var factory = new StubHttpClientFactory(new StubHttpMessageHandler(_ => Success(call)));
+        var factory = new StubHttpClientFactory(new StubHttpMessageHandler(request => Success(call, request)));
         var client = new MealieClient(factory);
 
         // Act
@@ -193,7 +475,8 @@ public class MealieClientRecipeTests
             client, call, Connection() with { AllowUntrustedCertificates = allowUntrusted }, CancellationToken.None);
 
         // Assert
-        Assert.Equal([name], factory.Names);
+        Assert.NotEmpty(factory.Names);
+        Assert.All(factory.Names, used => Assert.Equal(name, used));
     }
 
     [Theory]
@@ -203,14 +486,15 @@ public class MealieClientRecipeTests
     public async Task CallAsync_EachCall_OnlyImportChangesTheTimeout(string call, int seconds)
     {
         // Arrange
-        var factory = new StubHttpClientFactory(new StubHttpMessageHandler(_ => Success(call)));
+        var factory = new StubHttpClientFactory(new StubHttpMessageHandler(request => Success(call, request)));
         var client = new MealieClient(factory);
 
         // Act
         await CallAsync(client, call, Connection(), CancellationToken.None);
 
         // Assert
-        Assert.Equal(TimeSpan.FromSeconds(seconds), Assert.Single(factory.Clients).Timeout);
+        Assert.NotEmpty(factory.Clients);
+        Assert.All(factory.Clients, used => Assert.Equal(TimeSpan.FromSeconds(seconds), used.Timeout));
     }
 
     [Theory]
@@ -332,7 +616,7 @@ public class MealieClientRecipeTests
     public async Task CallAsync_CallerCancels_ThrowsOperationCanceled(string call)
     {
         // Arrange
-        var client = CreateClient(_ => Success(call));
+        var client = CreateClient(request => Success(call, request));
         var cancelled = new CancellationToken(canceled: true);
 
         // Act
