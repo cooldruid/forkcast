@@ -9,6 +9,7 @@ using Forkcast.Domain.Questions;
 using Forkcast.Domain.Quiz;
 using Forkcast.Domain.Selection;
 using Forkcast.Infrastructure.Search;
+using Forkcast.Infrastructure.Settings;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -49,6 +50,8 @@ builder.Services.AddTransient<BatchService>();
 builder.Services.AddSingleton(new DebugMode(builder.Configuration.GetValue<bool>("DebugMode")));
 
 builder.Services.AddRecipeSearch(builder.Configuration.GetSection("Search"));
+builder.Services.AddSettingsStorage(
+    builder.Configuration.GetSection("Settings"), builder.Environment.ContentRootPath);
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();

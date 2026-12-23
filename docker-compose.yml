@@ -6,6 +6,8 @@ services:
     environment:
       DebugMode: "true"
       Search__BaseUrl: http://searxng:8080/
+    volumes:
+      - forkcast-data:/data
     ports:
       - "${FORKCAST_PORT:-8090}:8080"
     depends_on:
@@ -22,3 +24,6 @@ services:
     volumes:
       - ./searxng/settings.yml:/etc/searxng/settings.yml:ro,z
     restart: unless-stopped
+
+volumes:
+  forkcast-data:

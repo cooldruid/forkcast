@@ -77,12 +77,12 @@ description: Plan, implement and review a feature. Use for any code change beyon
 - **Tests:** none. **Migration:** none.
 - **Done when:** `/feature` is listed as a skill, and nothing in it contradicts the agent files or CLAUDE.md.
 
-### Phase 2: settings model and file store
+### Phase 2: settings model and file store ✓
 
 - **Files:** new project `Forkcast.Application` with `Settings/` (`AppSettings`, `MealieConnection`, `ISettingsStore`,
   `SettingsStorageException`) and test project `Forkcast.Application.Tests`; new project `Forkcast.Infrastructure.Settings` (`JsonSettingsStore`, options, `AddSettingsStorage`); new test project
   `Forkcast.Infrastructure.Settings.Tests`; `Forkcast.slnx`; `Program.cs`; `ApiExceptionHandler`; `Dockerfile` (csproj
-  `COPY` lines, `USER $APP_UID`, a `/data` directory owned by that user); `docker-compose.yml` (volume); `.gitignore` if the
+  `COPY` lines, `USER $APP_UID`, a `/data` directory owned by that user, `ENV Settings__Path`); `docker-compose.yml` (volume); `.gitignore` if the
   local default path needs it.
 
 ```csharp
@@ -100,8 +100,6 @@ public interface ISettingsStore
 ```
 
 ```yaml
-    environment:
-      Settings__Path: /data/settings.json
     volumes:
       - forkcast-data:/data
 ```
@@ -114,6 +112,8 @@ public interface ISettingsStore
   `LoadAsync_InvalidJson_ThrowsSettingsStorageException`, `SaveAsync_ThenLoad_ReturnsSameSettings`,
   `SaveAsync_ExistingFile_ReplacesIt`, `SaveAsync_NewFile_IsReadableByOwnerOnly`, `ToString_WithToken_LeavesItOut`.
 - **Migration:** none, there is no earlier file. New fields must stay optional so old files keep loading.
+  Unknown fields are an error, so an older version refuses a file saved by a newer one that added a field. That is loud on
+  purpose: ignoring the field would delete it on the next save.
 - Without `Settings:Path`, the file is `data/settings.json` under the content root, for running outside Docker.
 - **Done when:** tests pass, `docker compose config -q` succeeds, and (main session) the rebuilt container runs as a
   non-root user that can write to `/data`.
@@ -130,7 +130,8 @@ var batch = await service.FindAsync(
     request.ToEvidence(), settings.BaseTerms, request.ToSeenUrls(), request.Seed ?? 0, request.Round, cancellationToken);
 ```
 
-- `SettingsService` holds the token rule (decision 6), so saving here and testing in phase 4 share it.
+- `SettingsService` holds the token rule (decision 6), so saving here and testing in phase 4 share it. Loading
+  and saving in one update happen under a lock, so two simultaneous saves can't bring back a token or URL just changed.
 - `FindAsync`, `Plan` and `Build` take the base terms as an argument, so the domain logic stays pure and never reads settings.
 - **Tests:** `dotnet test` in `src/backend`.
   - Move the three base-term tests in `QueryBuilderTests` to the new argument; drop the catalog's base-term tests.
@@ -138,6 +139,7 @@ var batch = await service.FindAsync(
   - API: `PutSettings_ValidSettings_ReturnsThemOnNextGet`, `GetSettings_SavedToken_NeverReturnsIt`,
     `PutSettings_NewUrlWithoutToken_ReturnsBadRequest`, `PutSettings_SameUrlWithoutToken_KeepsSavedToken`,
     `PutSettings_BlankBaseTerm_ReturnsBadRequest`, `PostBatch_SavedBaseTerms_StartsEveryQueryWithThem`.
+  - API: `GetSettings_InvalidSettingsFile_ReturnsServerErrorWithDetail` and the same for `POST /api/batch`.
   - API tests use a temporary settings path so they never touch real settings.
 - **Spillover:** many `Plan` and `FindAsync` calls in existing tests get the extra argument.
 - **Migration:** a custom `questions.json` that still has `baseTerms` stops the app at startup, because the loader rejects

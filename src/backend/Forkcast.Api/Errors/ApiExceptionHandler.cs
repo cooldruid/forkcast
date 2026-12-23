@@ -1,3 +1,4 @@
+using Forkcast.Application.Settings;
 using Forkcast.Domain;
 using Microsoft.AspNetCore.Diagnostics;
 
@@ -16,6 +17,9 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problemDetails) :
             ContradictoryAnswersException => (
                 StatusCodes.Status422UnprocessableEntity,
                 "Those answers rule out every option. Try going back and changing one."),
+            SettingsStorageException => (
+                StatusCodes.Status500InternalServerError,
+                "Your settings couldn't be read or saved. Check the server log for details."),
             BadHttpRequestException badRequest => (badRequest.StatusCode, "The request was not valid."),
             _ => (StatusCodes.Status500InternalServerError, "Something went wrong on our side. Please try again."),
         };
