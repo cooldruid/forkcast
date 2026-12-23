@@ -60,7 +60,7 @@ a token of at most 2,000 characters.
 
 The implementer and reviewer take one phase at a time. Each ends with green tests and one commit.
 
-### Phase 1: workflow skill
+### Phase 1: workflow skill ✓
 
 - **Files:** `.claude/skills/feature/SKILL.md` (new).
 - **Does:** describes the workflow (plan with short code snippets, approval, implementer, reviewer, commit per phase,
