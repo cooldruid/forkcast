@@ -124,7 +124,33 @@ endpoints.MapPost("/api/mealie/recipes", AddRecipeAsync);
 - **Migration:** none.
 - **Done when:** every row of the table returns its status and message.
 
-### Phase 3: button on the results
+### Phase 3: tags on older Mealie versions
+
+Phase 1 sends the tag by name, which only Mealie 3.29.0 and newer accept. This phase sends the saved tag instead, which
+older versions accept too. Added on 2026-12-23, because the user runs 3.10.0.
+
+- **Files:** `Forkcast.Infrastructure.Mealie/`: `MealieClient`, `MealieTag` (new), `MealieTagPage` (new).
+
+```csharp
+internal sealed record MealieTag(Guid? Id, Guid? GroupId, string? Name, string? Slug);
+```
+
+- `IMealieClient.TagRecipeAsync` keeps its signature and does up to three calls:
+  1. **Find:** `GET api/organizers/tags?perPage=1&queryFilter=slug = "<tag>"` (query value escaped), answer
+     `{ "items": [ { "id", "groupId", "name", "slug" } ] }`. "forkcast" is its own slug.
+  2. **Create, only if none was found:** `POST api/organizers/tags` with `{ "name": "<tag>" }`. Success is a 201 with the same fields.
+  3. **Attach:** `POST api/recipes/bulk-actions/tag` as in phase 1, with all four fields of the tag as Mealie returned them.
+- `groupId` must be sent: 3.10.0 copies every field it gets onto the saved tag. Without it, saving fails, yet Mealie still
+  answers 200. A tag answer that lacks any of the four fields is therefore a failure and nothing is attached.
+- Any failure in any of the three calls becomes `TaggingFailed`, as in phase 1. Each call keeps the 10 second timeout.
+- **Tests:** `dotnet test` in `src/backend`, in `Forkcast.Infrastructure.Mealie.Tests`: an existing tag is attached with all four
+  fields and not created again; a missing tag is created and then attached; method, path (also with a sub-path), body and
+  token of each call; a failure in each of the three calls, an unusable answer and a tag without `groupId` give
+  `TaggingFailed` and stop there. Phase 1's tagging tests change where the calls differ.
+- **Spillover:** test stubs that answer several requests in a row. **Migration:** none.
+- **Done when:** tests pass, and no request sends a tag without its id and group.
+
+### Phase 4: button on the results
 
 - **Files:** `src/frontend/src/`: `api/AddRecipeResult.ts` (new), `api/client.ts`, `mealie/` (new: `MealieStatus.ts`,
   `useMealie.ts` and the pure status logic it uses), `components/AddToMealieButton.tsx` (new), `ResultsScreen.tsx`,
@@ -151,7 +177,7 @@ endpoints.MapPost("/api/mealie/recipes", AddRecipeAsync);
 - **Migration:** none.
 - **Done when:** a recipe can be added, and its status is still there after "More like this" and after opening the settings.
 
-### Phase 4: docs and rebuild
+### Phase 5: docs and rebuild
 
 - **Files:** `docs/DESIGN.md` (§2, §3, §6.2, §7, §10).
 - **Tests:** full backend and frontend suites. Then `docker compose up -d --build` and a smoke test (main session).
@@ -178,8 +204,9 @@ endpoints.MapPost("/api/mealie/recipes", AddRecipeAsync);
 - **Duplicates** are found by exact address. A recipe imported from another address for the same page is added again.
 - **Mealie versions.** The calls were checked against the source of v3.33.0 (2026-12-12), not a running instance. The import
   address also exists in v2.8.0 and v3.0.0, but not in v1.12.0.
-- **Tagging needs Mealie 3.29.0 or newer.** Older versions only take a tag with its id, so there the recipe is added and the
-  user sees that the tag is missing. Supporting them takes two more calls and a token that may create tags.
+- **Creating the tag** needs a token whose user may organize tags, on newer Mealie versions. Without that permission recipes are
+  still added, and the user sees that the tag is missing until someone creates "forkcast" in Mealie.
+- **Silent tagging failures.** If Mealie can't save the tag it logs that, but still answers with success (decision 10).
 
 ## Nearby improvements
 
