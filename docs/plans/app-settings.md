@@ -30,6 +30,8 @@ The first phase adds a skill that runs the plan, implement and review workflow, 
 | 7 | The token is stored as plain text in a file only the app's user can read | An encryption key would sit next to the file and add little |
 | 8 | The Mealie client may call private addresses, unlike `PageFetcher`, and does not follow redirects | Mealie usually runs on the home network. The URL comes from the user, not from search results |
 | 9 | Base terms steer the search but don't reject recipes | Same as today. A strict "vegan only" filter would be a separate feature |
+| 10 | An "Allow untrusted certificates" checkbox, off by default, skips the certificate check for Mealie only | Asked for on 2026-12-23: Mealie must be reachable whatever its certificate. Opt-in, because skipping the check lets someone on the network path pose as Mealie and receive the token |
+| 11 | Turning that checkbox on needs the token typed again, like a new URL (decision 6) | Without a login, anyone on the network could otherwise turn the check off and have the saved token sent to a fake Mealie |
 
 ### Project layout
 
@@ -200,12 +202,44 @@ request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", connecti
 - **Migration:** none.
 - **Done when:** both settings can be changed, tested, saved and seen again after a reload.
 
-### Phase 6: docs and rebuild
+### Phase 6: docs and rebuild ✓
 
 - **Files:** `docs/DESIGN.md` (§2, §4.6, §5.1, §6 to §8 with the new projects, §10), `docs/quiz-algorithm.html` (where base terms come from).
 - **Tests:** full backend and frontend suites. Then `docker compose up -d --build` and a smoke test (main session).
 - **Migration:** none.
 - **Done when:** the docs match the app, and settings survive `docker compose up -d --force-recreate`.
+
+### Phase 7: untrusted certificates and Docker networks
+
+- **Files:** `MealieConnection`, `MealieUpdate`, `SettingsService`; the settings requests and responses; `MealieClient` and
+  `AddMealieClient`; `ApiExceptionHandler` (message); `MealieFields.tsx`, `src/api/` types, `buildMealieUpdate.ts`;
+  `docs/DESIGN.md`.
+
+```csharp
+public bool AllowUntrustedCertificates { get; init; }
+```
+
+```json
+{ "url": "https://mealie.lan/", "token": "...", "allowUntrustedCertificates": true }
+```
+
+- `allowUntrustedCertificates` is optional in requests (missing means false) and always present in the GET response.
+- The client uses two separate handlers, one strict and one that accepts any certificate. One shared handler could reuse a
+  connection that was opened without the check. Nothing else in the app skips certificate checks.
+- The token rule: the saved token is reused only if the URL is the same and the checkbox isn't being turned on. Turning it
+  off keeps the token.
+- The TLS failure message points to the checkbox: "Couldn't make a secure connection to that address. If Mealie uses a
+  self-signed certificate, allow untrusted certificates."
+- Settings screen: the checkbox under the URL with a one-line warning. The token placeholder follows the token rule, and
+  changing the checkbox clears the test result. The address hint covers Docker: with Mealie on the same Docker network, use
+  its service name, such as `http://mealie:9000`.
+- Docs: plain http over a shared Docker network is a supported setup; a short compose example joins Forkcast to the
+  network Mealie is on.
+- **Tests:** `dotnet test` in `src/backend`: a loopback https server with a self-signed certificate is refused by default and
+  accepted with the checkbox, also when both are tried in turn; the token rule for turning the checkbox on, off and leaving
+  it; an old settings file without the field loads as false. `npm run lint`, `npm test`, `npm run build` in `src/frontend`.
+- **Migration:** additive optional field, default false. As in phase 2, an older version refuses a file that has it.
+- **Done when:** tests pass, and plain http by service name works from the running container (main session).
 
 ## Manual testing
 
@@ -215,6 +249,7 @@ request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", connecti
 - [ ] Test connection with a correct token, a wrong token and a wrong address.
 - [ ] Reload; the token field says one is saved, and the token isn't in the network responses.
 - [ ] Change the Mealie URL without typing the token; saving and testing both ask for it.
+- [ ] Test connection against an https Mealie with a self-signed certificate, with the checkbox off and on.
 
 ## Concerns
 
