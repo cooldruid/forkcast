@@ -1,3 +1,4 @@
+using Forkcast.Application.Mealie;
 using Forkcast.Application.Settings;
 using Forkcast.Domain;
 using Microsoft.AspNetCore.Diagnostics;
@@ -23,6 +24,22 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problemDetails) :
             MealieTokenRequiredException => (
                 StatusCodes.Status400BadRequest,
                 "Enter the API token for this Mealie address."),
+            MealieConnectionException { Failure: MealieFailure.Unreachable } => (
+                StatusCodes.Status502BadGateway,
+                "Can't reach Mealie at that address."),
+            MealieConnectionException { Failure: MealieFailure.SecureConnectionFailed } => (
+                StatusCodes.Status502BadGateway,
+                "Couldn't make a secure connection to that address. "
+                + "Check that it uses https and that its certificate is trusted."),
+            MealieConnectionException { Failure: MealieFailure.TokenRejected } => (
+                StatusCodes.Status422UnprocessableEntity,
+                "Mealie didn't accept the API token."),
+            MealieConnectionException { Failure: MealieFailure.Redirected } => (
+                StatusCodes.Status422UnprocessableEntity,
+                "That address redirects somewhere else. Use the final address."),
+            MealieConnectionException { Failure: MealieFailure.NotMealie } => (
+                StatusCodes.Status502BadGateway,
+                "That address didn't answer like Mealie."),
             SettingsStorageException => (
                 StatusCodes.Status500InternalServerError,
                 "Your settings couldn't be read or saved. Check the server log for details."),

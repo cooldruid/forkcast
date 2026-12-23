@@ -148,7 +148,7 @@ var batch = await service.FindAsync(
   unknown fields. That is loud on purpose.
 - **Done when:** no `baseTerms` is left in `questions.json` or `QuestionCatalog`, and saved terms show up in the queries of the debug trace.
 
-### Phase 4: Mealie connection test (checkpoint)
+### Phase 4: Mealie connection test (checkpoint) ✓
 
 - **Files:** `Forkcast.Application/Mealie/` (`IMealieClient`, `MealieConnectionException`, `MealieFailure`); new project
   `Forkcast.Infrastructure.Mealie` and its test project; the test endpoint; `ApiExceptionHandler`; `Forkcast.slnx`; `Dockerfile`.
@@ -165,6 +165,7 @@ request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", connecti
 | Case | Status | Message |
 |---|---|---|
 | Unreachable or timeout | 502 | Can't reach Mealie at that address. |
+| TLS error, such as a self-signed certificate | 502 | Couldn't make a secure connection to that address. Check that it uses https and that its certificate is trusted. |
 | 401 or 403 | 422 | Mealie didn't accept the API token. |
 | Redirect | 422 | That address redirects somewhere else. Use the final address. |
 | Anything else, or not a Mealie answer | 502 | That address didn't answer like Mealie. |

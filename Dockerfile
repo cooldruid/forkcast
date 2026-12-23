@@ -14,6 +14,7 @@ WORKDIR /src
 COPY src/backend/Forkcast.Api/Forkcast.Api.csproj Forkcast.Api/
 COPY src/backend/Forkcast.Application/Forkcast.Application.csproj Forkcast.Application/
 COPY src/backend/Forkcast.Domain/Forkcast.Domain.csproj Forkcast.Domain/
+COPY src/backend/Forkcast.Infrastructure.Mealie/Forkcast.Infrastructure.Mealie.csproj Forkcast.Infrastructure.Mealie/
 COPY src/backend/Forkcast.Infrastructure.Search/Forkcast.Infrastructure.Search.csproj Forkcast.Infrastructure.Search/
 COPY src/backend/Forkcast.Infrastructure.Settings/Forkcast.Infrastructure.Settings.csproj Forkcast.Infrastructure.Settings/
 RUN dotnet restore Forkcast.Api/Forkcast.Api.csproj

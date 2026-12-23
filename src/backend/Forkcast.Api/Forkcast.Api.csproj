@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Forkcast.Application\Forkcast.Application.csproj" />
     <ProjectReference Include="..\Forkcast.Domain\Forkcast.Domain.csproj" />
+    <ProjectReference Include="..\Forkcast.Infrastructure.Mealie\Forkcast.Infrastructure.Mealie.csproj" />
     <ProjectReference Include="..\Forkcast.Infrastructure.Search\Forkcast.Infrastructure.Search.csproj" />
     <ProjectReference Include="..\Forkcast.Infrastructure.Settings\Forkcast.Infrastructure.Settings.csproj" />
   </ItemGroup>

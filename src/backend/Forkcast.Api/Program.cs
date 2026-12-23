@@ -10,6 +10,7 @@ using Forkcast.Domain.Queries;
 using Forkcast.Domain.Questions;
 using Forkcast.Domain.Quiz;
 using Forkcast.Domain.Selection;
+using Forkcast.Infrastructure.Mealie;
 using Forkcast.Infrastructure.Search;
 using Forkcast.Infrastructure.Settings;
 
@@ -53,6 +54,7 @@ builder.Services.AddSingleton<SettingsService>();
 builder.Services.AddSingleton(new DebugMode(builder.Configuration.GetValue<bool>("DebugMode")));
 
 builder.Services.AddRecipeSearch(builder.Configuration.GetSection("Search"));
+builder.Services.AddMealieClient();
 builder.Services.AddSettingsStorage(
     builder.Configuration.GetSection("Settings"), builder.Environment.ContentRootPath);
 
