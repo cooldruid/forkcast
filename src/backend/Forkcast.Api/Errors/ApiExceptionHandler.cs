@@ -1,11 +1,14 @@
 using Forkcast.Application.Settings;
 using Forkcast.Domain;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Forkcast.Api.Errors;
 
 public sealed class ApiExceptionHandler(IProblemDetailsService problemDetails) : IExceptionHandler
 {
+    public const string InvalidRequestDetail = "The request was not valid.";
+
     public async ValueTask<bool> TryHandleAsync(
         HttpContext context, Exception exception, CancellationToken cancellationToken)
     {
@@ -17,19 +20,28 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problemDetails) :
             ContradictoryAnswersException => (
                 StatusCodes.Status422UnprocessableEntity,
                 "Those answers rule out every option. Try going back and changing one."),
+            MealieTokenRequiredException => (
+                StatusCodes.Status400BadRequest,
+                "Enter the API token for this Mealie address."),
             SettingsStorageException => (
                 StatusCodes.Status500InternalServerError,
                 "Your settings couldn't be read or saved. Check the server log for details."),
-            BadHttpRequestException badRequest => (badRequest.StatusCode, "The request was not valid."),
+            BadHttpRequestException badRequest => (badRequest.StatusCode, InvalidRequestDetail),
             _ => (StatusCodes.Status500InternalServerError, "Something went wrong on our side. Please try again."),
         };
 
         context.Response.StatusCode = status;
 
+        var problem = exception is MealieTokenRequiredException
+            ? new HttpValidationProblemDetails(new Dictionary<string, string[]> { ["mealie.token"] = [detail] })
+            : new ProblemDetails();
+        problem.Status = status;
+        problem.Detail = detail;
+
         return await problemDetails.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = context,
-            ProblemDetails = { Status = status, Detail = detail },
+            ProblemDetails = problem,
         });
     }
 }

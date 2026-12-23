@@ -18,13 +18,14 @@ public sealed class BatchService(
 {
     public async Task<Batch> FindAsync(
         Evidence evidence,
+        IReadOnlyList<string> baseTerms,
         IReadOnlyCollection<Uri> seenUrls,
         int seed,
         int round,
         CancellationToken cancellationToken = default)
     {
         var tasteBelief = tasteCalculator.Calculate(evidence);
-        var plan = planner.Plan(tasteBelief, evidence, seed, round);
+        var plan = planner.Plan(tasteBelief, evidence, baseTerms, seed, round);
         var mostLikely = plan.Queries[0].Selections;
         var defaultAnswers = evidence.ToAnswers(mostLikely);
 

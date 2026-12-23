@@ -3,6 +3,8 @@ using Forkcast.Api.Debugging;
 using Forkcast.Api.Errors;
 using Forkcast.Api.Questions;
 using Forkcast.Api.Quiz;
+using Forkcast.Api.Settings;
+using Forkcast.Application.Settings;
 using Forkcast.Domain.Batches;
 using Forkcast.Domain.Queries;
 using Forkcast.Domain.Questions;
@@ -47,18 +49,26 @@ builder.Services.AddSingleton<CandidateRanker>();
 builder.Services.AddSingleton<CandidateDeduplicator>();
 builder.Services.AddSingleton<CandidateSelector>();
 builder.Services.AddTransient<BatchService>();
+builder.Services.AddSingleton<SettingsService>();
 builder.Services.AddSingleton(new DebugMode(builder.Configuration.GetValue<bool>("DebugMode")));
 
 builder.Services.AddRecipeSearch(builder.Configuration.GetSection("Search"));
 builder.Services.AddSettingsStorage(
     builder.Configuration.GetSection("Settings"), builder.Environment.ContentRootPath);
 
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+{
+    if (context.ProblemDetails.Status is >= 400 and < 500)
+    {
+        context.ProblemDetails.Detail ??= ApiExceptionHandler.InvalidRequestDetail;
+    }
+});
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 
 var app = builder.Build();
 
 app.UseExceptionHandler(new ExceptionHandlerOptions { SuppressDiagnosticsCallback = _ => false });
+app.UseStatusCodePages();
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
@@ -66,6 +76,7 @@ app.UseStaticFiles();
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 app.MapQuizEndpoints();
 app.MapBatchEndpoints();
+app.MapSettingsEndpoints();
 
 app.MapFallbackToFile("index.html");
 

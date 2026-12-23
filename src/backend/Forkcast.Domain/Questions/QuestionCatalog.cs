@@ -2,7 +2,6 @@ namespace Forkcast.Domain.Questions;
 
 public sealed record QuestionCatalog
 {
-    public IReadOnlyList<string> BaseTerms { get; init; } = [];
     public required IReadOnlyList<Question> Questions { get; init; }
     public IReadOnlyList<TraitQuestion> TraitQuestions { get; init; } = [];
 
@@ -12,11 +11,6 @@ public sealed record QuestionCatalog
     public IReadOnlyList<string> GetErrors()
     {
         var errors = new List<string>();
-
-        if (BaseTerms.Any(string.IsNullOrWhiteSpace))
-        {
-            errors.Add("baseTerms must not contain blank terms.");
-        }
 
         if (Questions.Count == 0)
         {

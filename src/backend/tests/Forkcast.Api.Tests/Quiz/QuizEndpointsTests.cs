@@ -5,13 +5,12 @@ using Forkcast.Api.Quiz;
 using Forkcast.Domain.Quiz;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 
 namespace Forkcast.Api.Tests.Quiz;
 
-public class QuizEndpointsTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public class QuizEndpointsTests(ApiFactory factory)
+    : IClassFixture<ApiFactory>
 {
     private HttpClient CreateClient(bool debugMode) =>
         factory.WithWebHostBuilder(host => host.UseSetting("DebugMode", debugMode.ToString())).CreateClient();

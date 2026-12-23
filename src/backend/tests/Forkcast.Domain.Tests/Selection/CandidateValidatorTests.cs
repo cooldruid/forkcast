@@ -7,7 +7,6 @@ public class CandidateValidatorTests
 {
     private readonly CandidateValidator _validator = new(new QuestionCatalog
     {
-        BaseTerms = ["vegan"],
         Questions =
         [
             CreateQuestion("format", CreateOption("stew", "stew"), CreateOption("sandwich", "sandwich", "wrap")),

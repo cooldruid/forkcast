@@ -8,10 +8,12 @@ public sealed class QueryPlanner(QuestionCatalog catalog, QueryBuilder queryBuil
     private const int SeedMultiplier = 1_000_003;
     private const double TieTolerance = 1e-9;
 
-    public BatchPlan Plan(TasteBelief belief, Evidence evidence, int seed, int round)
+    public BatchPlan Plan(
+        TasteBelief belief, Evidence evidence, IReadOnlyList<string> baseTerms, int seed, int round)
     {
         ArgumentNullException.ThrowIfNull(belief);
         ArgumentNullException.ThrowIfNull(evidence);
+        ArgumentNullException.ThrowIfNull(baseTerms);
 
         var random = new Random(unchecked(seed * SeedMultiplier + round));
 
@@ -30,12 +32,12 @@ public sealed class QueryPlanner(QuestionCatalog catalog, QueryBuilder queryBuil
             .Take(options.QueriesPerBatch - 1)
             .OrderByDescending(c => c.Score)
             .Prepend(best)
-            .Select(c => CreateQuery(c.Selections, evidence, c.Score / total))
+            .Select(c => CreateQuery(c.Selections, evidence, baseTerms, c.Score / total))
             .DistinctBy(q => q.Text, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
         var texts = queries.Select(q => q.Text).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var fallbacks = GetFallbacks(best.Selections, evidence, best.Score / total)
+        var fallbacks = GetFallbacks(best.Selections, evidence, baseTerms, best.Score / total)
             .Where(q => texts.Add(q.Text))
             .ToList();
 
@@ -145,7 +147,10 @@ public sealed class QueryPlanner(QuestionCatalog catalog, QueryBuilder queryBuil
     }
 
     private IEnumerable<PlannedQuery> GetFallbacks(
-        IReadOnlyDictionary<string, AnswerOption> best, Evidence evidence, double weight)
+        IReadOnlyDictionary<string, AnswerOption> best,
+        Evidence evidence,
+        IReadOnlyList<string> baseTerms,
+        double weight)
     {
         var remaining = new Dictionary<string, AnswerOption>(best);
         var hasIngredients = evidence.GetWantedIngredients().Count > 0;
@@ -158,14 +163,17 @@ public sealed class QueryPlanner(QuestionCatalog catalog, QueryBuilder queryBuil
                 yield break;
             }
 
-            yield return CreateQuery(new Dictionary<string, AnswerOption>(remaining), evidence, weight);
+            yield return CreateQuery(new Dictionary<string, AnswerOption>(remaining), evidence, baseTerms, weight);
         }
     }
 
     private PlannedQuery CreateQuery(
-        IReadOnlyDictionary<string, AnswerOption> selections, Evidence evidence, double weight)
+        IReadOnlyDictionary<string, AnswerOption> selections,
+        Evidence evidence,
+        IReadOnlyList<string> baseTerms,
+        double weight)
     {
         var answers = evidence.ToAnswers(selections);
-        return new PlannedQuery(queryBuilder.Build(answers).Variants[0], answers, selections, weight);
+        return new PlannedQuery(queryBuilder.Build(answers, baseTerms).Variants[0], answers, selections, weight);
     }
 }

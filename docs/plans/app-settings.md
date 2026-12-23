@@ -50,11 +50,11 @@ Existing use cases such as `BatchService` and the `IRecipeSource` port stay in D
 | Request | Body | Response |
 |---|---|---|
 | `GET /api/settings` | none | `{ "baseTerms": ["vegan"], "mealie": { "url": "http://mealie.lan:9000/", "hasToken": true } }`; `mealie` is null if not set up |
-| `PUT /api/settings` | `{ "baseTerms": [...], "mealie": { "url": "...", "token": "..." } }` | Same as GET. A missing `token` keeps the saved one (decision 6). `mealie: null` removes URL and token |
+| `PUT /api/settings` | `{ "baseTerms": [...], "mealie": { "url": "...", "token": "..." } }` | Same as GET. A missing `token` keeps the saved one (decision 6). `mealie: null` removes URL and token; leaving `mealie` or `baseTerms` out is a 400, so nothing is deleted by accident |
 | `POST /api/settings/mealie/test` | `{ "url": "...", "token": "..." }` | `{ "userName": "..." }`, or a problem with a user-facing `detail`. Tests the typed values without saving; a missing `token` uses the saved one (decision 6) |
 
 Limits: at most 10 base terms of 50 characters, no blank ones; an absolute http(s) URL without user info, query or fragment;
-a token of at most 2,000 characters.
+a token of at most 2,000 printable ASCII characters without spaces (it is sent in a header).
 
 ## Steps
 
@@ -118,7 +118,7 @@ public interface ISettingsStore
 - **Done when:** tests pass, `docker compose config -q` succeeds, and (main session) the rebuilt container runs as a
   non-root user that can write to `/data`.
 
-### Phase 3: settings API and base terms (checkpoint)
+### Phase 3: settings API and base terms (checkpoint) ✓
 
 - **Files:** `Forkcast.Application/Settings/SettingsService` and the types it needs; `Forkcast.Api/Settings/` (endpoints,
   request, response); `QueryBuilder`, `QueryPlanner`, `BatchService`,
@@ -132,6 +132,8 @@ var batch = await service.FindAsync(
 
 - `SettingsService` holds the token rule (decision 6), so saving here and testing in phase 4 share it. Loading
   and saving in one update happen under a lock, so two simultaneous saves can't bring back a token or URL just changed.
+- Requests the framework rejects before the endpoint runs (malformed JSON, wrong type or content type) also return a
+  problem with a `detail`, in Production too, on every endpoint.
 - `FindAsync`, `Plan` and `Build` take the base terms as an argument, so the domain logic stays pure and never reads settings.
 - **Tests:** `dotnet test` in `src/backend`.
   - Move the three base-term tests in `QueryBuilderTests` to the new argument; drop the catalog's base-term tests.

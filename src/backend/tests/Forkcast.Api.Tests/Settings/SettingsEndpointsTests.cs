@@ -1,0 +1,250 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using Forkcast.Api.Batches;
+using Forkcast.Api.Settings;
+using Forkcast.Domain;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Forkcast.Api.Tests.Settings;
+
+public sealed class SettingsEndpointsTests : IDisposable
+{
+    private const string Url = "http://mealie.lan:9000/";
+    private const string Token = "secret-token";
+
+    private readonly ApiFactory _factory = new();
+
+    public void Dispose() => _factory.Dispose();
+
+    private static object Body(string url = Url, string? token = Token, params string[] baseTerms) =>
+        new { baseTerms, mealie = new { url, token } };
+
+    [Fact]
+    public async Task GetSettings_NothingSaved_ReturnsDefaults()
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+
+        // Act
+        var response = await client.GetAsync("/api/settings");
+
+        // Assert
+        Assert.Equal("""{"baseTerms":[],"mealie":null}""", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task PutSettings_ValidSettings_ReturnsThemOnNextGet()
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+        var body = Body("http://mealie.lan:9000/sub", Token, " vegan ", "Vegan", "gluten free");
+
+        // Act
+        var put = await client.PutAsJsonAsync("/api/settings", body);
+        var settings = await client.GetFromJsonAsync<SettingsResponse>("/api/settings");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+        Assert.Equal(["vegan", "gluten free"], settings!.BaseTerms);
+        Assert.Equal(new MealieResponse("http://mealie.lan:9000/sub/", true), settings.Mealie);
+    }
+
+    [Fact]
+    public async Task PutSettings_NullMealie_RemovesTheConnection()
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+        await client.PutAsJsonAsync("/api/settings", Body());
+
+        // Act
+        await client.PutAsJsonAsync("/api/settings", new { baseTerms = Array.Empty<string>(), mealie = (object?)null });
+
+        // Assert
+        Assert.DoesNotContain(Token, await File.ReadAllTextAsync(_factory.SettingsPath));
+        Assert.Null((await client.GetFromJsonAsync<SettingsResponse>("/api/settings"))!.Mealie);
+    }
+
+    [Theory]
+    [InlineData("""{ "baseTerms": [] }""")]
+    [InlineData("""{ "mealie": null }""")]
+    public async Task PutSettings_PropertyLeftOut_ReturnsBadRequestAndKeepsTheConnection(string body)
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+        await client.PutAsJsonAsync("/api/settings", Body());
+        using var content = new StringContent(body, Encoding.UTF8, "application/json");
+
+        // Act
+        var response = await client.PutAsync("/api/settings", content);
+
+        // Assert
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("The request was not valid.", problem!.Detail);
+        Assert.Contains(Token, await File.ReadAllTextAsync(_factory.SettingsPath));
+    }
+
+    [Fact]
+    public async Task GetSettings_SavedToken_NeverReturnsIt()
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+        var put = await client.PutAsJsonAsync("/api/settings", Body());
+
+        // Act
+        var get = await client.GetAsync("/api/settings");
+
+        // Assert
+        Assert.DoesNotContain(Token, await put.Content.ReadAsStringAsync());
+        Assert.DoesNotContain(Token, await get.Content.ReadAsStringAsync());
+    }
+
+    [Theory]
+    [InlineData("http://other.lan:9000/")]
+    [InlineData("https://mealie.lan:9000/")]
+    [InlineData("http://mealie.lan:9001/")]
+    [InlineData("http://mealie.lan:9000/sub")]
+    public async Task PutSettings_NewUrlWithoutToken_ReturnsBadRequest(string url)
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+        await client.PutAsJsonAsync("/api/settings", Body());
+
+        // Act
+        var response = await client.PutAsJsonAsync("/api/settings", Body(url, null));
+
+        // Assert
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("Enter the API token for this Mealie address.", problem!.Detail);
+        Assert.Equal("mealie.token", Assert.Single(problem.Errors).Key);
+        Assert.Equal(Url, (await client.GetFromJsonAsync<SettingsResponse>("/api/settings"))!.Mealie!.Url);
+    }
+
+    [Fact]
+    public async Task PutSettings_SameUrlWithoutToken_KeepsSavedToken()
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+        await client.PutAsJsonAsync("/api/settings", Body());
+
+        // Act
+        var response = await client.PutAsJsonAsync("/api/settings", Body("http://mealie.lan:9000", null, "vegan"));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(Token, await File.ReadAllTextAsync(_factory.SettingsPath));
+    }
+
+    [Theory]
+    [InlineData("""{ "baseTerms": [" "], "mealie": null }""")]
+    [InlineData("""{ "baseTerms": [null], "mealie": null }""")]
+    public async Task PutSettings_BlankBaseTerm_ReturnsBadRequest(string body)
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+        using var content = new StringContent(body, Encoding.UTF8, "application/json");
+
+        // Act
+        var response = await client.PutAsync("/api/settings", content);
+
+        // Assert
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("Base search terms must not be blank.", problem!.Detail);
+        Assert.Equal("baseTerms", Assert.Single(problem.Errors).Key);
+    }
+
+    public static TheoryData<string[], string, string, string> InvalidSettings => new()
+    {
+        { Enumerable.Range(0, 11).Select(i => $"term{i}").ToArray(), Url, Token, "baseTerms" },
+        { [new string('a', 51)], Url, Token, "baseTerms" },
+        { [], "mealie.lan", Token, "mealie.url" },
+        { [], "ftp://mealie.lan/", Token, "mealie.url" },
+        { [], "http://user:pass@mealie.lan/", Token, "mealie.url" },
+        { [], "http://mealie.lan/?a=1", Token, "mealie.url" },
+        { [], "http://mealie.lan/#top", Token, "mealie.url" },
+        { [], Url, new string('a', 2001), "mealie.token" },
+        { [], Url, "secret token", "mealie.token" },
+        { [], Url, "secret\ntoken", "mealie.token" },
+        { [], Url, "secret\r\ntoken", "mealie.token" },
+        { [], Url, "secret\u0001token", "mealie.token" },
+        { [], Url, "secret\u007ftoken", "mealie.token" },
+        { [], Url, "s\u00e9cret-token", "mealie.token" },
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidSettings))]
+    public async Task PutSettings_ValueOutsideLimits_ReturnsBadRequestAndSavesNothing(
+        string[] baseTerms, string url, string token, string field)
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+
+        // Act
+        var response = await client.PutAsJsonAsync("/api/settings", Body(url, token, baseTerms));
+
+        // Assert
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(field, Assert.Single(problem!.Errors).Key);
+        Assert.False(string.IsNullOrEmpty(problem.Detail));
+        Assert.DoesNotContain("cret", await response.Content.ReadAsStringAsync());
+        Assert.False(File.Exists(_factory.SettingsPath));
+    }
+
+    [Fact]
+    public async Task PostBatch_SavedBaseTerms_StartsEveryQueryWithThem()
+    {
+        // Arrange
+        var source = new RecordingRecipeSource();
+        using var client = _factory
+            .WithWebHostBuilder(host => host.ConfigureTestServices(services => services.AddSingleton<IRecipeSource>(source)))
+            .CreateClient();
+        await client.PutAsJsonAsync("/api/settings", new { baseTerms = new[] { "vegan" }, mealie = (object?)null });
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/batch", new BatchRequest { Seed = 1 });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotEmpty(source.Queries);
+        Assert.All(source.Queries, query => Assert.StartsWith("vegan ", query));
+    }
+
+    [Fact]
+    public async Task GetSettings_InvalidSettingsFile_ReturnsServerErrorWithDetail()
+    {
+        // Arrange
+        await File.WriteAllTextAsync(_factory.SettingsPath, "not json");
+        using var client = _factory.CreateClient();
+
+        // Act
+        var response = await client.GetAsync("/api/settings");
+
+        // Assert
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.StartsWith("Your settings couldn't be read or saved.", problem!.Detail);
+    }
+
+    [Fact]
+    public async Task PostBatch_InvalidSettingsFile_ReturnsServerErrorWithDetail()
+    {
+        // Arrange
+        await File.WriteAllTextAsync(_factory.SettingsPath, "not json");
+        using var client = _factory.CreateClient();
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/batch", new BatchRequest());
+
+        // Assert
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.StartsWith("Your settings couldn't be read or saved.", problem!.Detail);
+    }
+}
