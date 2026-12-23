@@ -110,19 +110,6 @@ public class QuestionCatalogTests
         Assert.Contains("term", Assert.Single(errors));
     }
 
-    [Fact]
-    public void GetErrors_BlankBaseTerm_ReturnsError()
-    {
-        // Arrange
-        var catalog = new QuestionCatalog { BaseTerms = [" "], Questions = [Valid] };
-
-        // Act
-        var errors = catalog.GetErrors();
-
-        // Assert
-        Assert.Contains("baseTerms", Assert.Single(errors));
-    }
-
     [Theory]
     [InlineData(0)]
     [InlineData(-5)]

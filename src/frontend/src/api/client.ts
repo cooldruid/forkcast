@@ -3,8 +3,12 @@ import { GENERIC_MESSAGE } from '../errors/toMessage'
 import { UserError } from '../errors/UserError'
 import type { Batch } from './Batch'
 import type { Evidence } from './Evidence'
+import type { MealieTestResult } from './MealieTestResult'
+import type { MealieUpdate } from './MealieUpdate'
 import type { ProblemDetails } from './ProblemDetails'
 import type { QuizStep } from './QuizStep'
+import type { Settings } from './Settings'
+import type { SettingsUpdate } from './SettingsUpdate'
 import type { SwipeFeedback } from './SwipeFeedback'
 
 const MAX_SEEN_URLS = 1000
@@ -41,6 +45,23 @@ export async function fetchBatch(
     publishBatchTrace(batch.debug)
   }
   return batch
+}
+
+export async function fetchSettings(signal: AbortSignal): Promise<Settings> {
+  return request('/api/settings', { signal })
+}
+
+export async function saveSettings(update: SettingsUpdate, signal: AbortSignal): Promise<Settings> {
+  return request('/api/settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(update),
+    signal,
+  })
+}
+
+export async function testMealieConnection(connection: MealieUpdate, signal: AbortSignal): Promise<MealieTestResult> {
+  return post('/api/settings/mealie/test', connection, signal)
 }
 
 async function post<T>(url: string, body: unknown, signal: AbortSignal): Promise<T> {

@@ -40,7 +40,7 @@ public class QueryBuilderTests
         var answers = new Answers { Selections = Select(("time", "quick"), ("main", "lentils"), ("cuisine", "indian"), ("format", "stew")) };
 
         // Act
-        var plan = _builder.Build(answers);
+        var plan = _builder.Build(answers, []);
 
         // Assert
         Assert.Equal("quick lentils indian stew recipe", plan.Variants[0]);
@@ -53,7 +53,7 @@ public class QueryBuilderTests
         var answers = new Answers { Selections = Select(("time", null), ("main", "lentils")) };
 
         // Act
-        var plan = _builder.Build(answers);
+        var plan = _builder.Build(answers, []);
 
         // Assert
         Assert.Equal(["lentils recipe"], plan.Variants);
@@ -67,7 +67,7 @@ public class QueryBuilderTests
         var answers = new Answers { Selections = Select(("mood", "cozy"), ("cuisine", "martian"), ("format", "stew")) };
 
         // Act
-        var plan = _builder.Build(answers);
+        var plan = _builder.Build(answers, []);
 
         // Assert
         Assert.Equal(["stew recipe"], plan.Variants);
@@ -80,7 +80,7 @@ public class QueryBuilderTests
         var answers = new Answers();
 
         // Act
-        var plan = _builder.Build(answers);
+        var plan = _builder.Build(answers, []);
 
         // Assert
         Assert.Equal(["recipe"], plan.Variants);
@@ -99,7 +99,7 @@ public class QueryBuilderTests
         };
 
         // Act
-        var plan = _builder.Build(answers);
+        var plan = _builder.Build(answers, []);
 
         // Assert
         Assert.All(plan.Variants.Concat(plan.Fallbacks), query =>
@@ -121,7 +121,7 @@ public class QueryBuilderTests
         };
 
         // Act
-        var plan = _builder.Build(answers);
+        var plan = _builder.Build(answers, []);
 
         // Assert
         Assert.Equal("stew carrot recipe", plan.Variants[0]);
@@ -138,7 +138,7 @@ public class QueryBuilderTests
         };
 
         // Act
-        var plan = _builder.Build(answers);
+        var plan = _builder.Build(answers, []);
 
         // Assert
         Assert.Equal(
@@ -158,7 +158,7 @@ public class QueryBuilderTests
         };
 
         // Act
-        var plan = _builder.Build(answers);
+        var plan = _builder.Build(answers, []);
 
         // Assert
         Assert.Equal("stew red lentils recipe", plan.Variants[0]);
@@ -175,7 +175,7 @@ public class QueryBuilderTests
         };
 
         // Act
-        var plan = _builder.Build(answers);
+        var plan = _builder.Build(answers, []);
 
         // Assert
         Assert.Equal("tofu recipe", plan.Variants[0]);
@@ -188,7 +188,7 @@ public class QueryBuilderTests
         var answers = new Answers { Selections = Select(("time", "quick"), ("format", "stew")) };
 
         // Act
-        var plan = _builder.Build(answers);
+        var plan = _builder.Build(answers, []);
 
         // Assert
         Assert.Equal(["quick stew recipe", "30 minute stew recipe", "stew recipe"], plan.Variants);
@@ -201,7 +201,7 @@ public class QueryBuilderTests
         var answers = new Answers { Selections = Select(("main", "lentils"), ("cuisine", "indian"), ("format", "stew")) };
 
         // Act
-        var plan = _builder.Build(answers);
+        var plan = _builder.Build(answers, []);
 
         // Assert
         Assert.Equal(
@@ -220,7 +220,7 @@ public class QueryBuilderTests
         };
 
         // Act
-        var plan = _builder.Build(answers);
+        var plan = _builder.Build(answers, []);
 
         // Assert
         Assert.Equal(QueryBuilder.MaxVariants, plan.Variants.Count);
@@ -238,7 +238,7 @@ public class QueryBuilderTests
         };
 
         // Act
-        var plan = _builder.Build(answers);
+        var plan = _builder.Build(answers, []);
 
         // Assert
         Assert.Equal(
@@ -258,7 +258,7 @@ public class QueryBuilderTests
         var answers = new Answers { Selections = Select(("time", "quick"), ("main", "lentils"), ("cuisine", "indian"), ("format", "stew")) };
 
         // Act
-        var plan = _builder.Build(answers);
+        var plan = _builder.Build(answers, []);
 
         // Assert
         Assert.Equal("lentils recipe", plan.Fallbacks[^1]);
@@ -272,21 +272,20 @@ public class QueryBuilderTests
         var answers = new Answers { Selections = Select(("time", "quick"), ("main", "lentils"), ("cuisine", "indian"), ("format", "stew")) };
 
         // Act
-        var plan = _builder.Build(answers);
+        var plan = _builder.Build(answers, []);
 
         // Assert
         Assert.Empty(plan.Fallbacks.Intersect(plan.Variants));
     }
 
     [Fact]
-    public void Build_CatalogWithBaseTerms_StartsEveryVariantAndFallbackWithThem()
+    public void Build_BaseTermsGiven_StartsEveryVariantAndFallbackWithThem()
     {
         // Arrange
-        var builder = new QueryBuilder(Catalog with { BaseTerms = ["vegan"] });
         var answers = new Answers { Selections = Select(("time", "quick"), ("main", "lentils"), ("cuisine", "indian"), ("format", "stew")) };
 
         // Act
-        var plan = builder.Build(answers);
+        var plan = _builder.Build(answers, ["vegan"]);
 
         // Assert
         Assert.All(plan.Variants.Concat(plan.Fallbacks), query => Assert.StartsWith("vegan ", query));
@@ -298,11 +297,10 @@ public class QueryBuilderTests
     public void Build_BaseTermsWithNothingAnswered_UsesOnlyBaseTerms()
     {
         // Arrange
-        var builder = new QueryBuilder(Catalog with { BaseTerms = ["vegan"] });
         var answers = new Answers();
 
         // Act
-        var plan = builder.Build(answers);
+        var plan = _builder.Build(answers, ["vegan"]);
 
         // Assert
         Assert.Equal(["vegan recipe"], plan.Variants);
@@ -312,11 +310,10 @@ public class QueryBuilderTests
     public void Build_IngredientEqualsBaseTerm_DoesNotRepeatIt()
     {
         // Arrange
-        var builder = new QueryBuilder(Catalog with { BaseTerms = ["vegan"] });
         var answers = new Answers { PositiveIngredients = ["Vegan", "spinach"] };
 
         // Act
-        var plan = builder.Build(answers);
+        var plan = _builder.Build(answers, ["vegan"]);
 
         // Assert
         Assert.Equal("vegan spinach recipe", plan.Variants[0]);

@@ -5,10 +5,11 @@ import { SwipeCard } from './SwipeCard'
 interface SwipeScreenProps {
   cards: Card[]
   position: number
+  paused: boolean
   onSwipe: (liked: boolean) => void
 }
 
-export function SwipeScreen({ cards, position, onSwipe }: SwipeScreenProps) {
+export function SwipeScreen({ cards, position, paused, onSwipe }: SwipeScreenProps) {
   const next = cards[position + 1]
 
   return (
@@ -25,7 +26,7 @@ export function SwipeScreen({ cards, position, onSwipe }: SwipeScreenProps) {
             </div>
           </div>
         )}
-        <SwipeCard key={cards[position].url} card={cards[position]} onSwipe={onSwipe} />
+        <SwipeCard key={cards[position].url} card={cards[position]} paused={paused} onSwipe={onSwipe} />
       </div>
     </div>
   )

@@ -58,7 +58,7 @@ public class LargeCatalogTests
         var stopwatch = Stopwatch.StartNew();
 
         // Act
-        var plan = planner.Plan(belief, new Evidence(), 1, 0);
+        var plan = planner.Plan(belief, new Evidence(), [], 1, 0);
         stopwatch.Stop();
 
         // Assert

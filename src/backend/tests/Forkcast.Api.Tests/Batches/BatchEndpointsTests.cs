@@ -7,14 +7,13 @@ using Forkcast.Domain;
 using Forkcast.Domain.Diagnostics;
 using Forkcast.Domain.Quiz;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Forkcast.Api.Tests.Batches;
 
-public class BatchEndpointsTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public class BatchEndpointsTests(ApiFactory factory)
+    : IClassFixture<ApiFactory>
 {
     private static readonly QuizAnswerRequest Lentils = new("main:lentils", AnswerValues.Yes);
 

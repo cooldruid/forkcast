@@ -19,12 +19,14 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
 - No hand-curated dish catalog and no list of whole meals: the quiz keeps one probability list per dimension and combines only the likeliest options into searches.
 - Relevance over perfect queries: an odd query is acceptable, an irrelevant card near the top is not.
 - Link out to source sites; don't store or re-render full recipes.
+- A few settings the user can change in the app: words added to every search, and the connection to a Mealie instance.
 
 **Non-goals**
-- Mealie integration (planned for later, §10).
+- Adding recipes to Mealie and using Mealie as a recipe source (planned for later, §10). Only the connection is set up
+  and tested so far (§6.2).
 - Pantry / inventory tracking.
 - Ingredient normalization beyond simple substring matching.
-- Persisted history, learning across sessions, accounts, multi-user.
+- Persisted history, learning across sessions, accounts, multi-user, settings per user.
 - Performance work (caching, prefetching): revisit when it actually hurts.
 
 ## 3. User flow
@@ -53,6 +55,13 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
    - **Edge case**: a batch with zero likes skips the empty results list and offers *More* / *Start over* directly.
 
 There's no "here are your queries" screen: the cards already show what was found, and swipes are the cheaper way to correct course.
+
+**Settings** are a separate screen, opened from the header at any point. Closing it returns to the same question, card or
+results.
+- **Base search terms:** one comma-separated field. New terms apply from the next search; cards already shown stay.
+- **Mealie:** URL, **Allow untrusted certificates** (off by default), API token and **Test connection**, which tries the
+  typed values without saving them. An empty URL removes the connection.
+- **Save** or **Cancel**.
 
 ## 4. Questions and the belief model
 
@@ -126,7 +135,7 @@ evidence**: they shift probabilities toward concrete options and never put their
 ### 4.6 Statelessness
 
 The server keeps no session. Every request carries the full evidence (answers, ingredients, feedback) and the server
-recomputes the beliefs from scratch. That is cheap at this size and keeps the server stateless.
+recomputes the beliefs from scratch. That is cheap at this size. The only thing the server stores is the settings (§6.2).
 
 ## 5. Fetch pipeline
 
@@ -157,7 +166,10 @@ evidence ──► Belief ──► QueryPlanner ──► [planned query, ...]
   `seed` and `round`, so a request is reproducible while each "More like this" round explores new combinations.
   With no answers this is "surprise me": varied random combinations.
 - Each combination becomes a **planned query**: its selections plus the user's ingredients, turned into text by the
-  QueryBuilder (first variant only), e.g. `vegan quick lentils indian stew recipe`. Identical query texts are merged.
+  QueryBuilder (first variant only). Identical query texts are merged.
+- **Base terms** come from the settings (§6.2) and start empty. All of them lead every query, fallbacks included, e.g.
+  `vegan quick lentils indian stew recipe` with the base term "vegan". They only steer the search: the validator and the
+  ranking ignore them, so a recipe is never rejected for not matching one.
 - Negative ingredients are **never** put in the query; they're filtered in validation.
 - **Fallback ladder:** if all planned queries together yield fewer than `Selection:MinResults` valid results, run broader
   queries for the best combination, dropping one value at a time in `dropOrder`.
@@ -199,7 +211,7 @@ found it** (its selections plus the user's ingredients), so a card from the "mex
 mexican or beans, not to every query of the batch. A candidate must pass all applicable checks:
 
 1. **Has schema.org `Recipe` data** (web only). No markup → reject. Filters out listicles, forums, SEO pages.
-2. **Mentions a key term:** title fuzzy-matches at least one key query term, or `recipeCuisine` / `recipeCategory` / `keywords` contain it. Key terms are all terms of the query's selected options plus the wanted ingredients, without `baseTerms` and time terms; a wanted ingredient may also match `ingredients`. Matching ignores case, accents and plurals and allows word prefixes ("stew" matches "stewed"). No key terms → allow.
+2. **Mentions a key term:** title fuzzy-matches at least one key query term, or `recipeCuisine` / `recipeCategory` / `keywords` contain it. Key terms are all terms of the query's selected options plus the wanted ingredients, without the base terms (§5.1) and time terms; a wanted ingredient may also match `ingredients`. Matching ignores case, accents and plurals and allows word prefixes ("stew" matches "stewed"). No key terms → allow.
 3. **Time:** if `total_time` is present and the query includes a time option, it must not exceed the option's `maxMinutes`. Missing time → allow.
 4. **Rejected options:** reject if the title, `recipeCuisine`, `recipeCategory` or `keywords` match any term of an option answered no (time options excluded), so an option lists its synonyms ("chowder", "ramen" for soup).
 5. **Negative ingredients:** reject if any negative term substring-matches the title or `ingredients`. Missing ingredients → check the title only (and accept the risk). This is a *preference* filter, not an allergy-safety guarantee — the UI should not imply otherwise.
@@ -236,13 +248,64 @@ sends them back as swipe feedback (§4.5), so liking a tofu dish found by a bean
 
 ## 6. State
 
-Session-only, in the browser's memory (the server is stateless):
+### 6.1 Session
+
+Only in the browser's memory (the server keeps no session):
 - Quiz answers (in order, so Back can undo), wanted / avoided ingredients
 - Session `seed` (random per session) and `round` (batches fetched so far)
 - Swipe feedback (the options on the card + liked)
 - Seen URLs, liked cards
 
-No persistence. (Whether to persist history/likes is an open question; it would enable learning across sessions.)
+A session is not persisted. (Whether to persist history/likes is an open question; it would enable learning across
+sessions.)
+
+### 6.2 Settings
+
+Saved on the server in one JSON file (`Settings:Path`, §8) and shared by everyone who opens the app: the server is what
+calls Mealie, and two settings don't justify a database.
+
+| Request | Body | Response |
+|---|---|---|
+| `GET /api/settings` | none | `{ baseTerms, mealie: { url, hasToken, allowUntrustedCertificates } }`; `mealie` is null if not set up |
+| `PUT /api/settings` | `{ baseTerms, mealie: { url, token, allowUntrustedCertificates } }` | as `GET`. Without a `token` the saved one is kept (see below); `mealie: null` removes the connection; leaving out `baseTerms` or `mealie` is a 400 |
+| `POST /api/settings/mealie/test` | `{ url, token, allowUntrustedCertificates }` | `{ userName }`; saves nothing. Without a `token` the saved one is used (see below) |
+
+- At most 10 base terms of 50 characters, none blank; they are trimmed and duplicates (ignoring case) are dropped.
+- The Mealie URL is an absolute http(s) URL without user info, query or fragment. It is saved ending in `/`, so Mealie
+  under a sub-path works. The token is at most 2,000 printable ASCII characters without spaces.
+- `allowUntrustedCertificates` is optional in requests; missing means false.
+- A missing file means default settings. A file that can't be read, saved or parsed (unknown fields included) is an
+  error (500), never a silent fall back to the defaults. `POST /api/batch` reads the settings, so it fails too.
+- A save writes a temporary file and moves it over the old one, so a crash can't leave half a file.
+
+**Connection test.** One call to Mealie's `GET /api/users/self`, which needs a valid token, so it checks URL and token
+together. The timeout is 10 seconds and redirects are not followed. Unlike page fetching (§5.2), private network
+addresses are allowed: Mealie usually runs on the home network, and the URL comes from the user, not from search results.
+Plain http is supported, for example between containers on a shared Docker network (§7).
+
+With `allowUntrustedCertificates`, the Mealie client accepts any certificate, such as a self-signed one. It uses its own
+connection pool, so a connection opened without the check is never reused for a checked call.
+
+| Case | Status | Message |
+|---|---|---|
+| Unreachable or timeout | 502 | Can't reach Mealie at that address. |
+| TLS error, such as a self-signed certificate | 502 | Couldn't make a secure connection to that address. Check that it uses https, or allow untrusted certificates if its certificate is self-signed. |
+| 401 or 403 | 422 | Mealie didn't accept the API token. |
+| Redirect | 422 | That address redirects somewhere else. Use the final address. |
+| Anything else, or not a Mealie answer | 502 | That address didn't answer like Mealie. |
+
+**Security**
+- The token is never returned to the browser; the API only says whether one is saved.
+- The saved token is only reused with the saved URL. A new URL needs the token typed again, so nobody can point the app
+  at their own server and receive it.
+- Turning on `allowUntrustedCertificates` needs the token typed again too, so nobody can turn the check off and have the
+  saved token sent to a fake Mealie. Turning it off keeps the token.
+- Allowing untrusted certificates applies to Mealie only. It lets someone on the network path pose as Mealie and receive
+  the token, so it is off by default. Nothing else in the app skips certificate checks.
+- The token is stored in plain text in a file only the app's user can read. An encryption key would sit next to the file
+  and add little.
+- There is no login. Anyone who can open the app can change the settings, and can use the connection test to see which
+  addresses on the network answer. **Don't expose the app to the internet.**
 
 ## 7. Tech stack & deployment
 
@@ -252,17 +315,21 @@ Clean-architecture layout under `src/backend/`, dependencies pointing inward:
 | Project | Contains | Depends on |
 |---|---|---|
 | `Forkcast.Domain` | `Candidate`, the `IRecipeSource` port, and the pure logic: belief model, question picker, query planning, QueryBuilder, Validator, relevance scoring, ranking | nothing |
+| `Forkcast.Application` | `Settings/` (settings types, `ISettingsStore`, `SettingsService` with the token rule) and `Mealie/` (`IMealieClient` and its failures) | nothing |
 | `Forkcast.Infrastructure.Search` | Adapters that produce `Candidate`s: `Web/` (JSON-LD extractor, `ISearchProvider` + SearXNG, `WebRecipeSource`) | Domain |
-| `Forkcast.Api` | Composition root, endpoints, static frontend | Domain, Infrastructure.Search |
+| `Forkcast.Infrastructure.Settings` | `JsonSettingsStore` | Application |
+| `Forkcast.Infrastructure.Mealie` | `MealieClient` | Application |
+| `Forkcast.Api` | Composition root, endpoints, static frontend | all of the above |
 | `tests/*.Tests` | One test project per project under test | that project |
 
 The domain only ever sees clean `Candidate`s: HTML, JSON-LD and search engines stay inside Infrastructure.Search.
 `ISearchProvider` is an implementation detail of `WebRecipeSource` there, not a domain port.
 Infrastructure is split by concern, one `Forkcast.Infrastructure.<Concern>` project each; a database would get its own.
-No separate Application project yet; the use cases (next question, get a batch) live in Domain until there are more.
+The domain is about recipes and the quiz and knows nothing of settings or Mealie; those live in Application. The recipe
+use cases (next question, get a batch) and the `IRecipeSource` port are still in Domain.
 
 **Frontend:** Vite + React + TypeScript SPA, built as static files.
-- Chosen over Next.js (static export would strip its server features anyway) and Angular (more structure than a four-screen app needs).
+- Chosen over Next.js (static export would strip its server features anyway) and Angular (more structure than an app this small needs).
 - Swipe gestures come from `motion` (maintained, React 19); the card-specific swipe libraries are not.
 - No server rendering — the app is a client-side UI calling the .NET API.
 - Served from ASP.NET Core `wwwroot` with SPA fallback to `index.html`.
@@ -276,20 +343,44 @@ No separate Application project yet; the use cases (next question, get a batch) 
 │  ASP.NET Core               │─────►│ (non-managed,    │
 │   ├─ /api/*                 │      │  swappable)      │
 │   └─ static frontend        │      └──────────────────┘
-└─────────────────────────────┘
+│                             │ HTTP ┌──────────────────┐
+│  /data volume (settings)    │─────►│ Mealie (user's   │
+└─────────────────────────────┘      │ own, optional)   │
+                                     └──────────────────┘
 ```
 
 - **app**: single container, single process. Multi-stage Dockerfile:
   1. `node` stage — install deps, build static frontend.
   2. `dotnet/sdk` stage — `dotnet publish`.
   3. `dotnet/aspnet` runtime stage — copy published backend + frontend build output into `wwwroot`.
+- The app runs as a non-root user. The settings file is in `/data`, a named volume that user owns, so settings survive a
+  recreated container.
+- A Mealie running in Docker on the same host can be reached over a shared network, with plain http and its service name
+  as the URL (`http://mealie:9000`). Join Forkcast to Mealie's network in a `docker-compose.override.yml`, keeping
+  `default` so it still reaches searxng. `mealie_default` stands for the network's real name (`docker network ls`):
+
+  ```yaml
+  services:
+    forkcast:
+      networks:
+        - default
+        - mealie
+
+  networks:
+    mealie:
+      external: true
+      name: mealie_default
+  ```
 - **searxng**: separate, unmanaged container, reached only via `ISearchProvider` and a configurable base URL, so it can be replaced by another search backend without touching the app.
   - JSON output must be enabled in SearXNG `settings.yml` (`search.formats` includes `json`); it's off by default.
   - Upstream engines may rate-limit or CAPTCHA the instance — expect occasional failed searches and report them to the user (§5.2).
 
 ## 8. Configuration
 
-- `questions.json`: dimensions (options, terms, priors, traits, `anyPrior`, `alwaysAsk`, `matchIngredients`, `queryPosition`, `dropOrder`), trait questions, `baseTerms`
+- `questions.json`: dimensions (options, terms, priors, traits, `anyPrior`, `alwaysAsk`, `matchIngredients`, `queryPosition`, `dropOrder`) and trait questions
+- User settings (base search terms, Mealie connection) are not configuration: they are changed in the app (§6.2)
+- `Settings:Path`: the settings file. Default `data/settings.json` under the content root; `/data/settings.json` in the
+  Docker image
 - Quiz tuning (`Quiz:*`): `MaxQuestions`, `MaxTraitQuestions`, `MaxQuestionsPerDimension`, `ShortlistSize`, `SettledMass`, `MinGain`, `AnswerNoise`, `OptionYesNoise`, `OptionNoNoise`, `QuestionSpread`,
   `MinTerms`, `QueriesPerBatch`, `PlanSharpness`, `IngredientBoost`, `LikeFactor`, `SkipFactor`
 - SearXNG base URL, page budget, concurrency, timeouts and page size limit (`Search:*`)
@@ -311,8 +402,10 @@ No separate Application project yet; the use cases (next question, get a batch) 
 ## 10. Future ideas (not planned yet)
 
 - Self-hosting README: `docker compose` instructions, the config reference (§8), SearXNG notes (JSON format, upstream rate limits).
-- Mealie as a second `IRecipeSource` (config-enabled: URL + API token): search the user's instance via its API, map recipes
+- An "Add to Mealie" button on recipe results, using the saved connection (§6.2).
+- Mealie as a second `IRecipeSource`, using the same connection: search the user's instance via its API, map recipes
   onto `Candidate` with URLs pointing into Mealie, and mark their source so they can rank ahead of web results.
+- A login, needed before the app could be reachable from the internet.
 - Using Mealie tags as a taxonomy source.
 - Structured recipe APIs (e.g. TheMealDB) as additional sources.
 - Context priors: time of day, season, weekday shift option priors before any question (soup on winter evenings).

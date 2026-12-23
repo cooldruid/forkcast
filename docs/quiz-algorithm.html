@@ -62,7 +62,7 @@ dl{margin:0 0 12px}dt{font-weight:600}dd{margin:0 0 6px;color:var(--mut)}
 </head>
 <body>
 <div class="top"><h1>How the Forkcast quiz works</h1><p>Scroll right to follow the process, or jump to a part. Code is shortened where you see “…”.</p>
-<nav aria-label="Parts"><a href="#start">Start</a><a href="#setup">Setup: 1–2</a><a href="#quiz">Quiz loop: 3–8</a><a href="#recipes">Recipe loop: 9–15</a><a href="#settings">Settings</a></nav></div>
+<nav aria-label="Parts"><a href="#start">Start</a><a href="#setup">Setup: 1–2</a><a href="#quiz">Quiz loop: 3–8</a><a href="#recipes">Recipe loop: 9–15</a><a href="#settings">Reference</a></nav></div>
 <main><div class="phase " id="start"><header><h2>Start here</h2><p>The idea, the words, and the example</p></header><div class="row"><section class="step intro" style="width:380px"><h3>How to read this</h3>
 <p>Read from left to right. The quiz works out what you feel like eating, one part of the meal at a time, and then turns that into web searches.</p>
 <p>The dashed frames are <b>loops</b>. The bar along the bottom of each shows where it returns to.</p>
@@ -73,10 +73,10 @@ dl{margin:0 0 12px}dt{font-weight:600}dd{margin:0 0 6px;color:var(--mut)}
 <p>The quiz asked these itself. It stopped after 10 of 16 possible questions.</p>
 <div class="ex"><strong>In the example</strong><p>Steps 1 to 8 explain how those 10 questions were chosen. Steps 9 to 15 show the 10 recipes found, and what happens after two swipes.</p></div>
 <div class="why"><strong>Why</strong><p>Yellow boxes like this one give the reason for a design choice.</p></div></section></div></div><div class="ar" aria-hidden="true">→</div><div class="phase " id="setup"><header><h2>Setup</h2><p>Runs once, when the server starts</p></header><div class="row"><section class="step" id="s1" style="width:460px"><h3><span>1</span>Load the question catalog</h3>
-<p>Everything the quiz knows about food is in one config file. It has three parts:</p>
+<p>Everything the quiz knows about food is in one config file. It has two parts:</p>
 <ul><li><b>Dimensions</b> with their options. Each option has search <b>terms</b> and <b>trait scores</b> from 0 to 1. Traits link a vague answer to concrete options.</li>
-<li><b>Trait questions</b>, which ask about a feeling, such as “Something you can eat with your hands?”</li>
-<li><b>Base terms</b> added to every search. Here it is just “vegan”.</li></ul>
+<li><b>Trait questions</b>, which ask about a feeling, such as “Something you can eat with your hands?”</li></ul>
+<p><b>Base terms</b>, the words added to every search, are not in this file. You set them on the app’s Settings screen, and they start empty. In the example they are just “vegan”.</p>
 <figure><figcaption>questions.json</figcaption><pre><code>{"id": "sandwich", "label": "Sandwich / wrap", "text": "A sandwich or wrap?", "terms": ["sandwich", "wrap"], "traits": {"warm": 0.4, "light": 0.5, "handheld": 1, …}},
 …
 "anyPrior": 4,
@@ -106,7 +106,7 @@ if (question.AnyPrior is not null)
   "positiveIngredients": [],
   "negativeIngredients": [],
   "seed": 7
-}</code></pre></figure><div class="why"><strong>Why</strong><p>The server remembers nothing between requests. “Back” simply removes the last answer and asks again, and the seed makes the question the same as before.</p></div><div class="ex"><strong>In the example</strong><p>This is the request that produced question 3. The user has answered “I don’t know” to comfort food and “yes” to handheld.</p></div></section><div class="ar" aria-hidden="true">→</div><section class="step" id="s4" style="width:780px"><h3><span>4</span>Update each list</h3>
+}</code></pre></figure><div class="why"><strong>Why</strong><p>The server remembers nothing about your session between requests. “Back” simply removes the last answer and asks again, and the seed makes the question the same as before.</p></div><div class="ex"><strong>In the example</strong><p>This is the request that produced question 3. The user has answered “I don’t know” to comfort food and “yes” to handheld.</p></div></section><div class="ar" aria-hidden="true">→</div><section class="step" id="s4" style="width:780px"><h3><span>4</span>Update each list</h3>
 <p>Each list starts from its priors and is multiplied by a factor for every piece of evidence. A factor near 1 keeps a value in play, a small one pushes it down, and 0 removes it. An option answer changes only its own dimension. A trait answer changes all of them.</p>
 <div class="cols"><div>
 <h4>Trait answers are soft</h4>
@@ -225,7 +225,7 @@ factor *= isYes ? yes : 1 - yes;</code></pre></figure></div><div><h4>Choose the 
     .OrderByDescending(c => c.Score)
     .Prepend(best)
 …
-Math.Log(random.NextDouble()) / Math.Pow(score, options.PlanSharpness));</code></pre></figure><p>Each combination becomes search text: base terms, its first search word for each value, and the first 2 wanted ingredients, then “recipe”.</p></div></div>
+Math.Log(random.NextDouble()) / Math.Pow(score, options.PlanSharpness));</code></pre></figure><p>Each combination becomes search text: the base terms from your settings, its first search word for each value, and the first 2 wanted ingredients, then “recipe”.</p></div></div>
 <p><b>Backup searches.</b> If fewer than 5 cards remain after step 12’s checks and the removal of duplicates and seen recipes, broader searches run one by one: the best combination with its values dropped in a fixed order (time, cuisine, format, main).</p>
 <div class="why"><strong>Why</strong><p>Searching only the top guess would give ten near-identical recipes. The random draws add variety and test other guesses.</p></div>
 <div class="ex"><strong>In the example</strong><p>The only trait answer that counts is handheld: yes. (“I don’t know” changes nothing.) The top 13 of the 20 combinations:</p>
@@ -327,7 +327,7 @@ var selections = matches.ToDictionary(m => m.Dimension.Question.Id, m => m.Optio
 <tr><td>3</td><td>Mexican Black Beans</td><td class="n">0.891</td><td>– · mexican · beans</td><td>vegan beans mexican</td></tr>
 <tr><td>4</td><td>Vegan Mexican Beans Taco and Tortilla Filler</td><td class="n">0.891</td><td>– · mexican · beans</td><td>vegan beans mexican</td></tr>
 <tr><td>5</td><td>Mexican Black Bean Stew (Vegan)</td><td class="n">0.840</td><td>stew · mexican · beans</td><td>vegan beans mexican</td></tr>
-</table></div><div class="out"><div class="ask">↙ <b>More like this:</b> back to step 9 with the swipes and a new round</div></div></section></div><div class="ret"><b>← Back to step 9</b><span>Swipes are added to the evidence, and the belief is rebuilt from the start.</span><b>From step 15</b></div></div><div class="ar"></div><div class="phase " id="settings"><header><h2>Reference</h2><p>What each number controls</p></header><div class="row"><section class="step" style="width:560px"><h3>Settings you can tune</h3><p>These are under <code>Quiz</code>, <code>Search</code> and <code>Selection</code> in <code>appsettings.json</code>.</p><table><tr><th>Setting</th><th>Value</th><th>Step</th><th>Effect if raised</th></tr>
+</table></div><div class="out"><div class="ask">↙ <b>More like this:</b> back to step 9 with the swipes and a new round</div></div></section></div><div class="ret"><b>← Back to step 9</b><span>Swipes are added to the evidence, and the belief is rebuilt from the start.</span><b>From step 15</b></div></div><div class="ar"></div><div class="phase " id="settings"><header><h2>Reference</h2><p>What each number controls</p></header><div class="row"><section class="step" style="width:560px"><h3>Tuning values</h3><p>These are under <code>Quiz</code>, <code>Search</code> and <code>Selection</code> in <code>appsettings.json</code>.</p><table><tr><th>Setting</th><th>Value</th><th>Step</th><th>Effect if raised</th></tr>
 <tr><td>Quiz:MaxQuestions</td><td>16</td><td>8</td><td>Longer quiz</td></tr>
 <tr><td>Quiz:MaxTraitQuestions</td><td>3</td><td>6</td><td>More feeling questions before concrete ones</td></tr>
 <tr><td>Quiz:MaxQuestionsPerDimension</td><td>5</td><td>5</td><td>More questions on one dimension before giving up</td></tr>

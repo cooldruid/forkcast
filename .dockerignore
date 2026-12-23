@@ -2,6 +2,7 @@
 **/dist
 **/bin
 **/obj
+src/backend/Forkcast.Api/data
 .git
 .github
 docs

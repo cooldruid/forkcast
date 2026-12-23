@@ -63,7 +63,7 @@ public class BatchServiceTests
         Uri[] seen = [];
 
         // Act
-        var batch = await service.FindAsync(evidence, seen, 1, 0);
+        var batch = await service.FindAsync(evidence, [], seen, 1, 0);
 
         // Assert
         Assert.Equal(2, batch.Cards.Count);
@@ -81,7 +81,7 @@ public class BatchServiceTests
         Uri[] seen = [];
 
         // Act
-        var batch = await service.FindAsync(evidence, seen, 1, 0);
+        var batch = await service.FindAsync(evidence, [], seen, 1, 0);
 
         // Assert
         Assert.Equal(2, batch.Cards.Count);
@@ -103,7 +103,7 @@ public class BatchServiceTests
         Uri[] seen = [];
 
         // Act
-        var batch = await service.FindAsync(evidence, seen, 1, 0);
+        var batch = await service.FindAsync(evidence, [], seen, 1, 0);
 
         // Assert
         Assert.Equal(["Lentil Dish 1", "Lentil Dish 2"], batch.Cards.Select(c => c.Candidate.Title));
@@ -119,7 +119,7 @@ public class BatchServiceTests
         Uri[] seen = [Recipe(9).Url];
 
         // Act
-        var batch = await service.FindAsync(evidence, seen, 1, 0);
+        var batch = await service.FindAsync(evidence, [], seen, 1, 0);
 
         // Assert
         Assert.Single(batch.Cards);
@@ -137,7 +137,7 @@ public class BatchServiceTests
         Uri[] seen = [Recipe(1).Url];
 
         // Act
-        var batch = await service.FindAsync(evidence, seen, 1, 0);
+        var batch = await service.FindAsync(evidence, [], seen, 1, 0);
 
         // Assert
         Assert.Equal(["Lentil Dish 2", "Lentil Dish 3"], batch.Cards.Select(c => c.Candidate.Title));
@@ -153,7 +153,7 @@ public class BatchServiceTests
         Uri[] seen = [];
 
         // Act
-        var batch = await service.FindAsync(evidence, seen, 1, 0);
+        var batch = await service.FindAsync(evidence, [], seen, 1, 0);
 
         // Assert
         Assert.Empty(batch.Cards);
@@ -168,7 +168,7 @@ public class BatchServiceTests
         var service = CreateService(source, catalog);
 
         // Act
-        await service.FindAsync(new Evidence(), [], 1, 0);
+        await service.FindAsync(new Evidence(), [], [], 1, 0);
 
         // Assert
         var queries = Assert.Single(source.Queries);
@@ -186,7 +186,7 @@ public class BatchServiceTests
         var service = CreateService(source, catalog);
 
         // Act
-        var batch = await service.FindAsync(new Evidence(), [], 1, 0);
+        var batch = await service.FindAsync(new Evidence(), [], [], 1, 0);
 
         // Assert
         var beans = Assert.Single(batch.Cards, c => c.Candidate.Title == "Bean Stew");
@@ -205,7 +205,7 @@ public class BatchServiceTests
         var evidence = new Evidence { NegativeIngredients = ["lentils"] };
 
         // Act
-        var exception = await Record.ExceptionAsync(() => service.FindAsync(evidence, [], 1, 0));
+        var exception = await Record.ExceptionAsync(() => service.FindAsync(evidence, [], [], 1, 0));
 
         // Assert
         Assert.IsType<ContradictoryAnswersException>(exception);
@@ -222,7 +222,7 @@ public class BatchServiceTests
         Uri[] seen = [];
 
         // Act
-        var batch = await service.FindAsync(new Evidence(), seen, 1, 0);
+        var batch = await service.FindAsync(new Evidence(), [], seen, 1, 0);
 
         // Assert
         Assert.Equal(
@@ -241,7 +241,7 @@ public class BatchServiceTests
         Uri[] seen = [];
 
         // Act
-        var batch = await service.FindAsync(new Evidence(), seen, 1, 0);
+        var batch = await service.FindAsync(new Evidence(), [], seen, 1, 0);
 
         // Assert
         var query = batch.Trace!.Queries[0];
@@ -259,7 +259,7 @@ public class BatchServiceTests
         var service = CreateService(source, catalog);
 
         // Act
-        var batch = await service.FindAsync(new Evidence(), [], 1, 0);
+        var batch = await service.FindAsync(new Evidence(), [], [], 1, 0);
 
         // Assert
         var card = Assert.Single(batch.Cards);
@@ -277,7 +277,7 @@ public class BatchServiceTests
         var service = CreateService(source, catalog);
 
         // Act
-        var batch = await service.FindAsync(new Evidence(), [], 1, 0);
+        var batch = await service.FindAsync(new Evidence(), [], [], 1, 0);
 
         // Assert
         var card = Assert.Single(batch.Cards);
@@ -293,7 +293,7 @@ public class BatchServiceTests
         var evidence = new Evidence { PositiveIngredients = ["dinner"] };
 
         // Act
-        var batch = await service.FindAsync(evidence, [], 1, 0);
+        var batch = await service.FindAsync(evidence, [], [], 1, 0);
 
         // Assert
         var card = Assert.Single(batch.Cards);
@@ -326,7 +326,7 @@ public class BatchServiceTests
         var evidence = new Evidence { Answers = [new QuizAnswer("time:quick", AnswerValues.Yes)] };
 
         // Act
-        var batch = await service.FindAsync(evidence, [], 1, 0);
+        var batch = await service.FindAsync(evidence, [], [], 1, 0);
 
         // Assert
         var card = Assert.Single(batch.Cards);
@@ -342,7 +342,7 @@ public class BatchServiceTests
         var service = CreateService(source);
 
         // Act
-        var batch = await service.FindAsync(new Evidence(), [], 1, 0);
+        var batch = await service.FindAsync(new Evidence(), [], [], 1, 0);
 
         // Assert
         var lentils = batch.Trace!.Candidates[0];
@@ -350,5 +350,21 @@ public class BatchServiceTests
         Assert.Equal(1.0 / 3, lentils.Score, 9);
         Assert.Empty(batch.Trace.Candidates[1].Matched);
         Assert.Equal(0, batch.Trace.Candidates[1].Score);
+    }
+
+    [Fact]
+    public async Task FindAsync_BaseTermsNotInRecipe_SearchesWithThemAndKeepsTheRecipe()
+    {
+        // Arrange
+        var source = new StubRecipeSource(_ => [Recipe(1), Recipe(2)]);
+        var service = CreateService(source);
+        string[] baseTerms = ["vegan"];
+
+        // Act
+        var batch = await service.FindAsync(new Evidence(), baseTerms, [], 1, 0);
+
+        // Assert
+        Assert.All(source.Queries.SelectMany(q => q), query => Assert.StartsWith("vegan ", query));
+        Assert.Equal(2, batch.Cards.Count);
     }
 }

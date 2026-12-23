@@ -84,8 +84,8 @@ public class QueryPlannerTests
         var planner = CreatePlanner();
 
         // Act
-        var first = planner.Plan(Uniform(), new Evidence(), 42, 3);
-        var second = planner.Plan(Uniform(), new Evidence(), 42, 3);
+        var first = planner.Plan(Uniform(), new Evidence(), [], 42, 3);
+        var second = planner.Plan(Uniform(), new Evidence(), [], 42, 3);
 
         // Assert
         Assert.Equal(first.Queries.Select(q => q.Text), second.Queries.Select(q => q.Text));
@@ -101,7 +101,7 @@ public class QueryPlannerTests
 
         // Act
         var firstQueries = Enumerable.Range(0, 20)
-            .Select(seed => planner.Plan(Uniform(catalog), new Evidence(), seed, 0).Queries[0].Text)
+            .Select(seed => planner.Plan(Uniform(catalog), new Evidence(), [], seed, 0).Queries[0].Text)
             .ToList();
 
         // Assert
@@ -116,7 +116,7 @@ public class QueryPlannerTests
         var planner = CreatePlanner(catalog: catalog);
 
         // Act
-        var plans = Enumerable.Range(0, 10).Select(round => planner.Plan(Uniform(catalog), new Evidence(), 42, round)).ToList();
+        var plans = Enumerable.Range(0, 10).Select(round => planner.Plan(Uniform(catalog), new Evidence(), [], 42, round)).ToList();
 
         // Assert
         Assert.True(plans.Select(p => string.Join('|', p.Queries.Select(q => q.Text))).Distinct().Count() > 1);
@@ -131,7 +131,7 @@ public class QueryPlannerTests
         var planner = CreatePlanner(Options with { QueriesPerBatch = 1000 }, catalog);
 
         // Act
-        var plan = planner.Plan(Uniform(catalog), new Evidence(), 1, 0);
+        var plan = planner.Plan(Uniform(catalog), new Evidence(), [], 1, 0);
 
         // Assert
         Assert.InRange(plan.Queries.Count, 1, 27);
@@ -146,7 +146,7 @@ public class QueryPlannerTests
         var belief = TestBeliefs.Create(catalog, Peaked("format", "cuisine", "main"));
 
         // Act
-        var plan = planner.Plan(belief, new Evidence(), 1, 0);
+        var plan = planner.Plan(belief, new Evidence(), [], 1, 0);
 
         // Assert
         string[] shortlisted = ["0", "1", "2"];
@@ -169,7 +169,7 @@ public class QueryPlannerTests
         });
 
         // Act
-        var plan = planner.Plan(belief, new Evidence(), 1, 0);
+        var plan = planner.Plan(belief, new Evidence(), [], 1, 0);
 
         // Assert
         Assert.All(plan.Queries, q => Assert.Equal("format4", q.Selections["format"].Id));
@@ -184,7 +184,7 @@ public class QueryPlannerTests
         var belief = TestBeliefs.Create(catalog, new() { ["time"] = [9, 1] });
 
         // Act
-        var plan = planner.Plan(belief, new Evidence(), 1, 0);
+        var plan = planner.Plan(belief, new Evidence(), [], 1, 0);
 
         // Assert
         Assert.All(plan.Queries, q => Assert.Equal("quick", q.Selections["time"].Id));
@@ -200,7 +200,7 @@ public class QueryPlannerTests
         var belief = TestBeliefs.Create(catalog, new() { ["time"] = [3, 7] });
 
         // Act
-        var plan = planner.Plan(belief, new Evidence(), 1, 0);
+        var plan = planner.Plan(belief, new Evidence(), [], 1, 0);
 
         // Assert
         Assert.All(plan.Queries.Concat(plan.Fallbacks), q => Assert.False(q.Selections.ContainsKey("time")));
@@ -215,7 +215,7 @@ public class QueryPlannerTests
         var planner = CreatePlanner(Options with { QueriesPerBatch = 1 }, catalog);
 
         // Act
-        var plans = Enumerable.Range(0, 10).Select(seed => planner.Plan(Uniform(catalog), evidence, seed, 0)).ToList();
+        var plans = Enumerable.Range(0, 10).Select(seed => planner.Plan(Uniform(catalog), evidence, [], seed, 0)).ToList();
 
         // Assert
         Assert.All(plans, p => Assert.Equal("mexican sandwich recipe", p.Queries[0].Text));
@@ -229,7 +229,7 @@ public class QueryPlannerTests
         var options = Options with { MinTerms = 2, QueriesPerBatch = 10 };
 
         // Act
-        var plan = CreatePlanner(options, catalog).Plan(Uniform(catalog), new Evidence(), 1, 0);
+        var plan = CreatePlanner(options, catalog).Plan(Uniform(catalog), new Evidence(), [], 1, 0);
 
         // Assert
         Assert.Equal(["main0 recipe", "main1 recipe"], plan.Queries.Select(q => q.Text).Order());
@@ -243,7 +243,7 @@ public class QueryPlannerTests
         var belief = TestBeliefs.Create(catalog, new() { ["main"] = [0, 0, 1] });
 
         // Act
-        var plan = CreatePlanner(Options with { MinTerms = 1 }, catalog).Plan(belief, new Evidence(), 1, 0);
+        var plan = CreatePlanner(Options with { MinTerms = 1 }, catalog).Plan(belief, new Evidence(), [], 1, 0);
 
         // Assert
         var query = Assert.Single(plan.Queries);
@@ -264,7 +264,7 @@ public class QueryPlannerTests
         });
 
         // Act
-        var plans = Enumerable.Range(0, 20).Select(round => planner.Plan(belief, new Evidence(), 7, round)).ToList();
+        var plans = Enumerable.Range(0, 20).Select(round => planner.Plan(belief, new Evidence(), [], 7, round)).ToList();
 
         // Assert
         Assert.All(plans, p => Assert.Equal("quick lentils soup recipe", p.Queries[0].Text));
@@ -278,7 +278,7 @@ public class QueryPlannerTests
         var belief = TestBeliefs.Create(catalog, Peaked("format", "cuisine", "main"));
 
         // Act
-        var plan = CreatePlanner(Options with { QueriesPerBatch = 6 }, catalog).Plan(belief, new Evidence(), 5, 0);
+        var plan = CreatePlanner(Options with { QueriesPerBatch = 6 }, catalog).Plan(belief, new Evidence(), [], 5, 0);
 
         // Assert
         Assert.Equal(plan.Queries.Select(q => q.Weight).OrderDescending(), plan.Queries.Select(q => q.Weight));
@@ -304,7 +304,7 @@ public class QueryPlannerTests
         var options = new QuizOptions { MinTerms = 1, QueriesPerBatch = 2 };
 
         // Act
-        var plan = CreatePlanner(options, catalog).Plan(Uniform(catalog), new Evidence(), 1, 0);
+        var plan = CreatePlanner(options, catalog).Plan(Uniform(catalog), new Evidence(), [], 1, 0);
 
         // Assert
         Assert.Equal("beans recipe", Assert.Single(plan.Queries).Text);
@@ -323,7 +323,7 @@ public class QueryPlannerTests
         });
 
         // Act
-        var plan = CreatePlanner(options).Plan(belief, new Evidence(), 1, 0);
+        var plan = CreatePlanner(options).Plan(belief, new Evidence(), [], 1, 0);
 
         // Assert
         var query = Assert.Single(plan.Queries);
@@ -338,7 +338,7 @@ public class QueryPlannerTests
         var evidence = new Evidence { PositiveIngredients = ["spinach"] };
 
         // Act
-        var plan = CreatePlanner().Plan(Uniform(), evidence, 1, 0);
+        var plan = CreatePlanner().Plan(Uniform(), evidence, [], 1, 0);
 
         // Assert
         Assert.All(plan.Queries, q => Assert.Contains("spinach", q.Text));
@@ -357,7 +357,7 @@ public class QueryPlannerTests
         });
 
         // Act
-        var plan = CreatePlanner(Options with { QueriesPerBatch = 1 }).Plan(belief, new Evidence(), 1, 0);
+        var plan = CreatePlanner(Options with { QueriesPerBatch = 1 }).Plan(belief, new Evidence(), [], 1, 0);
 
         // Assert
         Assert.Equal("quick lentils soup recipe", Assert.Single(plan.Queries).Text);
@@ -376,7 +376,7 @@ public class QueryPlannerTests
             ["main"] = [30, 30, 1],
         });
         int CountSaladQueries(double sharpness) => Enumerable.Range(0, 100)
-            .Select(round => CreatePlanner(Options with { PlanSharpness = sharpness, QueriesPerBatch = 2 }).Plan(belief, new Evidence(), 7, round))
+            .Select(round => CreatePlanner(Options with { PlanSharpness = sharpness, QueriesPerBatch = 2 }).Plan(belief, new Evidence(), [], 7, round))
             .Sum(p => p.Queries.Count(q => q.Selections.TryGetValue("format", out var format) && format.Id == "salad"));
 
         // Act
@@ -397,7 +397,7 @@ public class QueryPlannerTests
 
         // Act
         var firstQueries = Enumerable.Range(0, 40)
-            .Select(seed => planner.Plan(belief, new Evidence(), seed, 0).Queries[0].Text)
+            .Select(seed => planner.Plan(belief, new Evidence(), [], seed, 0).Queries[0].Text)
             .ToList();
 
         // Assert
@@ -414,7 +414,7 @@ public class QueryPlannerTests
         var planner = CreatePlanner(Options with { QueriesPerBatch = 10 }, catalog);
 
         // Act
-        var plan = planner.Plan(belief, evidence, 1, 0);
+        var plan = planner.Plan(belief, evidence, [], 1, 0);
 
         // Assert
         var mexicanSandwich = Assert.Single(plan.Queries, q => q.Text == "mexican sandwich recipe");
@@ -444,7 +444,7 @@ public class QueryPlannerTests
         var planner = CreatePlanner(Options with { MinTerms = 1, QueriesPerBatch = 2 }, catalog);
 
         // Act
-        var plan = planner.Plan(belief, evidence, 1, 0);
+        var plan = planner.Plan(belief, evidence, [], 1, 0);
 
         // Assert
         var rice = Assert.Single(plan.Queries, q => q.Text == "rice recipe");
@@ -460,7 +460,7 @@ public class QueryPlannerTests
         var planner = CreatePlanner(Options with { MinTerms = 1, QueriesPerBatch = 1000 }, catalog);
 
         // Act
-        var plan = planner.Plan(belief, new Evidence(), 1, 0);
+        var plan = planner.Plan(belief, new Evidence(), [], 1, 0);
 
         // Assert
         Assert.All(plan.Queries, q => Assert.Contains(q.Selections.Keys, k => k != "time"));

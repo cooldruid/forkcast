@@ -1,11 +1,13 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MotionConfig } from 'motion/react'
 import { DebugPanel } from './components/diagnostics/DebugPanel'
 import { LoadingScreen } from './components/LoadingScreen'
 import { QuizScreen } from './components/QuizScreen'
 import { ResultsScreen } from './components/ResultsScreen'
+import { SettingsScreen } from './components/SettingsScreen'
 import { Snackbar } from './components/Snackbar'
 import { SwipeScreen } from './components/SwipeScreen'
+import type { Phase } from './session/Phase'
 import { useSession } from './session/useSession'
 
 export default function App() {
@@ -22,21 +24,54 @@ export default function App() {
     dismissError,
   } = useSession()
 
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const settingsButton = useRef<HTMLButtonElement>(null)
+  const openedFrom = useRef<{ phase: Phase; scrollY: number } | null>(null)
+
   useEffect(() => {
-    window.scrollTo(0, 0)
+    if (!openedFrom.current) {
+      window.scrollTo(0, 0)
+    }
   }, [session.phase])
+
+  useEffect(() => {
+    const from = openedFrom.current
+    if (settingsOpen || !from) {
+      return
+    }
+    openedFrom.current = null
+    window.scrollTo(0, from.phase === session.phase ? from.scrollY : 0)
+    settingsButton.current?.focus({ preventScroll: true })
+  }, [settingsOpen, session.phase])
+
+  function openSettings() {
+    openedFrom.current = { phase: session.phase, scrollY: window.scrollY }
+    setSettingsOpen(true)
+  }
 
   return (
     <MotionConfig reducedMotion="user">
       <header className="app-header">
         <span className="brand">Forkcast</span>
-        {(session.phase !== 'quiz' || session.answers.length > 0) && (
-          <button type="button" className="link-button" onClick={startOver}>
-            Start over
+        <div className="header-actions">
+          {!settingsOpen && (session.phase !== 'quiz' || session.answers.length > 0) && (
+            <button type="button" className="link-button" onClick={startOver}>
+              Start over
+            </button>
+          )}
+          <button
+            ref={settingsButton}
+            type="button"
+            className="link-button"
+            hidden={settingsOpen}
+            onClick={openSettings}
+          >
+            Settings
           </button>
-        )}
+        </div>
       </header>
-      <main>
+      {settingsOpen && <SettingsScreen onClose={() => setSettingsOpen(false)} onError={raiseError} />}
+      <main hidden={settingsOpen} inert={settingsOpen}>
         {session.phase === 'quiz' && (
           <QuizScreen
             key={session.seed}
@@ -44,6 +79,7 @@ export default function App() {
             positiveIngredients={session.positiveIngredients}
             negativeIngredients={session.negativeIngredients}
             seed={session.seed}
+            paused={settingsOpen}
             onAnswer={answer}
             onBack={back}
             onIngredientsChanged={changeIngredients}
@@ -53,7 +89,12 @@ export default function App() {
         )}
         {session.phase === 'fetching' && <LoadingScreen text="Finding recipes…" />}
         {session.phase === 'swiping' && (
-          <SwipeScreen cards={session.cards} position={session.position} onSwipe={swipe} />
+          <SwipeScreen
+            cards={session.cards}
+            position={session.position}
+            paused={settingsOpen}
+            onSwipe={swipe}
+          />
         )}
         {session.phase === 'results' && (
           <ResultsScreen session={session} onMore={fetchMore} onStartOver={startOver} />

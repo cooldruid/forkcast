@@ -22,7 +22,6 @@ public class QuestionCatalogLoaderTests
         var catalog = QuestionCatalogLoader.Parse(json);
 
         // Assert
-        Assert.Empty(catalog.BaseTerms);
         Assert.Equal(["x"], Assert.Single(Assert.Single(catalog.Questions).Options).Terms);
     }
 
@@ -56,16 +55,16 @@ public class QuestionCatalogLoaderTests
     }
 
     [Fact]
-    public void Parse_JsonWithBaseTerms_ReturnsThem()
+    public void Parse_JsonWithBaseTerms_ThrowsJsonException()
     {
         // Arrange
         using var json = ToStream(ValidJson.Replace("{ \"questions\"", "{ \"baseTerms\": [\"vegan\"], \"questions\""));
 
         // Act
-        var catalog = QuestionCatalogLoader.Parse(json);
+        var exception = Record.Exception(() => QuestionCatalogLoader.Parse(json));
 
         // Assert
-        Assert.Equal(["vegan"], catalog.BaseTerms);
+        Assert.IsType<JsonException>(exception);
     }
 
     [Fact]
