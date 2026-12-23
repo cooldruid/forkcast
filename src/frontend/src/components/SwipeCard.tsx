@@ -10,10 +10,11 @@ const SWIPE_VELOCITY = 500
 
 interface SwipeCardProps {
   card: Card
+  paused: boolean
   onSwipe: (liked: boolean) => void
 }
 
-export function SwipeCard({ card, onSwipe }: SwipeCardProps) {
+export function SwipeCard({ card, paused, onSwipe }: SwipeCardProps) {
   const x = useMotionValue(0)
   const rotate = useTransform(x, [-300, 300], [-15, 15])
   const likeOpacity = useTransform(x, [20, SWIPE_DISTANCE], [0, 1])
@@ -40,7 +41,7 @@ export function SwipeCard({ card, onSwipe }: SwipeCardProps) {
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
-      if (event.repeat) {
+      if (paused || event.repeat) {
         return
       }
       if (event.key === 'ArrowRight') {

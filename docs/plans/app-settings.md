@@ -175,7 +175,7 @@ request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", connecti
 - **Migration:** none.
 - **Done when:** every row returns its status and message, and no log line or response contains the token.
 
-### Phase 5: settings screen
+### Phase 5: settings screen ✓
 
 - **Files:** `src/frontend/src/components/SettingsScreen.tsx`, `src/settings/parseBaseTerms.ts`, `src/api/` (types,
   `client.ts`), `App.tsx`, `index.css`.

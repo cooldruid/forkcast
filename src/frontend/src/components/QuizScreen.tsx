@@ -20,6 +20,7 @@ interface QuizScreenProps {
   positiveIngredients: string[]
   negativeIngredients: string[]
   seed: number
+  paused: boolean
   onAnswer: (questionId: string, value: AnswerValue) => void
   onBack: () => void
   onIngredientsChanged: (positiveIngredients: string[], negativeIngredients: string[]) => void
@@ -32,6 +33,7 @@ export function QuizScreen({
   positiveIngredients,
   negativeIngredients,
   seed,
+  paused,
   onAnswer,
   onBack,
   onIngredientsChanged,
@@ -72,7 +74,7 @@ export function QuizScreen({
   const done = !loading && loaded.step !== null && loaded.step.question === null
 
   useEffect(() => {
-    if (done && loaded.request !== firstRequest.current) {
+    if (!paused && done && loaded.request !== firstRequest.current) {
       onShowMe(positiveIngredients, negativeIngredients)
     }
   })

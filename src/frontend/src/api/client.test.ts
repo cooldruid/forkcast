@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { clearDebugState, getDebugState } from '../diagnostics/debugStore'
 import { GENERIC_MESSAGE } from '../errors/toMessage'
 import { UserError } from '../errors/UserError'
-import { fetchBatch, fetchNextQuestion } from './client'
+import { fetchBatch, fetchNextQuestion, fetchSettings, saveSettings, testMealieConnection } from './client'
 import type { BatchTrace } from './diagnostics/BatchTrace'
 import type { QuizTrace } from './diagnostics/QuizTrace'
 
@@ -132,5 +132,78 @@ describe('client', () => {
 
     // Assert
     expect(getDebugState().latest).toBeNull()
+  })
+
+  test('fetchSettings_SavedSettings_ReturnsThem', async () => {
+    // Arrange
+    const settings = { baseTerms: ['vegan'], mealie: { url: 'http://mealie.lan:9000/', hasToken: true } }
+    let url = ''
+    vi.stubGlobal('fetch', async (requestUrl: string) => {
+      url = requestUrl
+      return new Response(JSON.stringify(settings), { status: 200 })
+    })
+
+    // Act
+    const loaded = await fetchSettings(new AbortController().signal)
+
+    // Assert
+    expect(url).toBe('/api/settings')
+    expect(loaded).toEqual(settings)
+  })
+
+  test('saveSettings_RemovedConnection_PutsBothFields', async () => {
+    // Arrange
+    let url = ''
+    let method: string | undefined
+    let body: unknown = null
+    vi.stubGlobal('fetch', async (requestUrl: string, init: RequestInit) => {
+      url = requestUrl
+      method = init.method
+      body = JSON.parse(init.body as string)
+      return new Response(JSON.stringify({ baseTerms: [], mealie: null }), { status: 200 })
+    })
+
+    // Act
+    await saveSettings({ baseTerms: [], mealie: null }, new AbortController().signal)
+
+    // Assert
+    expect(url).toBe('/api/settings')
+    expect(method).toBe('PUT')
+    expect(body).toEqual({ baseTerms: [], mealie: null })
+  })
+
+  test('testMealieConnection_ValidConnection_ReturnsUserName', async () => {
+    // Arrange
+    let url = ''
+    let body: unknown = null
+    vi.stubGlobal('fetch', async (requestUrl: string, init: RequestInit) => {
+      url = requestUrl
+      body = JSON.parse(init.body as string)
+      return new Response(JSON.stringify({ userName: 'vasil' }), { status: 200 })
+    })
+
+    // Act
+    const result = await testMealieConnection({ url: 'http://mealie.lan' }, new AbortController().signal)
+
+    // Assert
+    expect(url).toBe('/api/settings/mealie/test')
+    expect(body).toEqual({ url: 'http://mealie.lan' })
+    expect(result).toEqual({ userName: 'vasil' })
+  })
+
+  test('testMealieConnection_RejectedToken_ThrowsServerMessage', async () => {
+    // Arrange
+    vi.stubGlobal('fetch', async () =>
+      new Response(JSON.stringify({ detail: "Mealie didn't accept the API token." }), {
+        status: 422,
+        headers: { 'Content-Type': 'application/problem+json' },
+      }))
+
+    // Act
+    const error = await testMealieConnection({ url: 'http://mealie.lan', token: 'x' }, new AbortController().signal)
+      .catch((reason: unknown) => reason)
+
+    // Assert
+    expect(error).toEqual(new UserError("Mealie didn't accept the API token."))
   })
 })
