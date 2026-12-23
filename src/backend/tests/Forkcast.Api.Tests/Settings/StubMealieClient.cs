@@ -14,4 +14,15 @@ internal sealed class StubMealieClient(MealieFailure? failure = null) : IMealieC
             ? throw new MealieConnectionException(value, "The stub failed.")
             : Task.FromResult("anna");
     }
+
+    public Task<bool> HasRecipeAsync(MealieConnection connection, Uri recipeUrl, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<string> ImportRecipeAsync(
+        MealieConnection connection, Uri recipeUrl, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task TagRecipeAsync(
+        MealieConnection connection, string slug, string tag, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
 }

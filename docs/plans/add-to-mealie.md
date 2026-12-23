@@ -50,7 +50,7 @@ The address must be an absolute http(s) URL without user info, of at most 2,000 
 
 The implementer and reviewer take one phase at a time. Each ends with green tests and one commit.
 
-### Phase 1: look up, import and tag in the Mealie client
+### Phase 1: look up, import and tag in the Mealie client ✓
 
 The port and its only implementation change together, or the solution doesn't build.
 

@@ -7,4 +7,7 @@ public enum MealieFailure
     TokenRejected,
     Redirected,
     NotMealie,
+    ImportFailed,
+    ImportTimedOut,
+    TaggingFailed,
 }
