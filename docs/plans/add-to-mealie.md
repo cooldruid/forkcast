@@ -108,7 +108,7 @@ public async Task<bool> AddAsync(Uri recipeUrl, CancellationToken cancellationTo
 - **Spillover:** `StubMealieClient`. **Migration:** none, no stored data changes.
 - **Done when:** tests pass and the tests of `TestAsync` are unchanged.
 
-### Phase 2: API endpoint (checkpoint)
+### Phase 2: API endpoint (checkpoint) ✓
 
 - **Files:** `Forkcast.Api/Mealie/` (new): `MealieEndpoints`, `AddRecipeRequest`, `AddRecipeResponse`;
   `ApiExceptionHandler`; `Program.cs`.
