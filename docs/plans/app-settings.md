@@ -209,7 +209,7 @@ request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", connecti
 - **Migration:** none.
 - **Done when:** the docs match the app, and settings survive `docker compose up -d --force-recreate`.
 
-### Phase 7: untrusted certificates and Docker networks
+### Phase 7: untrusted certificates and Docker networks ✓
 
 - **Files:** `MealieConnection`, `MealieUpdate`, `SettingsService`; the settings requests and responses; `MealieClient` and
   `AddMealieClient`; `ApiExceptionHandler` (message); `MealieFields.tsx`, `src/api/` types, `buildMealieUpdate.ts`;
@@ -228,8 +228,8 @@ public bool AllowUntrustedCertificates { get; init; }
   connection that was opened without the check. Nothing else in the app skips certificate checks.
 - The token rule: the saved token is reused only if the URL is the same and the checkbox isn't being turned on. Turning it
   off keeps the token.
-- The TLS failure message points to the checkbox: "Couldn't make a secure connection to that address. If Mealie uses a
-  self-signed certificate, allow untrusted certificates."
+- The TLS failure message points to the checkbox (replaces the one in phase 4): "Couldn't make a secure connection to that address. Check that it uses
+  https, or allow untrusted certificates if its certificate is self-signed."
 - Settings screen: the checkbox under the URL with a one-line warning. The token placeholder follows the token rule, and
   changing the checkbox clears the test result. The address hint covers Docker: with Mealie on the same Docker network, use
   its service name, such as `http://mealie:9000`.

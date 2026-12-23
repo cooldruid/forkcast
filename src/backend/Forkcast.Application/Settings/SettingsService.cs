@@ -43,10 +43,17 @@ public sealed class SettingsService(ISettingsStore store)
 
         if (token is null && saved is not null && Normalize(saved.Url).AbsoluteUri == url.AbsoluteUri)
         {
-            token = saved.Token;
+            token = update.AllowUntrustedCertificates && !saved.AllowUntrustedCertificates
+                ? throw new MealieTokenRequiredException(allowingUntrustedCertificates: true)
+                : saved.Token;
         }
 
-        return new MealieConnection { Url = url, Token = token ?? throw new MealieTokenRequiredException() };
+        return new MealieConnection
+        {
+            Url = url,
+            Token = token ?? throw new MealieTokenRequiredException(),
+            AllowUntrustedCertificates = update.AllowUntrustedCertificates,
+        };
     }
 
     private static Uri Normalize(Uri url)

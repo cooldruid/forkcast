@@ -15,6 +15,9 @@ export function SettingsForm({ settings, onClose, onError }: SettingsFormProps) 
   const [baseTerms, setBaseTerms] = useState(settings.baseTerms.join(', '))
   const [url, setUrl] = useState(settings.mealie?.url ?? '')
   const [token, setToken] = useState('')
+  const [allowUntrustedCertificates, setAllowUntrustedCertificates] = useState(
+    settings.mealie?.allowUntrustedCertificates ?? false,
+  )
   const [saving, setSaving] = useState(false)
 
   async function save(event: FormEvent) {
@@ -24,7 +27,8 @@ export function SettingsForm({ settings, onClose, onError }: SettingsFormProps) 
     }
     setSaving(true)
     try {
-      await saveSettings(buildSettingsUpdate(baseTerms, url, token), new AbortController().signal)
+      const update = buildSettingsUpdate(baseTerms, url, token, allowUntrustedCertificates)
+      await saveSettings(update, new AbortController().signal)
       onClose()
     } catch (error) {
       setSaving(false)
@@ -48,9 +52,11 @@ export function SettingsForm({ settings, onClose, onError }: SettingsFormProps) 
         <MealieFields
           url={url}
           token={token}
+          allowUntrustedCertificates={allowUntrustedCertificates}
           saved={settings.mealie}
           onUrlChange={setUrl}
           onTokenChange={setToken}
+          onAllowUntrustedCertificatesChange={setAllowUntrustedCertificates}
           onError={onError}
         />
       </fieldset>

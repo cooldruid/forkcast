@@ -1,3 +1,4 @@
+using System.Net.Security;
 using Forkcast.Application.Mealie;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,20 +12,37 @@ public static class MealieServiceCollectionExtensions
 
     public static IServiceCollection AddMealieClient(this IServiceCollection services)
     {
-        services.AddHttpClient<IMealieClient, MealieClient>(client =>
+        AddNamedClient(services, MealieClient.StrictClientName, CreateHandler);
+        AddNamedClient(services, MealieClient.UntrustedCertificatesClientName, CreateUntrustedCertificatesHandler);
+        services.AddTransient<IMealieClient, MealieClient>();
+
+        return services;
+    }
+
+    private static void AddNamedClient(IServiceCollection services, string name, Func<SocketsHttpHandler> createHandler) =>
+        services.AddHttpClient(name, client =>
             {
                 client.Timeout = Timeout;
                 client.MaxResponseContentBufferSize = MaxResponseBytes;
                 client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
             })
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-            {
-                AllowAutoRedirect = false,
-                UseCookies = false,
-                UseProxy = false,
-            })
+            .ConfigurePrimaryHttpMessageHandler(createHandler)
             .RemoveAllLoggers();
 
-        return services;
+    private static SocketsHttpHandler CreateHandler() => new()
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false,
+        UseProxy = false,
+    };
+
+    private static SocketsHttpHandler CreateUntrustedCertificatesHandler()
+    {
+        var handler = CreateHandler();
+        handler.SslOptions = new SslClientAuthenticationOptions
+        {
+            RemoteCertificateValidationCallback = (_, _, _, _) => true,
+        };
+        return handler;
     }
 }

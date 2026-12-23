@@ -50,7 +50,43 @@ public sealed class SettingsEndpointsTests : IDisposable
         // Assert
         Assert.Equal(HttpStatusCode.OK, put.StatusCode);
         Assert.Equal(["vegan", "gluten free"], settings!.BaseTerms);
-        Assert.Equal(new MealieResponse("http://mealie.lan:9000/sub/", true), settings.Mealie);
+        Assert.Equal(new MealieResponse("http://mealie.lan:9000/sub/", true, false), settings.Mealie);
+    }
+
+    [Fact]
+    public async Task PutSettings_UntrustedCertificatesAllowed_ReturnsItOnNextGet()
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+        var mealie = new { url = "https://mealie.lan/", token = Token, allowUntrustedCertificates = true };
+
+        // Act
+        await client.PutAsJsonAsync("/api/settings", new { baseTerms = Array.Empty<string>(), mealie });
+        var response = await client.GetAsync("/api/settings");
+
+        // Assert
+        Assert.Equal(
+            """{"baseTerms":[],"mealie":{"url":"https://mealie.lan/","hasToken":true,"allowUntrustedCertificates":true}}""",
+            await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task PutSettings_TurningUntrustedCertificatesOnWithoutToken_ReturnsBadRequest()
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+        await client.PutAsJsonAsync("/api/settings", Body());
+        var mealie = new { url = Url, allowUntrustedCertificates = true };
+
+        // Act
+        var response = await client.PutAsJsonAsync("/api/settings", new { baseTerms = Array.Empty<string>(), mealie });
+
+        // Assert
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("Enter the API token again to allow untrusted certificates.", problem!.Detail);
+        Assert.Equal("mealie.token", Assert.Single(problem.Errors).Key);
+        Assert.False((await client.GetFromJsonAsync<SettingsResponse>("/api/settings"))!.Mealie!.AllowUntrustedCertificates);
     }
 
     [Fact]

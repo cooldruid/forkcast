@@ -8,6 +8,7 @@ public sealed class MealieRequest
 
     public string? Url { get; init; }
     public string? Token { get; init; }
+    public bool AllowUntrustedCertificates { get; init; }
 
     public void AddErrors(Dictionary<string, string[]> errors)
     {
@@ -26,7 +27,12 @@ public sealed class MealieRequest
         }
     }
 
-    public MealieUpdate ToUpdate() => new() { Url = new Uri(Url!), Token = Token };
+    public MealieUpdate ToUpdate() => new()
+    {
+        Url = new Uri(Url!),
+        Token = Token,
+        AllowUntrustedCertificates = AllowUntrustedCertificates,
+    };
 
     private static bool IsValidUrl(string? value) =>
         Uri.TryCreate(value, UriKind.Absolute, out var url)

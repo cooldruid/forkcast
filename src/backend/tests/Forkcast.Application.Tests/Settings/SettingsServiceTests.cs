@@ -12,7 +12,8 @@ public class SettingsServiceTests
 
     public SettingsServiceTests() => _service = new SettingsService(_store);
 
-    private static MealieUpdate Mealie(string url, string? token = null) => new() { Url = new Uri(url), Token = token };
+    private static MealieUpdate Mealie(string url, string? token = null, bool allowUntrusted = false) =>
+        new() { Url = new Uri(url), Token = token, AllowUntrustedCertificates = allowUntrusted };
 
     private static SettingsUpdate Update(MealieUpdate? mealie, params string[] baseTerms) =>
         new() { BaseTerms = baseTerms, Mealie = mealie };
@@ -154,5 +155,76 @@ public class SettingsServiceTests
 
         // Assert
         Assert.IsType<MealieTokenRequiredException>(exception);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_TurningUntrustedCertificatesOnWithoutToken_ThrowsAndSavesNothing()
+    {
+        // Arrange
+        var update = Update(Mealie("http://mealie.lan:9000/", allowUntrusted: true));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => _service.UpdateAsync(update, CancellationToken.None));
+
+        // Assert
+        Assert.True(Assert.IsType<MealieTokenRequiredException>(exception).AllowingUntrustedCertificates);
+        Assert.Equal(0, _store.Saves);
+    }
+
+    [Fact]
+    public async Task ResolveMealieAsync_TurningUntrustedCertificatesOnWithoutToken_Throws()
+    {
+        // Arrange
+        var update = Mealie("http://mealie.lan:9000/", allowUntrusted: true);
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => _service.ResolveMealieAsync(update, CancellationToken.None));
+
+        // Assert
+        Assert.IsType<MealieTokenRequiredException>(exception);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_TurningUntrustedCertificatesOnWithToken_SavesBoth()
+    {
+        // Arrange
+        var update = Update(Mealie("http://mealie.lan:9000/", "new-token", allowUntrusted: true));
+
+        // Act
+        await _service.UpdateAsync(update, CancellationToken.None);
+
+        // Assert
+        Assert.True(_store.Settings.Mealie!.AllowUntrustedCertificates);
+        Assert.Equal("new-token", _store.Settings.Mealie.Token);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task UpdateAsync_UntrustedCertificatesNotTurnedOn_KeepsSavedToken(bool wasAllowed, bool allowed)
+    {
+        // Arrange
+        _store.Settings = new AppSettings { Mealie = Saved with { AllowUntrustedCertificates = wasAllowed } };
+        var update = Update(Mealie("http://mealie.lan:9000/", allowUntrusted: allowed));
+
+        // Act
+        await _service.UpdateAsync(update, CancellationToken.None);
+
+        // Assert
+        Assert.Equal(Saved with { AllowUntrustedCertificates = allowed }, _store.Settings.Mealie);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_NewUrlAndUntrustedCertificatesWithoutToken_AsksForTheNewAddress()
+    {
+        // Arrange
+        var update = Update(Mealie("https://other.lan/", allowUntrusted: true));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => _service.UpdateAsync(update, CancellationToken.None));
+
+        // Assert
+        Assert.False(Assert.IsType<MealieTokenRequiredException>(exception).AllowingUntrustedCertificates);
     }
 }

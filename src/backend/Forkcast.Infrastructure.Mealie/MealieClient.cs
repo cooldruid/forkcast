@@ -6,8 +6,11 @@ using Forkcast.Application.Settings;
 
 namespace Forkcast.Infrastructure.Mealie;
 
-internal sealed class MealieClient(HttpClient client) : IMealieClient
+internal sealed class MealieClient(IHttpClientFactory clients) : IMealieClient
 {
+    public const string StrictClientName = "Mealie";
+    public const string UntrustedCertificatesClientName = "MealieUntrustedCertificates";
+
     public async Task<string> TestAsync(MealieConnection connection, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connection);
@@ -29,6 +32,9 @@ internal sealed class MealieClient(HttpClient client) : IMealieClient
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(connection.Url, "api/users/self"));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", connection.Token);
+
+        using var client = clients.CreateClient(
+            connection.AllowUntrustedCertificates ? UntrustedCertificatesClientName : StrictClientName);
 
         try
         {

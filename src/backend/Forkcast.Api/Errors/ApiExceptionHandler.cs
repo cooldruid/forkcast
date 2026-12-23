@@ -21,6 +21,9 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problemDetails) :
             ContradictoryAnswersException => (
                 StatusCodes.Status422UnprocessableEntity,
                 "Those answers rule out every option. Try going back and changing one."),
+            MealieTokenRequiredException { AllowingUntrustedCertificates: true } => (
+                StatusCodes.Status400BadRequest,
+                "Enter the API token again to allow untrusted certificates."),
             MealieTokenRequiredException => (
                 StatusCodes.Status400BadRequest,
                 "Enter the API token for this Mealie address."),
@@ -30,7 +33,7 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problemDetails) :
             MealieConnectionException { Failure: MealieFailure.SecureConnectionFailed } => (
                 StatusCodes.Status502BadGateway,
                 "Couldn't make a secure connection to that address. "
-                + "Check that it uses https and that its certificate is trusted."),
+                + "Check that it uses https, or allow untrusted certificates if its certificate is self-signed."),
             MealieConnectionException { Failure: MealieFailure.TokenRejected } => (
                 StatusCodes.Status422UnprocessableEntity,
                 "Mealie didn't accept the API token."),

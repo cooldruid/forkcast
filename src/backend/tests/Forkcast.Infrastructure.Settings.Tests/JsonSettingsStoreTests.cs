@@ -19,7 +19,12 @@ public sealed class JsonSettingsStoreTests : IDisposable
     private static AppSettings CreateSettings(string term = "vegan") => new()
     {
         BaseTerms = [term],
-        Mealie = new MealieConnection { Url = new Uri("http://mealie.lan:9000/sub/"), Token = "secret-token" },
+        Mealie = new MealieConnection
+        {
+            Url = new Uri("http://mealie.lan:9000/sub/"),
+            Token = "secret-token",
+            AllowUntrustedCertificates = true,
+        },
     };
 
     private void WriteFile(string content)
@@ -42,6 +47,19 @@ public sealed class JsonSettingsStoreTests : IDisposable
         Assert.Null(settings.Mealie);
     }
 
+    [Fact]
+    public async Task LoadAsync_FileWithoutUntrustedCertificatesField_LoadsItAsFalse()
+    {
+        // Arrange
+        WriteFile("""{ "baseTerms": [], "mealie": { "url": "https://mealie.lan/", "token": "t" } }""");
+
+        // Act
+        var settings = await _store.LoadAsync(CancellationToken.None);
+
+        // Assert
+        Assert.False(settings.Mealie!.AllowUntrustedCertificates);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("not json")]
@@ -52,6 +70,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
     [InlineData("""{ "mealie": { "url": "http://mealie.lan/" } }""")]
     [InlineData("""{ "mealie": { "url": "http://mealie.lan/", "token": null } }""")]
     [InlineData("""{ "mealie": { "url": "/relative", "token": "t" } }""")]
+    [InlineData("""{ "mealie": { "url": "http://mealie.lan/", "token": "t", "allowUntrustedCertificates": null } }""")]
     public async Task LoadAsync_InvalidJson_ThrowsSettingsStorageException(string content)
     {
         // Arrange

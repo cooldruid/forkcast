@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using Forkcast.Application.Mealie;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -79,6 +80,41 @@ public sealed class MealieTestEndpointTests : IDisposable
     }
 
     [Theory]
+    [InlineData("""{ "url": "https://mealie.lan/", "token": "t" }""", false)]
+    [InlineData("""{ "url": "https://mealie.lan/", "token": "t", "allowUntrustedCertificates": true }""", true)]
+    public async Task PostMealieTest_UntrustedCertificatesField_PassesItToTheClient(string body, bool expected)
+    {
+        // Arrange
+        var mealie = new StubMealieClient();
+        using var client = CreateClient(mealie);
+        using var content = new StringContent(body, Encoding.UTF8, "application/json");
+
+        // Act
+        await client.PostAsync(Path, content);
+
+        // Assert
+        Assert.Equal(expected, Assert.Single(mealie.Connections).AllowUntrustedCertificates);
+    }
+
+    [Fact]
+    public async Task PostMealieTest_TurningUntrustedCertificatesOnWithoutToken_CallsNothing()
+    {
+        // Arrange
+        var mealie = new StubMealieClient();
+        using var client = CreateClient(mealie);
+        await SaveAsync(client);
+
+        // Act
+        var response = await client.PostAsJsonAsync(Path, new { url = Url, allowUntrustedCertificates = true });
+
+        // Assert
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("Enter the API token again to allow untrusted certificates.", problem!.Detail);
+        Assert.Empty(mealie.Connections);
+    }
+
+    [Theory]
     [InlineData(null, Token, "mealie.url")]
     [InlineData("mealie.lan", Token, "mealie.url")]
     [InlineData(Url, "secret token", "mealie.token")]
@@ -104,7 +140,7 @@ public sealed class MealieTestEndpointTests : IDisposable
     [InlineData(
         MealieFailure.SecureConnectionFailed,
         502,
-        "Couldn't make a secure connection to that address. Check that it uses https and that its certificate is trusted.")]
+        "Couldn't make a secure connection to that address. Check that it uses https, or allow untrusted certificates if its certificate is self-signed.")]
     [InlineData(MealieFailure.TokenRejected, 422, "Mealie didn't accept the API token.")]
     [InlineData(MealieFailure.Redirected, 422, "That address redirects somewhere else. Use the final address.")]
     [InlineData(MealieFailure.NotMealie, 502, "That address didn't answer like Mealie.")]

@@ -4,25 +4,36 @@ import { testMealieConnection } from '../api/client'
 import { toMessage } from '../errors/toMessage'
 import type { ConnectionTest } from '../settings/ConnectionTest'
 import { buildMealieUpdate } from '../settings/buildMealieUpdate'
-import { matchesSavedUrl } from '../settings/matchesSavedUrl'
+import { reusesSavedToken } from '../settings/reusesSavedToken'
 
 interface MealieFieldsProps {
   url: string
   token: string
+  allowUntrustedCertificates: boolean
   saved: MealieSettings | null
   onUrlChange: (url: string) => void
   onTokenChange: (token: string) => void
+  onAllowUntrustedCertificatesChange: (allow: boolean) => void
   onError: (error: unknown) => void
 }
 
-export function MealieFields({ url, token, saved, onUrlChange, onTokenChange, onError }: MealieFieldsProps) {
+export function MealieFields({
+  url,
+  token,
+  allowUntrustedCertificates,
+  saved,
+  onUrlChange,
+  onTokenChange,
+  onAllowUntrustedCertificatesChange,
+  onError,
+}: MealieFieldsProps) {
   const [result, setResult] = useState<ConnectionTest | null>(null)
   const request = useRef<AbortController | null>(null)
-  const tokenSaved = saved !== null && saved.hasToken && matchesSavedUrl(url, saved.url)
+  const tokenSaved = reusesSavedToken(url, allowUntrustedCertificates, saved)
 
   useEffect(() => () => request.current?.abort(), [])
 
-  function change(onChange: (value: string) => void, value: string) {
+  function change<T>(onChange: (value: T) => void, value: T) {
     request.current?.abort()
     setResult(null)
     onChange(value)
@@ -35,7 +46,7 @@ export function MealieFields({ url, token, saved, onUrlChange, onTokenChange, on
     setResult({ status: 'testing' })
 
     try {
-      const connection = buildMealieUpdate(url, token)
+      const connection = buildMealieUpdate(url, token, allowUntrustedCertificates)
       if (!connection) {
         setResult(null)
         return
@@ -65,9 +76,18 @@ export function MealieFields({ url, token, saved, onUrlChange, onTokenChange, on
           autoComplete="off"
         />
         <small>
-          "localhost" means the Forkcast container, so use the computer's network address. Leave empty to remove the
-          connection.
+          "localhost" means the Forkcast container, so use the computer's network address. With Mealie on the same Docker
+          network, use its service name, such as http://mealie:9000. Leave empty to remove the connection.
         </small>
+      </label>
+      <label className="checkbox-field">
+        <input
+          type="checkbox"
+          checked={allowUntrustedCertificates}
+          onChange={(event) => change(onAllowUntrustedCertificatesChange, event.target.checked)}
+        />
+        <span>Allow untrusted certificates</span>
+        <small>Someone on your network could then pose as Mealie.</small>
       </label>
       <label className="text-field">
         <span>API token</span>

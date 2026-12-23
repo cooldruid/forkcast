@@ -59,8 +59,8 @@ There's no "here are your queries" screen: the cards already show what was found
 **Settings** are a separate screen, opened from the header at any point. Closing it returns to the same question, card or
 results.
 - **Base search terms:** one comma-separated field. New terms apply from the next search; cards already shown stay.
-- **Mealie:** URL, API token and **Test connection**, which tries the typed values without saving them. An empty URL
-  removes the connection.
+- **Mealie:** URL, **Allow untrusted certificates** (off by default), API token and **Test connection**, which tries the
+  typed values without saving them. An empty URL removes the connection.
 - **Save** or **Cancel**.
 
 ## 4. Questions and the belief model
@@ -266,13 +266,14 @@ calls Mealie, and two settings don't justify a database.
 
 | Request | Body | Response |
 |---|---|---|
-| `GET /api/settings` | none | `{ baseTerms, mealie: { url, hasToken } }`; `mealie` is null if not set up |
-| `PUT /api/settings` | `{ baseTerms, mealie: { url, token } }` | as `GET`. Without a `token` the saved one is kept (see below); `mealie: null` removes the connection; leaving out `baseTerms` or `mealie` is a 400 |
-| `POST /api/settings/mealie/test` | `{ url, token }` | `{ userName }`; saves nothing. Without a `token` the saved one is used (see below) |
+| `GET /api/settings` | none | `{ baseTerms, mealie: { url, hasToken, allowUntrustedCertificates } }`; `mealie` is null if not set up |
+| `PUT /api/settings` | `{ baseTerms, mealie: { url, token, allowUntrustedCertificates } }` | as `GET`. Without a `token` the saved one is kept (see below); `mealie: null` removes the connection; leaving out `baseTerms` or `mealie` is a 400 |
+| `POST /api/settings/mealie/test` | `{ url, token, allowUntrustedCertificates }` | `{ userName }`; saves nothing. Without a `token` the saved one is used (see below) |
 
 - At most 10 base terms of 50 characters, none blank; they are trimmed and duplicates (ignoring case) are dropped.
 - The Mealie URL is an absolute http(s) URL without user info, query or fragment. It is saved ending in `/`, so Mealie
   under a sub-path works. The token is at most 2,000 printable ASCII characters without spaces.
+- `allowUntrustedCertificates` is optional in requests; missing means false.
 - A missing file means default settings. A file that can't be read, saved or parsed (unknown fields included) is an
   error (500), never a silent fall back to the defaults. `POST /api/batch` reads the settings, so it fails too.
 - A save writes a temporary file and moves it over the old one, so a crash can't leave half a file.
@@ -280,11 +281,15 @@ calls Mealie, and two settings don't justify a database.
 **Connection test.** One call to Mealie's `GET /api/users/self`, which needs a valid token, so it checks URL and token
 together. The timeout is 10 seconds and redirects are not followed. Unlike page fetching (§5.2), private network
 addresses are allowed: Mealie usually runs on the home network, and the URL comes from the user, not from search results.
+Plain http is supported, for example between containers on a shared Docker network (§7).
+
+With `allowUntrustedCertificates`, the Mealie client accepts any certificate, such as a self-signed one. It uses its own
+connection pool, so a connection opened without the check is never reused for a checked call.
 
 | Case | Status | Message |
 |---|---|---|
 | Unreachable or timeout | 502 | Can't reach Mealie at that address. |
-| TLS error, such as a self-signed certificate | 502 | Couldn't make a secure connection to that address. Check that it uses https and that its certificate is trusted. |
+| TLS error, such as a self-signed certificate | 502 | Couldn't make a secure connection to that address. Check that it uses https, or allow untrusted certificates if its certificate is self-signed. |
 | 401 or 403 | 422 | Mealie didn't accept the API token. |
 | Redirect | 422 | That address redirects somewhere else. Use the final address. |
 | Anything else, or not a Mealie answer | 502 | That address didn't answer like Mealie. |
@@ -293,6 +298,10 @@ addresses are allowed: Mealie usually runs on the home network, and the URL come
 - The token is never returned to the browser; the API only says whether one is saved.
 - The saved token is only reused with the saved URL. A new URL needs the token typed again, so nobody can point the app
   at their own server and receive it.
+- Turning on `allowUntrustedCertificates` needs the token typed again too, so nobody can turn the check off and have the
+  saved token sent to a fake Mealie. Turning it off keeps the token.
+- Allowing untrusted certificates applies to Mealie only. It lets someone on the network path pose as Mealie and receive
+  the token, so it is off by default. Nothing else in the app skips certificate checks.
 - The token is stored in plain text in a file only the app's user can read. An encryption key would sit next to the file
   and add little.
 - There is no login. Anyone who can open the app can change the settings, and can use the connection test to see which
@@ -346,6 +355,22 @@ use cases (next question, get a batch) and the `IRecipeSource` port are still in
   3. `dotnet/aspnet` runtime stage — copy published backend + frontend build output into `wwwroot`.
 - The app runs as a non-root user. The settings file is in `/data`, a named volume that user owns, so settings survive a
   recreated container.
+- A Mealie running in Docker on the same host can be reached over a shared network, with plain http and its service name
+  as the URL (`http://mealie:9000`). Join Forkcast to Mealie's network in a `docker-compose.override.yml`, keeping
+  `default` so it still reaches searxng. `mealie_default` stands for the network's real name (`docker network ls`):
+
+  ```yaml
+  services:
+    forkcast:
+      networks:
+        - default
+        - mealie
+
+  networks:
+    mealie:
+      external: true
+      name: mealie_default
+  ```
 - **searxng**: separate, unmanaged container, reached only via `ISearchProvider` and a configurable base URL, so it can be replaced by another search backend without touching the app.
   - JSON output must be enabled in SearXNG `settings.yml` (`search.formats` includes `json`); it's off by default.
   - Upstream engines may rate-limit or CAPTCHA the instance — expect occasional failed searches and report them to the user (§5.2).

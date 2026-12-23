@@ -136,7 +136,10 @@ describe('client', () => {
 
   test('fetchSettings_SavedSettings_ReturnsThem', async () => {
     // Arrange
-    const settings = { baseTerms: ['vegan'], mealie: { url: 'http://mealie.lan:9000/', hasToken: true } }
+    const settings = {
+      baseTerms: ['vegan'],
+      mealie: { url: 'http://mealie.lan:9000/', hasToken: true, allowUntrustedCertificates: false },
+    }
     let url = ''
     vi.stubGlobal('fetch', async (requestUrl: string) => {
       url = requestUrl
@@ -183,11 +186,14 @@ describe('client', () => {
     })
 
     // Act
-    const result = await testMealieConnection({ url: 'http://mealie.lan' }, new AbortController().signal)
+    const result = await testMealieConnection(
+      { url: 'http://mealie.lan', allowUntrustedCertificates: true },
+      new AbortController().signal,
+    )
 
     // Assert
     expect(url).toBe('/api/settings/mealie/test')
-    expect(body).toEqual({ url: 'http://mealie.lan' })
+    expect(body).toEqual({ url: 'http://mealie.lan', allowUntrustedCertificates: true })
     expect(result).toEqual({ userName: 'vasil' })
   })
 
@@ -200,7 +206,10 @@ describe('client', () => {
       }))
 
     // Act
-    const error = await testMealieConnection({ url: 'http://mealie.lan', token: 'x' }, new AbortController().signal)
+    const error = await testMealieConnection(
+      { url: 'http://mealie.lan', token: 'x', allowUntrustedCertificates: false },
+      new AbortController().signal,
+    )
       .catch((reason: unknown) => reason)
 
     // Assert

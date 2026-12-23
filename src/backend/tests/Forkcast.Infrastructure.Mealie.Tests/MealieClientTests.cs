@@ -13,7 +13,7 @@ public class MealieClientTests
         new() { Url = new Uri(url), Token = Token };
 
     private static MealieClient CreateClient(Func<HttpRequestMessage, HttpResponseMessage> respond) =>
-        new(new HttpClient(new StubHttpMessageHandler(respond)));
+        new(new StubHttpClientFactory(new StubHttpMessageHandler(respond)));
 
     private static HttpResponseMessage Json(string body) =>
         new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
@@ -23,7 +23,7 @@ public class MealieClientTests
     {
         // Arrange
         var handler = new StubHttpMessageHandler(_ => Json("""{ "username": "anna", "admin": false }"""));
-        var client = new MealieClient(new HttpClient(handler));
+        var client = new MealieClient(new StubHttpClientFactory(handler));
 
         // Act
         var userName = await client.TestAsync(Connection(), CancellationToken.None);
@@ -39,13 +39,30 @@ public class MealieClientTests
     {
         // Arrange
         var handler = new StubHttpMessageHandler(_ => Json("""{ "username": "anna" }"""));
-        var client = new MealieClient(new HttpClient(handler));
+        var client = new MealieClient(new StubHttpClientFactory(handler));
 
         // Act
         await client.TestAsync(Connection("http://home.lan/mealie/"), CancellationToken.None);
 
         // Assert
         Assert.Equal("http://home.lan/mealie/api/users/self", handler.Request!.RequestUri!.AbsoluteUri);
+    }
+
+    [Theory]
+    [InlineData(false, "Mealie")]
+    [InlineData(true, "MealieUntrustedCertificates")]
+    public async Task TestAsync_UntrustedCertificatesFlag_UsesMatchingHttpClient(bool allowUntrusted, string name)
+    {
+        // Arrange
+        var factory = new StubHttpClientFactory(new StubHttpMessageHandler(_ => Json("""{ "username": "anna" }""")));
+        var client = new MealieClient(factory);
+
+        // Act
+        await client.TestAsync(
+            Connection() with { AllowUntrustedCertificates = allowUntrusted }, CancellationToken.None);
+
+        // Assert
+        Assert.Equal([name], factory.Names);
     }
 
     [Theory]
