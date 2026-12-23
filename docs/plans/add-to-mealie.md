@@ -154,7 +154,7 @@ internal sealed record MealieTag(Guid? Id, Guid? GroupId, string? Name, string? 
 - **Spillover:** test stubs that answer several requests in a row. **Migration:** none.
 - **Done when:** tests pass, and no request sends a tag without its id and group.
 
-### Phase 4: button on the results
+### Phase 4: button on the results ✓
 
 - **Files:** `src/frontend/src/`: `api/AddRecipeResult.ts` (new), `api/client.ts`, `mealie/` (new: `MealieStatus.ts`,
   `useMealie.ts` and the pure status logic it uses), `components/AddToMealieButton.tsx` (new), `ResultsScreen.tsx`,
@@ -174,6 +174,8 @@ internal sealed record MealieTag(Guid? Id, Guid? GroupId, string? Name, string? 
   shows the snackbar and brings the first back. Changes are announced to screen readers.
 - `useMealie` lives in `App`, because `ResultsScreen` is unmounted during "More like this": statuses and running imports
   must survive that. Several recipes can be added at the same time.
+- "Start over" forgets finished statuses, so a recipe found again can be pressed again and then says "Already in Mealie".
+  Running imports keep theirs.
 - Whether Mealie is connected comes from `GET /api/settings`, read when the app opens and again when the settings close.
   If that fails, the snackbar shows it and the button stays hidden. Another Mealie address clears the statuses.
 - **Tests:** `npm run lint`, `npm test`, `npm run build` in `src/frontend`: the client call, including a failure showing the
@@ -214,4 +216,5 @@ internal sealed record MealieTag(Guid? Id, Guid? GroupId, string? Name, string? 
 
 ## Nearby improvements
 
-None found.
+- Not approved: `components/Snackbar.tsx` and `session/sessionReducer.ts` hold one error at a time. If two imports fail shortly after
+  each other, the second message replaces the first, or closes early if the text is the same. Queueing errors would fix both.

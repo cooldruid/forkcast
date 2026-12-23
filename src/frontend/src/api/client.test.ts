@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { clearDebugState, getDebugState } from '../diagnostics/debugStore'
 import { GENERIC_MESSAGE } from '../errors/toMessage'
 import { UserError } from '../errors/UserError'
-import { fetchBatch, fetchNextQuestion, fetchSettings, saveSettings, testMealieConnection } from './client'
+import { addRecipeToMealie, fetchBatch, fetchNextQuestion, fetchSettings, saveSettings, testMealieConnection } from './client'
 import type { BatchTrace } from './diagnostics/BatchTrace'
 import type { QuizTrace } from './diagnostics/QuizTrace'
 
@@ -214,5 +214,40 @@ describe('client', () => {
 
     // Assert
     expect(error).toEqual(new UserError("Mealie didn't accept the API token."))
+  })
+
+  test('addRecipeToMealie_RecipeAddress_PostsItAndReturnsTheResult', async () => {
+    // Arrange
+    let url = ''
+    let body: unknown = null
+    vi.stubGlobal('fetch', async (requestUrl: string, init: RequestInit) => {
+      url = requestUrl
+      body = JSON.parse(init.body as string)
+      return new Response(JSON.stringify({ alreadyInMealie: true }), { status: 200 })
+    })
+
+    // Act
+    const result = await addRecipeToMealie('https://example.com/stew', new AbortController().signal)
+
+    // Assert
+    expect(url).toBe('/api/mealie/recipes')
+    expect(body).toEqual({ url: 'https://example.com/stew' })
+    expect(result).toEqual({ alreadyInMealie: true })
+  })
+
+  test('addRecipeToMealie_ImportFails_ThrowsServerMessage', async () => {
+    // Arrange
+    vi.stubGlobal('fetch', async () =>
+      new Response(JSON.stringify({ detail: "Mealie couldn't import this recipe from its site." }), {
+        status: 422,
+        headers: { 'Content-Type': 'application/problem+json' },
+      }))
+
+    // Act
+    const error = await addRecipeToMealie('https://example.com/stew', new AbortController().signal)
+      .catch((reason: unknown) => reason)
+
+    // Assert
+    expect(error).toEqual(new UserError("Mealie couldn't import this recipe from its site."))
   })
 })

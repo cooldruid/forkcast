@@ -1,6 +1,7 @@
 import { publishBatchTrace, publishQuizTrace } from '../diagnostics/debugStore'
 import { GENERIC_MESSAGE } from '../errors/toMessage'
 import { UserError } from '../errors/UserError'
+import type { AddRecipeResult } from './AddRecipeResult'
 import type { Batch } from './Batch'
 import type { Evidence } from './Evidence'
 import type { MealieTestResult } from './MealieTestResult'
@@ -62,6 +63,10 @@ export async function saveSettings(update: SettingsUpdate, signal: AbortSignal):
 
 export async function testMealieConnection(connection: MealieUpdate, signal: AbortSignal): Promise<MealieTestResult> {
   return post('/api/settings/mealie/test', connection, signal)
+}
+
+export async function addRecipeToMealie(url: string, signal: AbortSignal): Promise<AddRecipeResult> {
+  return post('/api/mealie/recipes', { url }, signal)
 }
 
 async function post<T>(url: string, body: unknown, signal: AbortSignal): Promise<T> {

@@ -7,6 +7,7 @@ import { ResultsScreen } from './components/ResultsScreen'
 import { SettingsScreen } from './components/SettingsScreen'
 import { Snackbar } from './components/Snackbar'
 import { SwipeScreen } from './components/SwipeScreen'
+import { useMealie } from './mealie/useMealie'
 import type { Phase } from './session/Phase'
 import { useSession } from './session/useSession'
 
@@ -27,6 +28,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const settingsButton = useRef<HTMLButtonElement>(null)
   const openedFrom = useRef<{ phase: Phase; scrollY: number } | null>(null)
+  const mealie = useMealie(settingsOpen, raiseError)
 
   useEffect(() => {
     if (!openedFrom.current) {
@@ -49,13 +51,18 @@ export default function App() {
     setSettingsOpen(true)
   }
 
+  function restart() {
+    mealie.forgetResults()
+    startOver()
+  }
+
   return (
     <MotionConfig reducedMotion="user">
       <header className="app-header">
         <span className="brand">Forkcast</span>
         <div className="header-actions">
           {!settingsOpen && (session.phase !== 'quiz' || session.answers.length > 0) && (
-            <button type="button" className="link-button" onClick={startOver}>
+            <button type="button" className="link-button" onClick={restart}>
               Start over
             </button>
           )}
@@ -97,7 +104,7 @@ export default function App() {
           />
         )}
         {session.phase === 'results' && (
-          <ResultsScreen session={session} onMore={fetchMore} onStartOver={startOver} />
+          <ResultsScreen session={session} mealie={mealie} onMore={fetchMore} onStartOver={restart} />
         )}
       </main>
       {session.error && <Snackbar message={session.error} onDismiss={dismissError} />}
