@@ -1,9 +1,11 @@
 using Forkcast.Api.Batches;
 using Forkcast.Api.Debugging;
 using Forkcast.Api.Errors;
+using Forkcast.Api.Mealie;
 using Forkcast.Api.Questions;
 using Forkcast.Api.Quiz;
 using Forkcast.Api.Settings;
+using Forkcast.Application.Mealie;
 using Forkcast.Application.Settings;
 using Forkcast.Domain.Batches;
 using Forkcast.Domain.Queries;
@@ -51,6 +53,7 @@ builder.Services.AddSingleton<CandidateDeduplicator>();
 builder.Services.AddSingleton<CandidateSelector>();
 builder.Services.AddTransient<BatchService>();
 builder.Services.AddSingleton<SettingsService>();
+builder.Services.AddTransient<MealieRecipeService>();
 builder.Services.AddSingleton(new DebugMode(builder.Configuration.GetValue<bool>("DebugMode")));
 
 builder.Services.AddRecipeSearch(builder.Configuration.GetSection("Search"));
@@ -79,6 +82,7 @@ app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 app.MapQuizEndpoints();
 app.MapBatchEndpoints();
 app.MapSettingsEndpoints();
+app.MapMealieEndpoints();
 
 app.MapFallbackToFile("index.html");
 

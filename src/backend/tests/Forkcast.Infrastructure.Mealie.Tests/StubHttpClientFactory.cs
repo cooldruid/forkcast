@@ -4,9 +4,13 @@ internal sealed class StubHttpClientFactory(HttpMessageHandler handler) : IHttpC
 {
     public List<string> Names { get; } = [];
 
+    public List<HttpClient> Clients { get; } = [];
+
     public HttpClient CreateClient(string name)
     {
         Names.Add(name);
-        return new HttpClient(handler, disposeHandler: false);
+        var client = new HttpClient(handler, disposeHandler: false);
+        Clients.Add(client);
+        return client;
     }
 }

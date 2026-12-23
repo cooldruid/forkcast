@@ -1,0 +1,44 @@
+import { useCallback, useEffect, useReducer } from 'react'
+import { addRecipeToMealie, fetchSettings } from '../api/client'
+import { initialMealieState, mealieReducer } from './mealieReducer'
+
+export function useMealie(settingsOpen: boolean, onError: (error: unknown) => void) {
+  const [state, dispatch] = useReducer(mealieReducer, initialMealieState)
+
+  useEffect(() => {
+    if (settingsOpen) {
+      return
+    }
+    const controller = new AbortController()
+    fetchSettings(controller.signal)
+      .then((settings) => dispatch({ type: 'settingsLoaded', address: settings.mealie?.url ?? null }))
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          dispatch({ type: 'settingsFailed' })
+          onError(error)
+        }
+      })
+    return () => controller.abort()
+  }, [settingsOpen, onError])
+
+  async function add(recipeUrl: string) {
+    const { generation } = state
+    dispatch({ type: 'addStarted', recipeUrl })
+    try {
+      const { alreadyInMealie } = await addRecipeToMealie(recipeUrl, new AbortController().signal)
+      dispatch({ type: 'addSucceeded', recipeUrl, generation, alreadyInMealie })
+    } catch (error) {
+      dispatch({ type: 'addFailed', recipeUrl, generation })
+      onError(error)
+    }
+  }
+
+  const forgetResults = useCallback(() => dispatch({ type: 'startedOver' }), [])
+
+  return {
+    connected: state.connected,
+    statuses: state.statuses,
+    add,
+    forgetResults,
+  }
+}

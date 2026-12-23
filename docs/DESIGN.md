@@ -20,10 +20,11 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
 - Relevance over perfect queries: an odd query is acceptable, an irrelevant card near the top is not.
 - Link out to source sites; don't store or re-render full recipes.
 - A few settings the user can change in the app: words added to every search, and the connection to a Mealie instance.
+- Add a picked recipe to the user's Mealie with one tap, tagged "forkcast" so it can be found and its origin is clear.
 
 **Non-goals**
-- Adding recipes to Mealie and using Mealie as a recipe source (planned for later, §10). Only the connection is set up
-  and tested so far (§6.2).
+- Using Mealie as a recipe source (planned for later, §10).
+- Editing or removing recipes in Mealie.
 - Pantry / inventory tracking.
 - Ingredient normalization beyond simple substring matching.
 - Persisted history, learning across sessions, accounts, multi-user, settings per user.
@@ -52,6 +53,12 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
 4. **Results.** Liked cards as a list; each opens the source URL.
    - **More like this**: plan new queries from the same answers plus all swipe feedback so far, excluding seen URLs.
    - **Start over**: back to the quiz with everything reset.
+   - **Add to Mealie**: a button on each recipe, next to its link, shown only when a Mealie connection is saved (§6.2).
+     It reads "Add to Mealie", then "Adding…", then "Added to Mealie" or "Already in Mealie"; only the first can be
+     pressed. A failure shows a snackbar and brings the first label back. Several recipes can be added at once, and
+     their states survive "More like this" and opening the settings. "Start over" forgets the finished ones, and saving
+     another Mealie address or removing the connection forgets all of them. There is no link to the recipe in Mealie,
+     since the saved address may be one only the server can open (§7).
    - **Edge case**: a batch with zero likes skips the empty results list and offers *More* / *Start over* directly.
 
 There's no "here are your queries" screen: the cards already show what was found, and swipes are the cheaper way to correct course.
@@ -255,6 +262,7 @@ Only in the browser's memory (the server keeps no session):
 - Session `seed` (random per session) and `round` (batches fetched so far)
 - Swipe feedback (the options on the card + liked)
 - Seen URLs, liked cards
+- Which recipes are being added or were added to Mealie
 
 A session is not persisted. (Whether to persist history/likes is an open question; it would enable learning across
 sessions.)
@@ -269,6 +277,7 @@ calls Mealie, and two settings don't justify a database.
 | `GET /api/settings` | none | `{ baseTerms, mealie: { url, hasToken, allowUntrustedCertificates } }`; `mealie` is null if not set up |
 | `PUT /api/settings` | `{ baseTerms, mealie: { url, token, allowUntrustedCertificates } }` | as `GET`. Without a `token` the saved one is kept (see below); `mealie: null` removes the connection; leaving out `baseTerms` or `mealie` is a 400 |
 | `POST /api/settings/mealie/test` | `{ url, token, allowUntrustedCertificates }` | `{ userName }`; saves nothing. Without a `token` the saved one is used (see below) |
+| `POST /api/mealie/recipes` | `{ url }` (the recipe's address) | `{ alreadyInMealie }`; see **Adding a recipe** |
 
 - At most 10 base terms of 50 characters, none blank; they are trimmed and duplicates (ignoring case) are dropped.
 - The Mealie URL is an absolute http(s) URL without user info, query or fragment. It is saved ending in `/`, so Mealie
@@ -294,6 +303,39 @@ connection pool, so a connection opened without the check is never reused for a 
 | Redirect | 422 | That address redirects somewhere else. Use the final address. |
 | Anything else, or not a Mealie answer | 502 | That address didn't answer like Mealie. |
 
+**Adding a recipe.** The browser sends only the recipe's address: an absolute http(s) URL without user info, of at
+most 2,000 characters. Mealie's URL and token always come from the saved settings. Mealie fetches and reads the page
+itself, so Forkcast sends it no recipe data.
+
+1. **Look up** the address among Mealie's recipes (`GET api/recipes`, filtered on `orgURL`). If it's there, nothing is
+   changed and the answer is `alreadyInMealie: true`. Mealie doesn't reject duplicates: it would save a second copy as
+   "Name (1)". Only the exact address is matched.
+2. **Import** it (`POST api/recipes/create/url`) without the site's tags and categories, which would clutter Mealie.
+   A success answer is trusted; the recipe isn't read back.
+3. **Tag** it "forkcast": find the tag (`GET api/organizers/tags`), create it if missing (`POST api/organizers/tags`;
+   if Mealie refuses, look once more, as another import may just have created it), then attach it
+   (`POST api/recipes/bulk-actions/tag`). The saved tag is sent with its `id`, `groupId`, `name` and `slug`, not only
+   its name, so that older Mealie versions accept it too. `groupId` is required: Mealie 3.10.0 copies every field it
+   gets onto the saved tag, and without it the save fails while Mealie still answers with success.
+
+The import has a timeout of 60 seconds, because Mealie may itself spend most of a minute fetching a page and its image;
+every other call keeps the 10 seconds.
+
+| Case | Status | Message |
+|---|---|---|
+| Invalid address | 400 | This recipe's address isn't valid. |
+| No saved connection | 409 | Connect Mealie in the settings first. |
+| Mealie answers the import with 400, 408, 422 or 5xx | 422 | Mealie couldn't import this recipe from its site. |
+| No answer to the import within 60 seconds | 504 | Mealie is taking too long. It may still add the recipe, so check there before trying again. |
+| Imported, but tagging fails for any reason | 502 | The recipe was added to Mealie, but the "forkcast" tag couldn't be. |
+| Any other failure of the look up or import | as in the connection test | as in the connection test |
+
+A recipe whose tagging failed, or whose import finished only after the timeout, stays untagged: trying again finds it
+and answers "Already in Mealie". Forkcast never tags a recipe it finds there, since it can't tell where it came from. A
+success doesn't guarantee a complete
+recipe either: if Mealie can't read a page, it may still save one without ingredients, or fail to save the tag and only
+log that.
+
 **Security**
 - The token is never returned to the browser; the API only says whether one is saved.
 - The saved token is only reused with the saved URL. A new URL needs the token typed again, so nobody can point the app
@@ -305,7 +347,10 @@ connection pool, so a connection opened without the check is never reused for a 
 - The token is stored in plain text in a file only the app's user can read. An encryption key would sit next to the file
   and add little.
 - There is no login. Anyone who can open the app can change the settings, and can use the connection test to see which
-  addresses on the network answer. **Don't expose the app to the internet.**
+  addresses on the network answer. They can also add recipes to your Mealie with the saved token, and make Mealie fetch
+  any http(s) address they choose, not only ones Forkcast found; what Mealie may reach is then up to Mealie. Other
+  websites can't add recipes through your browser: the endpoint only takes JSON and the API allows no other origins.
+  **Don't expose the app to the internet.**
 
 ## 7. Tech stack & deployment
 
@@ -315,7 +360,7 @@ Clean-architecture layout under `src/backend/`, dependencies pointing inward:
 | Project | Contains | Depends on |
 |---|---|---|
 | `Forkcast.Domain` | `Candidate`, the `IRecipeSource` port, and the pure logic: belief model, question picker, query planning, QueryBuilder, Validator, relevance scoring, ranking | nothing |
-| `Forkcast.Application` | `Settings/` (settings types, `ISettingsStore`, `SettingsService` with the token rule) and `Mealie/` (`IMealieClient` and its failures) | nothing |
+| `Forkcast.Application` | `Settings/` (settings types, `ISettingsStore`, `SettingsService` with the token rule) and `Mealie/` (`IMealieClient` and its failures, `MealieRecipeService`: look up, import, tag) | nothing |
 | `Forkcast.Infrastructure.Search` | Adapters that produce `Candidate`s: `Web/` (JSON-LD extractor, `ISearchProvider` + SearXNG, `WebRecipeSource`) | Domain |
 | `Forkcast.Infrastructure.Settings` | `JsonSettingsStore` | Application |
 | `Forkcast.Infrastructure.Mealie` | `MealieClient` | Application |
@@ -355,6 +400,7 @@ use cases (next question, get a batch) and the `IRecipeSource` port are still in
   3. `dotnet/aspnet` runtime stage — copy published backend + frontend build output into `wwwroot`.
 - The app runs as a non-root user. The settings file is in `/data`, a named volume that user owns, so settings survive a
   recreated container.
+- Mealie imports recipes from their source sites itself (§6.2), so it needs internet access of its own.
 - A Mealie running in Docker on the same host can be reached over a shared network, with plain http and its service name
   as the URL (`http://mealie:9000`). Join Forkcast to Mealie's network in a `docker-compose.override.yml`, keeping
   `default` so it still reaches searxng. `mealie_default` stands for the network's real name (`docker network ls`):
@@ -402,7 +448,6 @@ use cases (next question, get a batch) and the `IRecipeSource` port are still in
 ## 10. Future ideas (not planned yet)
 
 - Self-hosting README: `docker compose` instructions, the config reference (§8), SearXNG notes (JSON format, upstream rate limits).
-- An "Add to Mealie" button on recipe results, using the saved connection (§6.2).
 - Mealie as a second `IRecipeSource`, using the same connection: search the user's instance via its API, map recipes
   onto `Candidate` with URLs pointing into Mealie, and mark their source so they can rank ahead of web results.
 - A login, needed before the app could be reachable from the internet.

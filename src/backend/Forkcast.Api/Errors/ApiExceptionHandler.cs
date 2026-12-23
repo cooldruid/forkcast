@@ -43,6 +43,18 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problemDetails) :
             MealieConnectionException { Failure: MealieFailure.NotMealie } => (
                 StatusCodes.Status502BadGateway,
                 "That address didn't answer like Mealie."),
+            MealieConnectionException { Failure: MealieFailure.ImportFailed } => (
+                StatusCodes.Status422UnprocessableEntity,
+                "Mealie couldn't import this recipe from its site."),
+            MealieConnectionException { Failure: MealieFailure.ImportTimedOut } => (
+                StatusCodes.Status504GatewayTimeout,
+                "Mealie is taking too long. It may still add the recipe, so check there before trying again."),
+            MealieConnectionException { Failure: MealieFailure.TaggingFailed } => (
+                StatusCodes.Status502BadGateway,
+                "The recipe was added to Mealie, but the \"forkcast\" tag couldn't be."),
+            MealieNotConfiguredException => (
+                StatusCodes.Status409Conflict,
+                "Connect Mealie in the settings first."),
             SettingsStorageException => (
                 StatusCodes.Status500InternalServerError,
                 "Your settings couldn't be read or saved. Check the server log for details."),

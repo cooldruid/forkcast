@@ -1,15 +1,18 @@
+import type { useMealie } from '../mealie/useMealie'
 import type { Session } from '../session/Session'
+import { AddToMealieButton } from './AddToMealieButton'
 import { MessageScreen } from './MessageScreen'
 import { RecipeDetails } from './RecipeDetails'
 import { RecipeImage } from './RecipeImage'
 
 interface ResultsScreenProps {
   session: Session
+  mealie: Pick<ReturnType<typeof useMealie>, 'connected' | 'statuses' | 'add'>
   onMore: () => void
   onStartOver: () => void
 }
 
-export function ResultsScreen({ session, onMore, onStartOver }: ResultsScreenProps) {
+export function ResultsScreen({ session, mealie, onMore, onStartOver }: ResultsScreenProps) {
   const { cards, liked, seenUrls } = session
   const exhausted = cards.length === 0
 
@@ -53,6 +56,9 @@ export function ResultsScreen({ session, onMore, onStartOver }: ResultsScreenPro
                 <RecipeDetails card={card} />
               </span>
             </a>
+            {mealie.connected && (
+              <AddToMealieButton status={mealie.statuses[card.url]} onAdd={() => void mealie.add(card.url)} />
+            )}
           </li>
         ))}
       </ul>
