@@ -15,7 +15,7 @@ before the last card, and quiz questions can be answered with the arrow keys.
 **Out of scope:** backend and API, new menu items besides Settings, drawings or generated images, installing the app as a PWA.
 
 **Read first:** [DESIGN.md](../DESIGN.md) §3 and §7, [CLAUDE.md](../../CLAUDE.md), and the reference in
-`docs/plans/frontend-redesign/` (phase 1).
+`docs/plans/frontend-redesign/` (phase 1; removed in phase 6, still in the git history).
 
 ## Decisions
 
@@ -243,7 +243,7 @@ Approved on 2026-12-25, from the phase 5 review.
 - **Tests:** for the helper: no save running, a running save that succeeds, one that fails, and closing the settings while waiting.
 - **Done when:** saving, Back and opening the settings again right away shows the new values.
 
-### Phase 6: clean up, docs and rebuild
+### Phase 6: clean up, docs and rebuild ✓
 
 - **Files:** `index.css` (unused rules), `docs/DESIGN.md` §3 (flow, Back, settings, when a recipe counts as seen), §7 (font, dialogs).
   `docs/plans/frontend-redesign/` is removed.

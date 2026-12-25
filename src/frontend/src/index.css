@@ -682,11 +682,6 @@ main.settings {
 .connection-test span {
   min-width: 0;
   overflow-wrap: anywhere;
-  color: var(--ink);
-}
-
-.connection-test .connected {
-  color: var(--ink);
 }
 
 .connection-test .failed {
@@ -738,7 +733,6 @@ main.settings {
   padding: 0.75rem min(1.5rem, 7.5vw) calc(1rem + env(safe-area-inset-bottom));
   border-top: 2px solid var(--line);
   background: var(--ground);
-  transition: background-color 0.4s;
 }
 
 .bar-actions {
@@ -1285,7 +1279,6 @@ main:has(> .results) {
   border: 1px solid var(--line);
   border-radius: 999px;
   background: transparent;
-  color: var(--ink);
 }
 
 .debug-header [role='tab'][aria-selected='true'] {
@@ -1303,7 +1296,6 @@ main:has(> .results) {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--ink);
 }
 
 .debug-panel details summary {
@@ -1321,10 +1313,6 @@ main:has(> .results) {
   grid-template-columns: auto 1fr;
   gap: 0.1rem 0.75rem;
   margin: 0.35rem 0 0;
-}
-
-.debug-stats dt {
-  color: var(--ink);
 }
 
 .debug-stats dd {
@@ -1357,7 +1345,6 @@ main:has(> .results) {
 }
 
 .debug-table tr.ineligible td {
-  color: var(--ink);
   opacity: 0.6;
 }
 
@@ -1414,7 +1401,6 @@ main:has(> .results) {
 
 .debug-candidates small {
   display: block;
-  color: var(--ink);
 }
 
 .debug-candidates .outcome-rejected .debug-tag {
