@@ -37,6 +37,7 @@ before the last card, and quiz questions can be answered with the arrow keys.
 | 14 | Menu and ingredients panel are native `<dialog>` elements | Focus, Escape and blocking the page behind come with the browser, no new dependency |
 | 15 | Layout follows the width of the app, not of the window (container query) | The debug panel takes part of the window on wide screens |
 | 16 | One background colour from the first question to the picks, instead of a new one per question | Asked for on 2026-12-25, after trying it: the constant change was distracting. Yellow was already the colour of the picks. Replaces `getGround` from phase 2 |
+| 17 | The debug button and panel are on the left, and no space is reserved for the scrollbar. An open dialog fills the scrollbar's width instead | Asked for on 2026-12-25: with reserved space, the debug button and the side bar floated beside the window's edge |
 
 ### What Back does
 
@@ -155,7 +156,7 @@ export function Modal({ label, className, onClose, children }: ModalProps) {
 - Loading and message screens use the big type of the design. The loading one shows the fork filling up, and stands still with reduced motion.
 - The snackbar and both dialogs sit outside `.app`: a container query would otherwise make `position: fixed` relative to it.
 - The dark colours and `color-scheme: light dark` go (decision 9). The debug panel keeps working in the light colours, and its
-  button moves to the middle of the right edge, where it covers no control.
+  button moves to the middle of the right edge (now the left, see decision 17), where it covers no control.
 - **Tests:** `getGround_*` for each phase and for the sixth question starting over at peach.
 - **Done when:** Back, menu and settings work with mouse, touch and keyboard at 375 and 1280 wide, no request leaves for a font host,
   and `package.json` and the lock file are unchanged.
@@ -183,7 +184,7 @@ export function useArrowKeys(enabled: boolean, onLeft: () => void, onRight: () =
   - Errors wait while the ingredients panel is open, as they do for the menu. Their 10 seconds start when it closes.
   - `Modal` closes on an outside click only if the press also started outside, so selecting text can't close the panel.
   - The menu button is not cut off at 375 wide with the text at 200%.
-  - The page doesn't shift sideways when a dialog opens on computers with a visible scrollbar.
+  - The page doesn't shift sideways when a dialog opens on computers with a visible scrollbar (see decision 17).
   - The quiz doesn't start a search behind the open menu or panel.
   - `sessionReducer.test.ts` checks that a new search from the quiz, after an earlier "More like this", returns to the quiz.
 - **Tests:** `getIngredientsLabel_*` for none, one and several.

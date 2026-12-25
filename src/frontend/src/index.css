@@ -30,7 +30,6 @@
   --shadow: 0 8px 24px rgb(59 22 71 / 16%);
   --ground: #ffd877;
   --header-height: 3.8rem;
-  scrollbar-gutter: stable;
   color-scheme: light;
   font: 100%/1.4 Gabarito, system-ui, 'Segoe UI', Roboto, sans-serif;
   color: var(--ink);
@@ -48,6 +47,7 @@
 
 :root:has(dialog[open]) {
   overflow: hidden;
+  padding-right: var(--scrollbar-width);
 }
 
 * {
@@ -1217,13 +1217,13 @@ main:has(> .results) {
 .debug-toggle {
   position: fixed;
   top: 50%;
-  right: env(safe-area-inset-right);
+  left: env(safe-area-inset-left);
   z-index: 20;
   translate: 0 -50%;
   padding: 0.6rem 0.2rem;
   border: 1px solid var(--line);
-  border-right: 0;
-  border-radius: 0.5rem 0 0 0.5rem;
+  border-left: 0;
+  border-radius: 0 0.5rem 0.5rem 0;
   background: var(--paper);
   font: 600 0.75rem/1.2 ui-monospace, monospace;
   writing-mode: vertical-rl;
@@ -1250,15 +1250,15 @@ main:has(> .results) {
 @media (min-width: 1100px) {
   .debug-panel {
     top: 0;
-    left: auto;
+    right: auto;
     width: 34rem;
     height: auto;
     border-top: 0;
-    border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line);
   }
 
   body:has(.debug-panel) #root {
-    margin-right: 34rem;
+    margin-left: 34rem;
   }
 }
 

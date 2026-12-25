@@ -14,6 +14,8 @@ export function Modal({ label, className, onClose, children }: ModalProps) {
 
   useLayoutEffect(() => {
     const element = dialog.current
+    const root = document.documentElement
+    root.style.setProperty('--scrollbar-width', `${window.innerWidth - root.clientWidth}px`)
     element?.showModal()
     return () => element?.close()
   }, [])
