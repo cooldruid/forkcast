@@ -8,11 +8,12 @@ import { MealieFields } from './MealieFields'
 interface SettingsFormProps {
   settings: Settings
   onClose: () => void
+  onSaveStarted: (save: Promise<unknown>) => void
   onSaved: () => void
   onError: (error: unknown) => void
 }
 
-export function SettingsForm({ settings, onClose, onSaved, onError }: SettingsFormProps) {
+export function SettingsForm({ settings, onClose, onSaveStarted, onSaved, onError }: SettingsFormProps) {
   const [baseTerms, setBaseTerms] = useState(settings.baseTerms.join(', '))
   const [url, setUrl] = useState(settings.mealie?.url ?? '')
   const [token, setToken] = useState('')
@@ -37,7 +38,9 @@ export function SettingsForm({ settings, onClose, onSaved, onError }: SettingsFo
     setSaving(true)
     try {
       const update = buildSettingsUpdate(baseTerms, url, token, allowUntrustedCertificates)
-      await saveSettings(update, new AbortController().signal)
+      const request = saveSettings(update, new AbortController().signal)
+      onSaveStarted(request)
+      await request
       onSaved()
       if (shown.current) {
         onClose()

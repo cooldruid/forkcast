@@ -231,7 +231,7 @@ export function useArrowKeys(enabled: boolean, onLeft: () => void, onRight: () =
 - **Tests:** existing ones.
 - **Done when:** every state of `MessageScreen`, the Mealie button and the connection test looks right at 375 and 1280.
 
-### Phase 5b: settings fixes
+### Phase 5b: settings fixes ✓
 
 Approved on 2026-12-25, from the phase 5 review.
 

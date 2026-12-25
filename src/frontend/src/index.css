@@ -624,7 +624,6 @@ main.settings {
 .settings .text-field input {
   min-height: 3rem;
   padding: 0.5rem 1rem;
-  border-color: transparent;
 }
 
 .settings small {

@@ -33,6 +33,7 @@ export default function App() {
   const [ingredientsOpen, setIngredientsOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
   const openedFrom = useRef<{ phase: Phase; scrollY: number } | null>(null)
+  const runningSave = useRef<Promise<unknown> | null>(null)
   const mealie = useMealie(settingsOpen, raiseError)
 
   useEffect(() => {
@@ -86,7 +87,12 @@ export default function App() {
           onMenu={settingsOpen ? undefined : openMenu}
         />
         {settingsOpen && (
-          <SettingsScreen onClose={() => setSettingsOpen(false)} onSaved={mealie.reload} onError={raiseError} />
+          <SettingsScreen
+            runningSave={runningSave}
+            onClose={() => setSettingsOpen(false)}
+            onSaved={mealie.reload}
+            onError={raiseError}
+          />
         )}
         <main hidden={settingsOpen} inert={settingsOpen}>
           {session.phase === 'quiz' && (
