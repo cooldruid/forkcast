@@ -1,12 +1,14 @@
+import { Fork } from './Fork'
+
 interface LoadingScreenProps {
   text: string
 }
 
 export function LoadingScreen({ text }: LoadingScreenProps) {
   return (
-    <div className="message" role="status">
-      <div className="spinner" aria-hidden="true" />
+    <div className="loading" role="status">
       <p>{text}</p>
+      <Fork />
     </div>
   )
 }

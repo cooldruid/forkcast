@@ -9,8 +9,10 @@ interface MessageScreenProps {
 export function MessageScreen({ title, text, children }: MessageScreenProps) {
   return (
     <div className="message" role="status">
-      <h1>{title}</h1>
-      <p>{text}</p>
+      <div className="message-text">
+        <h1>{title}</h1>
+        <p>{text}</p>
+      </div>
       <div className="actions">{children}</div>
     </div>
   )

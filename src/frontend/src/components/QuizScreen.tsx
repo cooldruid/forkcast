@@ -3,17 +3,17 @@ import type { AnswerValue } from '../api/AnswerValue'
 import type { QuizAnswer } from '../api/QuizAnswer'
 import type { QuizStep } from '../api/QuizStep'
 import { fetchNextQuestion } from '../api/client'
+import { getIngredientsLabel } from '../session/getIngredientsLabel'
 import { parseIngredients } from '../session/parseIngredients'
-import { IngredientFields } from './IngredientFields'
+import { ForkMeter } from './ForkMeter'
+import { Icon } from './Icon'
+import { IngredientsPanel } from './IngredientsPanel'
 import { LoadingScreen } from './LoadingScreen'
 import { MessageScreen } from './MessageScreen'
-import { WarmerMeter } from './WarmerMeter'
+import { getProgressLabel } from './progressLabel'
+import { useArrowKeys } from './useArrowKeys'
 
-const ANSWER_BUTTONS: { value: AnswerValue; label: string }[] = [
-  { value: 'yes', label: 'Yes' },
-  { value: 'no', label: 'No' },
-  { value: 'dontKnow', label: "I don't know" },
-]
+const LONG_QUESTION = 24
 
 interface QuizScreenProps {
   answers: QuizAnswer[]
@@ -21,8 +21,9 @@ interface QuizScreenProps {
   negativeIngredients: string[]
   seed: number
   paused: boolean
+  ingredientsOpen: boolean
+  onIngredientsOpenChange: (open: boolean) => void
   onAnswer: (questionId: string, value: AnswerValue) => void
-  onBack: () => void
   onIngredientsChanged: (positiveIngredients: string[], negativeIngredients: string[]) => void
   onShowMe: (positiveIngredients: string[], negativeIngredients: string[]) => void
   onError: (error: unknown) => void
@@ -34,8 +35,9 @@ export function QuizScreen({
   negativeIngredients,
   seed,
   paused,
+  ingredientsOpen,
+  onIngredientsOpenChange,
   onAnswer,
-  onBack,
   onIngredientsChanged,
   onShowMe,
   onError,
@@ -45,7 +47,6 @@ export function QuizScreen({
   const [shown, setShown] = useState<QuizStep | null>(null)
   const [positive, setPositive] = useState(positiveIngredients.join(', '))
   const [negative, setNegative] = useState(negativeIngredients.join(', '))
-  const [ingredientsOpen, setIngredientsOpen] = useState(positiveIngredients.length + negativeIngredients.length > 0)
 
   const request = useMemo(
     () => ({ evidence: { answers, positiveIngredients, negativeIngredients }, attempt }),
@@ -73,6 +74,14 @@ export function QuizScreen({
   const failed = !loading && loaded.step === null
   const done = !loading && loaded.step !== null && loaded.step.question === null
 
+  const question = shown?.question ?? null
+
+  useArrowKeys(
+    !paused && !loading && !failed && question !== null,
+    () => answerWith('no'),
+    () => answerWith('yes'),
+  )
+
   useEffect(() => {
     if (!paused && done && loaded.request !== firstRequest.current) {
       onShowMe(positiveIngredients, negativeIngredients)
@@ -85,6 +94,22 @@ export function QuizScreen({
     if (!sameItems(nextPositive, positiveIngredients) || !sameItems(nextNegative, negativeIngredients)) {
       onIngredientsChanged(nextPositive, nextNegative)
     }
+  }
+
+  function answerWith(value: AnswerValue) {
+    if (question) {
+      onAnswer(question.id, value)
+    }
+  }
+
+  function openIngredients(tab: HTMLButtonElement) {
+    tab.focus({ preventScroll: true })
+    onIngredientsOpenChange(true)
+  }
+
+  function closeIngredients() {
+    commitIngredients()
+    onIngredientsOpenChange(false)
   }
 
   function showMe() {
@@ -108,68 +133,66 @@ export function QuizScreen({
     )
   }
 
-  const question = shown.question
+  const ingredientCount = positiveIngredients.length + negativeIngredients.length
+  const title = failed ? 'The next question could not be loaded.' : (question?.text ?? "That's enough to go on")
 
   return (
     <div className="quiz">
-      <WarmerMeter progress={shown.progress} />
-      {failed ? (
-        <div className="question-card" role="status">
-          <p>The next question could not be loaded.</p>
-          <button type="button" className="primary" onClick={retry}>
+      <div className="quiz-meter">
+        <div className="top-row">
+          <span>{getProgressLabel(shown.progress)}</span>
+          <button type="button" className="text-button" onClick={showMe}>
+            Skip to results <Icon name="arrowRight" />
+          </button>
+        </div>
+        <ForkMeter progress={shown.progress} />
+      </div>
+      <div className="quiz-question" aria-live="polite">
+        <h1 className={title.length > LONG_QUESTION ? 'long' : undefined}>{title}</h1>
+      </div>
+      <div className="answers">
+        {failed ? (
+          <button type="button" className="primary big" onClick={retry}>
             Try again
           </button>
-        </div>
-      ) : question ? (
-        <div className="question-card">
-          <h1 aria-live="polite">{question.text}</h1>
-          <div className="answer-buttons">
-            {ANSWER_BUTTONS.map(({ value, label }) => (
-              <button
-                key={value}
-                type="button"
-                className={value === 'dontKnow' ? 'secondary' : 'primary'}
-                disabled={loading}
-                onClick={() => onAnswer(question.id, value)}
-              >
-                {label}
+        ) : question ? (
+          <>
+            <div className="answer-pair">
+              <button type="button" className="paper big" disabled={loading} onClick={() => answerWith('no')}>
+                No
               </button>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div className="question-card">
-          <h1>That's enough to go on</h1>
-          <button type="button" className="primary" onClick={showMe}>
+              <button type="button" className="primary big" disabled={loading} onClick={() => answerWith('yes')}>
+                Yes
+              </button>
+            </div>
+            <button type="button" className="secondary" disabled={loading} onClick={() => answerWith('dontKnow')}>
+              I don't know
+            </button>
+          </>
+        ) : (
+          <button type="button" className="primary big" onClick={showMe}>
             Show me recipes
           </button>
-        </div>
-      )}
-      <div className="actions">
-        {answers.length > 0 && (
-          <button type="button" className="secondary" onClick={onBack}>
-            Back
-          </button>
         )}
-        <button type="button" className="secondary" onClick={showMe}>
-          Just show me
-        </button>
       </div>
       <button
         type="button"
-        className="link-button ingredients-toggle"
-        aria-expanded={ingredientsOpen}
-        onClick={() => setIngredientsOpen(!ingredientsOpen)}
+        className="ingredients-tab"
+        aria-haspopup="dialog"
+        onClick={(event) => openIngredients(event.currentTarget)}
       >
-        Ingredients in mind?
+        <span>{getIngredientsLabel(ingredientCount)}</span>
+        <span className="ingredients-tab-icon">
+          <Icon name={ingredientCount > 0 ? 'pencil' : 'plus'} />
+        </span>
       </button>
       {ingredientsOpen && (
-        <IngredientFields
+        <IngredientsPanel
           positive={positive}
           negative={negative}
           onPositiveChange={setPositive}
           onNegativeChange={setNegative}
-          onCommit={commitIngredients}
+          onClose={closeIngredients}
         />
       )}
     </div>

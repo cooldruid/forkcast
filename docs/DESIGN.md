@@ -13,7 +13,7 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
 **Goals**
 - Fast decision flow: a handful of one-tap answers (at most 16) → several queries → a short deck of real recipes.
 - Adaptive questions: the quiz asks about each part of a meal until its likeliest options are clear, then stops.
-- "Just show me" at any point, including before the first question.
+- "Skip to results" at any point, including before the first question.
 - Swipes teach the app within the session: "More like this" follows what was liked.
 - No LLM anywhere in the pipeline.
 - No hand-curated dish catalog and no list of whole meals: the quiz keeps one probability list per dimension and combines only the likeliest options into searches.
@@ -33,42 +33,81 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
 ## 3. User flow
 
 ```
-[Quiz] ──► [Fetch] ──► [Swipe] ──► [Results]
+[Quiz] ──► [Fetch] ──► [Swipe] ──► [Picks]
   │ ▲         ▲                       │
   │ └─ next   ├──── "More like this" ─┘  (answers + swipe feedback, exclude seen)
   │  question │
-  └─ "Just show me" / quiz decides it's sure
+  └─ "Skip to results" / quiz decides it's sure
 [Quiz] ◄──────────── "Start over"
 ```
 
+Every screen has the same header: **Back** (hidden on the first question), the logo and name, and the menu button (hidden in
+the settings).
+
 1. **Quiz.** One question at a time. Every question is answered **Yes / No / I don't know**, whether it's about a trait
-   ("Something warm?") or a single option ("Indian?", "Lentils?"). A "getting warmer" meter shows how sure the app is.
-   - **Just show me** is always visible and ends the quiz (with no answers it acts as "surprise me").
-   - **Back** undoes the last answer.
-   - "Ingredients in mind?" expands the optional free-text **wanted** and **avoided** ingredient fields. Not a question; doesn't count.
+   ("Something warm?") or a single option ("Indian?", "Lentils?"). A meter shaped like a fork fills up as the app gets
+   surer ("getting warmer"). **No** is on the left, **Yes** on the right, and the left and right arrow keys answer them.
+   - **Skip to results** sits above the fork from the first question on and ends the quiz (with no answers it acts as
+     "surprise me"). If even the first question can't be loaded, the button is called **Just show me**.
+   - **Ingredients in mind?** is a tab at the bottom edge. It opens a panel with the optional free-text **wanted** and
+     **avoided** ingredient fields, which apply when the panel closes, however it is closed. Not a question; doesn't
+     count. The tab then says how many ingredients are set.
    - The quiz ends on its own when format, cuisine and main are each settled or the question budget is spent (§4.4).
+     Coming back to a finished quiz shows "That's enough to go on" and **Show me recipes** instead of searching again.
 2. **Fetch.** Plan several queries from the answers, query sources, validate, produce cards. Shows a loading state.
-3. **Swipe.** Batch of ~8–10 cards. Card = image, title, total time, source. Right = like, left = skip.
-   Every swipe is recorded as feedback for the options the recipe names (§4.5).
-4. **Results.** Liked cards as a list; each opens the source URL.
+3. **Swipe.** Batch of ~8–10 cards. Card = the photo on a round plate, with title, total time and source below it. A
+   recipe without a photo, or whose photo doesn't load, gets an empty plate. Drag the plate, press **Skip** (left) or
+   **Like** (right), or use the arrow keys.
+   - A recipe counts as **seen** once it is swiped, not once it is loaded.
+   - Every swipe is recorded as feedback for the options the recipe names (§4.5).
+   - **See my picks** shows in the top right once something is liked (in this batch or an earlier one) and opens the
+     picks before the last card.
+4. **Picks.** Liked recipes, as a list on narrow screens and three columns on wide ones; **Open** or the photo opens
+   the source URL.
    - **More like this**: plan new queries from the same answers plus all swipe feedback so far, excluding seen URLs.
-   - **Start over**: back to the quiz with everything reset.
-   - **Add to Mealie**: a button on each recipe, next to its link, shown only when a Mealie connection is saved (§6.2).
-     It reads "Add to Mealie", then "Adding…", then "Added to Mealie" or "Already in Mealie"; only the first can be
+     Cards that weren't swiped can come again.
+   - **Start over**: back to the quiz with everything reset. Only the picks and the screens shown instead of them offer
+     it.
+   - **Add to Mealie**: a button on each pick, next to **Open**, shown only when a Mealie connection is saved (§6.2).
+     It reads "Mealie", then "Adding…", then "In Mealie", also when the recipe was there already; only the first can be
      pressed. A failure shows a snackbar and brings the first label back. Several recipes can be added at once, and
      their states survive "More like this" and opening the settings. "Start over" forgets the finished ones, and saving
      another Mealie address or removing the connection forgets all of them. There is no link to the recipe in Mealie,
      since the saved address may be one only the server can open (§7).
-   - **Edge case**: a batch with zero likes skips the empty results list and offers *More* / *Start over* directly.
+   - **Edge cases:** a batch swiped with nothing liked so far skips the empty list and offers *More like this* /
+     *Start over* directly. A search that finds nothing new says so and offers *Try again* / *Start over*, under the
+     picks if there are any.
 
 There's no "here are your queries" screen: the cards already show what was found, and swipes are the cheaper way to correct course.
 
-**Settings** are a separate screen, opened from the header at any point. Closing it returns to the same question, card or
-results.
+**Back** goes one step back:
+
+| On | Back goes to |
+|---|---|
+| Quiz | the previous question, its answer removed |
+| Finding recipes | cancels the search and returns to the quiz or the picks, wherever it started |
+| Recipe 2 and later | the previous recipe, its swipe undone |
+| First recipe of a batch | the quiz, answers kept; the same answers find the same recipes again |
+| Picks, opened early | the recipe you were at |
+| Picks, after the last recipe | the last recipe, its swipe undone |
+| Picks, when a search found nothing new | the quiz, answers and picks kept |
+| Settings | closes them without saving, like Cancel |
+
+An undone swipe takes its feedback, its like and its "seen" mark with it.
+
+**Settings** are a separate screen, opened from the menu: a side bar that the menu button opens on any screen but the
+settings themselves. Closing them returns to the same question, card or picks; a search that was running goes on.
 - **Base search terms:** one comma-separated field. New terms apply from the next search; cards already shown stay.
 - **Mealie:** URL, **Allow untrusted certificates** (off by default), API token and **Test connection**, which tries the
   typed values without saving them. An empty URL removes the connection.
-- **Save** or **Cancel**.
+- **Cancel** or **Save**. Back still works while a save is running. Settings opened again before it finishes wait for
+  it, successful or not, before loading, so they never show the old values.
+
+**Errors** show as a snackbar just below the header, for 10 seconds or until dismissed. While the menu or the
+ingredients panel is open, they wait until it closes.
+
+The arrow keys do nothing with a key held down or with a modifier, in a text field, while the menu, the ingredients
+panel or the settings are open, or while a question is loading.
 
 ## 4. Questions and the belief model
 
@@ -124,7 +163,7 @@ evidence**: they shift probabilities toward concrete options and never put their
   2. `MaxQuestions` (16) answers given → stop (`maxQuestions`).
   3. A dimension is unsettled → trait or option question as above.
   4. Otherwise ask an unasked `alwaysAsk` dimension, else stop (`settled`).
-- The warmer meter shows only certainty: `progress` is the average over relevance dimensions of
+- The meter shows only certainty: `progress` is the average over relevance dimensions of
   `(shortlist mass − start mass) / (SettledMass − start mass)`, kept between 0 and 1. The start mass is the shortlist mass
   without any evidence, so the meter starts at 0 and "I don't know" doesn't move it. A dimension that ran out of
   questions counts only for the mass it reached. The meter stays at 0.95 or less until the quiz ends, then shows 1.
@@ -259,7 +298,8 @@ sends them back as swipe feedback (§4.5), so liking a tofu dish found by a bean
 
 Only in the browser's memory (the server keeps no session):
 - Quiz answers (in order, so Back can undo), wanted / avoided ingredients
-- Session `seed` (random per session) and `round` (batches fetched so far)
+- Session `seed` (random per session) and `round` (batches fetched so far; going back from a batch to the quiz
+  lowers it again)
 - Swipe feedback (the options on the card + liked)
 - Seen URLs, liked cards
 - Which recipes are being added or were added to Mealie
@@ -331,7 +371,7 @@ every other call keeps the 10 seconds.
 | Any other failure of the look up or import | as in the connection test | as in the connection test |
 
 A recipe whose tagging failed, or whose import finished only after the timeout, stays untagged: trying again finds it
-and answers "Already in Mealie". Forkcast never tags a recipe it finds there, since it can't tell where it came from. A
+and says it is already there. Forkcast never tags a recipe it finds there, since it can't tell where it came from. A
 success doesn't guarantee a complete
 recipe either: if Mealie can't read a page, it may still save one without ingredients, or fail to save the tag and only
 log that.
@@ -379,6 +419,15 @@ use cases (next question, get a batch) and the `IRecipeSource` port are still in
 - No server rendering — the app is a client-side UI calling the .NET API.
 - Served from ASP.NET Core `wwwroot` with SPA fallback to `index.html`.
 - Same origin as the API → no CORS configuration.
+- Look: big type, round plates and the tomato logo on one yellow background from the first question to the picks; the
+  settings are blue. **Light only:** there is no dark theme yet. With reduced motion, animations and transitions are
+  off.
+- The layout follows the width of the app, not of the window (container query, wide from 50rem), since the debug panel
+  can take part of the window. The ingredients panel, which covers the page, follows the window.
+- The font is Gabarito, two `woff2` files in the repo, so no request goes to a font host. It is under the SIL Open Font
+  License, whose text is served with the app (`/fonts/OFL.txt`). Characters it lacks use a system font.
+- The menu and the ingredients panel are native `<dialog>` elements, so focus, Escape and blocking the page behind come
+  from the browser. They, `:has()` and container queries need a browser from 2023 or newer.
 
 **Containers (docker compose):**
 

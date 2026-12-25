@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useReducer } from 'react'
+import { useCallback, useEffect, useReducer, useState } from 'react'
 import { addRecipeToMealie, fetchSettings } from '../api/client'
 import { initialMealieState, mealieReducer } from './mealieReducer'
 
 export function useMealie(settingsOpen: boolean, onError: (error: unknown) => void) {
   const [state, dispatch] = useReducer(mealieReducer, initialMealieState)
+  const [saves, setSaves] = useState(0)
 
   useEffect(() => {
     if (settingsOpen) {
@@ -19,7 +20,7 @@ export function useMealie(settingsOpen: boolean, onError: (error: unknown) => vo
         }
       })
     return () => controller.abort()
-  }, [settingsOpen, onError])
+  }, [settingsOpen, saves, onError])
 
   async function add(recipeUrl: string) {
     const { generation } = state
@@ -33,12 +34,15 @@ export function useMealie(settingsOpen: boolean, onError: (error: unknown) => vo
     }
   }
 
+  const reload = useCallback(() => setSaves((count) => count + 1), [])
+
   const forgetResults = useCallback(() => dispatch({ type: 'startedOver' }), [])
 
   return {
     connected: state.connected,
     statuses: state.statuses,
     add,
+    reload,
     forgetResults,
   }
 }

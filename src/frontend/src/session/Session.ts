@@ -5,6 +5,7 @@ import type { Phase } from './Phase'
 
 export interface Session {
   phase: Phase
+  fetchingFrom: 'quiz' | 'results'
   answers: QuizAnswer[]
   positiveIngredients: string[]
   negativeIngredients: string[]

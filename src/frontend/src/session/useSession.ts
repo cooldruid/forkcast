@@ -55,6 +55,7 @@ export function useSession() {
       dispatch({ type: 'answer', answer: { questionId, value } })
     },
     back() {
+      request.current?.abort()
       dispatch({ type: 'back' })
     },
     changeIngredients(positiveIngredients: string[], negativeIngredients: string[]) {
@@ -68,8 +69,11 @@ export function useSession() {
       dispatch({ type: 'fetchMore' })
       void load(session)
     },
-    swipe(liked: boolean) {
-      dispatch({ type: 'swipe', liked })
+    swipe(url: string, liked: boolean) {
+      dispatch({ type: 'swipe', url, liked })
+    },
+    seePicks() {
+      dispatch({ type: 'seePicks' })
     },
     startOver() {
       request.current?.abort()

@@ -1,33 +1,30 @@
 import type { Card } from '../api/Card'
-import { RecipeImage } from './RecipeImage'
+import { Icon } from './Icon'
 import { SwipeCard } from './SwipeCard'
 
 interface SwipeScreenProps {
   cards: Card[]
   position: number
+  likedCount: number
   paused: boolean
-  onSwipe: (liked: boolean) => void
+  onSwipe: (url: string, liked: boolean) => void
+  onSeePicks: () => void
 }
 
-export function SwipeScreen({ cards, position, paused, onSwipe }: SwipeScreenProps) {
-  const next = cards[position + 1]
-
+export function SwipeScreen({ cards, position, likedCount, paused, onSwipe, onSeePicks }: SwipeScreenProps) {
   return (
     <div className="swipe">
-      <p className="progress" aria-live="polite">
-        {position + 1} of {cards.length}
-      </p>
-      <div className="deck">
-        {next && (
-          <div key={`next-${next.url}`} className="card next" aria-hidden="true">
-            <RecipeImage url={next.imageUrl} />
-            <div className="card-text">
-              <h2>{next.title}</h2>
-            </div>
-          </div>
+      <div className="top-row">
+        <span aria-live="polite">
+          {position + 1} of {cards.length}
+        </span>
+        {likedCount > 0 && (
+          <button type="button" className="text-button" onClick={onSeePicks}>
+            {likedCount === 1 ? 'See my pick' : `See my ${likedCount} picks`} <Icon name="arrowRight" />
+          </button>
         )}
-        <SwipeCard key={cards[position].url} card={cards[position]} paused={paused} onSwipe={onSwipe} />
       </div>
+      <SwipeCard card={cards[position]} next={cards[position + 1]} paused={paused} onSwipe={onSwipe} />
     </div>
   )
 }
