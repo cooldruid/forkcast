@@ -9,7 +9,7 @@ public sealed record QuizOptions
     public double SettledMass { get; init; } = 0.7;
     public double MinGain { get; init; } = 0.05;
     public double AnswerNoise { get; init; } = 0.1;
-    public double OptionYesNoise { get; init; } = 0.1;
+    public double OptionYesBoost { get; init; } = 3;
     public double OptionNoNoise { get; init; } = 0;
     public double QuestionSpread { get; init; } = 0.7;
     public int MinTerms { get; init; } = 2;
@@ -28,6 +28,7 @@ public sealed record QuizOptions
         AddIfNotPositive(errors, nameof(MaxQuestionsPerDimension), MaxQuestionsPerDimension);
         AddIfNotPositive(errors, nameof(ShortlistSize), ShortlistSize);
         AddIfNotPositive(errors, nameof(QueriesPerBatch), QueriesPerBatch);
+        AddIfNotPositive(errors, nameof(OptionYesBoost), OptionYesBoost);
         AddIfNotPositive(errors, nameof(IngredientBoost), IngredientBoost);
         AddIfNotPositive(errors, nameof(LikeFactor), LikeFactor);
         AddIfNotPositive(errors, nameof(SkipFactor), SkipFactor);
@@ -53,7 +54,6 @@ public sealed record QuizOptions
         }
 
         AddIfNotNoise(errors, nameof(AnswerNoise), AnswerNoise);
-        AddIfNotNoise(errors, nameof(OptionYesNoise), OptionYesNoise);
         AddIfNotNoise(errors, nameof(OptionNoNoise), OptionNoNoise);
 
         if (QuestionSpread is < 0 or >= 1)

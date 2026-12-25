@@ -111,12 +111,16 @@ public sealed class TasteCalculator(QuestionCatalog catalog, QuizOptions options
 
         var isYes = answer.Value == AnswerValues.Yes;
         var isFilter = dimension.Options.Any(o => o.MaxMinutes is not null);
-        var noise = isFilter ? 0 : isYes ? options.OptionYesNoise : options.OptionNoNoise;
 
         for (var i = 0; i < weights.Length; i++)
         {
             var isAnswered = values[i]?.Id == question.Option.Id;
-            weights[i] *= isAnswered == isYes ? 1 - noise : noise;
+            weights[i] *= (isFilter, isYes) switch
+            {
+                (false, true) => isAnswered ? options.OptionYesBoost : 1,
+                (false, false) => isAnswered ? options.OptionNoNoise : 1 - options.OptionNoNoise,
+                _ => isAnswered == isYes ? 1 : 0,
+            };
         }
     }
 

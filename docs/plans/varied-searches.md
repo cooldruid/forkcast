@@ -73,7 +73,7 @@ It runs a JavaScript copy of the quiz, not the app, and doesn't cover the cards.
 
 Run backend tests with `dotnet test` in `src/backend`. No stored data changes, so there are no migrations.
 
-### Phase 1: what a yes means (Domain)
+### Phase 1: what a yes means (Domain) ✓
 
 **Files:** `Quiz/TasteCalculator.cs`, `Quiz/QuizOptions.cs`, `Forkcast.Api/appsettings.json`.
 

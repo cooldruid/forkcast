@@ -1,3 +1,4 @@
+using Forkcast.Domain.Questions;
 using Forkcast.Domain.Quiz;
 
 namespace Forkcast.Domain.Tests.Quiz;
@@ -83,31 +84,60 @@ public class TasteCalculatorTests
     }
 
     [Fact]
-    public void Calculate_OptionYes_RaisesOptionAndShrinksRestOfItsDimension()
+    public void Calculate_OptionYes_RaisesOnlyThatOption()
     {
         // Arrange
-        var calculator = TestQuiz.CreateTasteCalculator(new QuizOptions { OptionYesNoise = 0.35 });
         var evidence = Answered("format:soup", AnswerValues.Yes);
 
         // Act
-        var belief = calculator.Calculate(evidence);
+        var belief = _calculator.Calculate(evidence);
 
         // Assert
-        AssertWeights(Normalized(0.65, 0.35, 0.35), belief["format"].Weights);
+        AssertWeights(Normalized(3, 1, 1), belief["format"].Weights);
     }
 
     [Fact]
-    public void Calculate_OptionYesWithoutNoise_KeepsOnlyThatOption()
+    public void Calculate_OptionYesFromFlatStartWithEightOptionsAndAny_GivesThreeElevenths()
     {
         // Arrange
-        var calculator = TestQuiz.CreateTasteCalculator(new QuizOptions { OptionYesNoise = 0 });
-        var evidence = Answered("main:tofu", AnswerValues.Yes);
+        var catalog = new QuestionCatalog
+        {
+            Questions =
+            [
+                new Question
+                {
+                    Id = "main",
+                    QueryPosition = 0,
+                    DropOrder = 0,
+                    AnyPrior = 1,
+                    Options = [.. Enumerable.Range(1, 8).Select(i => TestQuiz.Option($"option{i}"))],
+                },
+            ],
+        };
+        var calculator = TestQuiz.CreateTasteCalculator(catalog: catalog);
+        var evidence = Answered("main:option1", AnswerValues.Yes);
 
         // Act
         var belief = calculator.Calculate(evidence);
 
         // Assert
-        AssertWeights([0, 1, 0], belief["main"].Weights);
+        AssertWeights(Normalized(3, 1, 1, 1, 1, 1, 1, 1, 1), belief["main"].Weights);
+    }
+
+    [Fact]
+    public void Calculate_TwoOptionYeses_LeavesThoseOptionsEqual()
+    {
+        // Arrange
+        var evidence = new Evidence
+        {
+            Answers = [new QuizAnswer("main:lentils", AnswerValues.Yes), new QuizAnswer("main:tofu", AnswerValues.Yes)],
+        };
+
+        // Act
+        var belief = _calculator.Calculate(evidence);
+
+        // Assert
+        AssertWeights(Normalized(3, 3, 1), belief["main"].Weights);
     }
 
     [Fact]

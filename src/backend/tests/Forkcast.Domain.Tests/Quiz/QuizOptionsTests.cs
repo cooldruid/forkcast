@@ -42,4 +42,19 @@ public class QuizOptionsTests
         // Assert
         Assert.Equal(4, errors.Count);
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void GetErrors_NonPositiveOptionYesBoost_ReturnsError(double boost)
+    {
+        // Arrange
+        var options = new QuizOptions { OptionYesBoost = boost };
+
+        // Act
+        var errors = options.GetErrors();
+
+        // Assert
+        Assert.Single(errors);
+    }
 }
