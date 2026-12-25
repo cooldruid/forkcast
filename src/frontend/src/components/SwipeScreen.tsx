@@ -6,7 +6,7 @@ interface SwipeScreenProps {
   cards: Card[]
   position: number
   paused: boolean
-  onSwipe: (liked: boolean) => void
+  onSwipe: (url: string, liked: boolean) => void
 }
 
 export function SwipeScreen({ cards, position, paused, onSwipe }: SwipeScreenProps) {

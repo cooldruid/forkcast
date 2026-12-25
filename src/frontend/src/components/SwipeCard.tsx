@@ -11,7 +11,7 @@ const SWIPE_VELOCITY = 500
 interface SwipeCardProps {
   card: Card
   paused: boolean
-  onSwipe: (liked: boolean) => void
+  onSwipe: (url: string, liked: boolean) => void
 }
 
 export function SwipeCard({ card, paused, onSwipe }: SwipeCardProps) {
@@ -29,7 +29,7 @@ export function SwipeCard({ card, paused, onSwipe }: SwipeCardProps) {
     leaving.current = true
     const distance = window.innerWidth
     await animate(x, liked ? distance : -distance, { duration: reducedMotion ? 0 : 0.25 })
-    onSwipe(liked)
+    onSwipe(card.url, liked)
   }
 
   function handleDragEnd(_: unknown, { offset, velocity }: PanInfo) {

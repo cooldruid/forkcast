@@ -70,7 +70,7 @@ The implementer and reviewer take one phase at a time. Each ends with green test
 `src/frontend` unless noted. **Tests** always means `npm run lint`, `npm test` and `npm run build` there. No phase changes stored data, so
 **Migration** is none throughout.
 
-### Phase 1: Back, early picks and seen recipes
+### Phase 1: Back, early picks and seen recipes ✓
 
 State only; the screens keep working as they do now.
 

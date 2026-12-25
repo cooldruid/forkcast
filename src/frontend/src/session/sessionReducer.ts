@@ -4,6 +4,7 @@ import type { SessionAction } from './SessionAction'
 export function createSession(seed: number): Session {
   return {
     phase: 'quiz',
+    fetchingFrom: 'quiz',
     answers: [],
     positiveIngredients: [],
     negativeIngredients: [],
@@ -18,13 +19,47 @@ export function createSession(seed: number): Session {
   }
 }
 
+function undoSwipe(session: Session): Session {
+  const wasLiked = session.feedback.at(-1)?.liked
+  return {
+    ...session,
+    phase: 'swiping',
+    position: session.position - 1,
+    liked: wasLiked ? session.liked.slice(0, -1) : session.liked,
+    feedback: session.feedback.slice(0, -1),
+    seenUrls: session.seenUrls.slice(0, -1),
+  }
+}
+
+function returnToQuiz(session: Session): Session {
+  return {
+    ...session,
+    phase: 'quiz',
+    round: session.cards.length > 0 ? session.round - 1 : session.round,
+    cards: [],
+    position: 0,
+  }
+}
+
 export function sessionReducer(session: Session, action: SessionAction): Session {
   switch (action.type) {
     case 'answer':
       return { ...session, answers: [...session.answers, action.answer] }
 
     case 'back':
-      return { ...session, answers: session.answers.slice(0, -1) }
+      switch (session.phase) {
+        case 'quiz':
+          return { ...session, answers: session.answers.slice(0, -1) }
+        case 'fetching':
+          return { ...session, phase: session.fetchingFrom }
+        case 'swiping':
+          return session.position > 0 ? undoSwipe(session) : returnToQuiz(session)
+        case 'results':
+          if (session.cards.length === 0) {
+            return returnToQuiz(session)
+          }
+          return session.position < session.cards.length ? { ...session, phase: 'swiping' } : undoSwipe(session)
+      }
 
     case 'ingredientsChanged':
       return {
@@ -37,13 +72,14 @@ export function sessionReducer(session: Session, action: SessionAction): Session
       return {
         ...session,
         phase: 'fetching',
+        fetchingFrom: 'quiz',
         positiveIngredients: action.positiveIngredients,
         negativeIngredients: action.negativeIngredients,
         error: null,
       }
 
     case 'fetchMore':
-      return { ...session, phase: 'fetching', error: null }
+      return { ...session, phase: 'fetching', fetchingFrom: 'results', error: null }
 
     case 'batchLoaded': {
       const { cards } = action.batch
@@ -51,18 +87,13 @@ export function sessionReducer(session: Session, action: SessionAction): Session
         ...session,
         phase: cards.length > 0 ? 'swiping' : 'results',
         round: session.round + 1,
-        seenUrls: [...session.seenUrls, ...cards.map((card) => card.url)],
         cards,
         position: 0,
       }
     }
 
     case 'batchFailed':
-      return {
-        ...session,
-        phase: session.seenUrls.length > 0 ? 'results' : 'quiz',
-        error: action.message,
-      }
+      return { ...session, phase: session.fetchingFrom, error: action.message }
 
     case 'errorRaised':
       return { ...session, error: action.message }
@@ -72,7 +103,7 @@ export function sessionReducer(session: Session, action: SessionAction): Session
 
     case 'swipe': {
       const card = session.cards[session.position]
-      if (session.phase !== 'swiping' || !card) {
+      if (session.phase !== 'swiping' || card?.url !== action.url) {
         return session
       }
       const position = session.position + 1
@@ -82,8 +113,12 @@ export function sessionReducer(session: Session, action: SessionAction): Session
         position,
         liked: action.liked ? [...session.liked, card] : session.liked,
         feedback: [...session.feedback, { selections: card.selections, liked: action.liked }],
+        seenUrls: [...session.seenUrls, card.url],
       }
     }
+
+    case 'seePicks':
+      return session.phase === 'swiping' && session.liked.length > 0 ? { ...session, phase: 'results' } : session
 
     case 'startOver':
       return createSession(action.seed)

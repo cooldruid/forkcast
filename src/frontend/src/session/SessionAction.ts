@@ -11,5 +11,6 @@ export type SessionAction =
   | { type: 'batchFailed'; message: string }
   | { type: 'errorRaised'; message: string }
   | { type: 'errorDismissed' }
-  | { type: 'swipe'; liked: boolean }
+  | { type: 'swipe'; url: string; liked: boolean }
+  | { type: 'seePicks' }
   | { type: 'startOver'; seed: number }
