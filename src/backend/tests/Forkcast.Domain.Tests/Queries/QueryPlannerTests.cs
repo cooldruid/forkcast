@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Forkcast.Domain.Queries;
 using Forkcast.Domain.Questions;
 using Forkcast.Domain.Quiz;
@@ -73,6 +74,278 @@ public class QueryPlannerTests
         ],
         TraitQuestions = [new TraitQuestion { Id = "handheld", Text = "Handheld?", Trait = "handheld" }],
     };
+
+    private const int Seeds = 200;
+
+    private static QuestionCatalog DinnerCatalog() => new()
+    {
+        Questions =
+        [
+            DinnerQuestion("format", 3, "soup", "sandwich", "pasta", "salad", "stew", "bake", "burger"),
+            DinnerQuestion("cuisine", 2, "mexican", "italian", "indian", "thai", "japanese", "chinese"),
+            DinnerQuestion("main", 1, "beans", "tofu", "chickpeas", "lentils", "mushrooms", "potatoes", "eggplant"),
+        ],
+    };
+
+    private static Question DinnerQuestion(string id, int position, params string[] options) => new()
+    {
+        Id = id,
+        QueryPosition = position,
+        DropOrder = position,
+        AnyPrior = 1,
+        Options = [.. options.Select(o => TestQuiz.Option(o))],
+    };
+
+    private static QuestionCatalog RealCatalog() =>
+        JsonSerializer.Deserialize<QuestionCatalog>(
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "questions.json")),
+            JsonSerializerOptions.Web)!;
+
+    private static List<BatchPlan> PlanForEverySeed(params QuizAnswer[] answers) =>
+        PlanForEverySeed(DinnerCatalog(), new Evidence { Answers = answers });
+
+    private static List<BatchPlan> PlanForEverySeed(QuestionCatalog catalog, Evidence evidence)
+    {
+        var options = new QuizOptions();
+        var belief = new TasteCalculator(catalog, options).Calculate(evidence);
+        var planner = CreatePlanner(options, catalog);
+
+        return [.. Enumerable.Range(0, Seeds).Select(seed => planner.Plan(belief, evidence, [], seed, 0))];
+    }
+
+    private static QuizAnswer[] Yes(params string[] questionIds) =>
+        [.. questionIds.Select(id => new QuizAnswer(id, AnswerValues.Yes))];
+
+    private static List<string?> Named(BatchPlan plan, string dimension) =>
+        [.. plan.Queries.Select(q => q.Selections.TryGetValue(dimension, out var option) ? option.Id : null)];
+
+    public static TheoryData<string[]> LikedSets => new()
+    {
+        Array.Empty<string>(),
+        new[] { "main:chickpeas" },
+        new[] { "format:soup", "cuisine:mexican", "main:chickpeas" },
+        new[] { "format:soup", "format:sandwich", "cuisine:mexican", "main:beans" },
+        new[] { "main:beans", "main:tofu", "main:chickpeas", "main:lentils" },
+        new[] { "format:soup", "format:stew", "format:pasta", "format:bake", "format:salad", "format:burger", "main:tofu" },
+    };
+
+    [Fact]
+    public void Plan_YesToSoupWrapMexicanAndBeans_AlwaysPlansBothDishes()
+    {
+        // Arrange
+        var answers = Yes("format:soup", "format:sandwich", "cuisine:mexican", "main:beans");
+
+        // Act
+        var plans = PlanForEverySeed(answers);
+
+        // Assert
+        Assert.All(plans, plan =>
+        {
+            var texts = plan.Queries.Select(q => q.Text).ToList();
+            Assert.Contains("beans mexican soup recipe", texts);
+            Assert.Contains("beans mexican sandwich recipe", texts);
+        });
+    }
+
+    [Fact]
+    public void Plan_TraitAnswersAgainstALikedFormat_StillPlansBothDishes()
+    {
+        // Arrange
+        var evidence = new Evidence
+        {
+            Answers =
+            [
+                .. Yes("format:soup", "format:sandwich", "cuisine:mexican", "main:beans"),
+                new QuizAnswer("handheld", AnswerValues.No),
+                new QuizAnswer("spicy", AnswerValues.No),
+                new QuizAnswer("warm", AnswerValues.No),
+            ],
+        };
+
+        // Act
+        var plans = PlanForEverySeed(RealCatalog(), evidence);
+
+        // Assert
+        Assert.All(plans, plan =>
+        {
+            var texts = plan.Queries.Select(q => q.Text).ToList();
+            Assert.Contains("beans mexican soup recipe", texts);
+            Assert.Contains("beans mexican sandwich recipe", texts);
+        });
+    }
+
+    [Fact]
+    public void Plan_LikedOptionRuledOutByTypedIngredient_IsNotSearched()
+    {
+        // Arrange
+        var evidence = new Evidence
+        {
+            Answers = Yes("main:beans", "main:tofu"),
+            NegativeIngredients = ["beans"],
+        };
+
+        // Act
+        var plans = PlanForEverySeed(DinnerCatalog(), evidence);
+
+        // Assert
+        Assert.All(plans, plan =>
+        {
+            Assert.DoesNotContain("beans", Named(plan, "main"));
+            Assert.Contains("tofu", Named(plan, "main"));
+        });
+    }
+
+    [Fact]
+    public void Plan_OnlyLikedIngredientRuledOut_StillPlansBothLikedDishes()
+    {
+        // Arrange
+        var evidence = new Evidence
+        {
+            Answers = Yes("format:soup", "format:sandwich", "cuisine:mexican", "main:beans"),
+            NegativeIngredients = ["beans"],
+        };
+
+        // Act
+        var plans = PlanForEverySeed(DinnerCatalog(), evidence);
+
+        // Assert
+        Assert.All(plans, plan =>
+        {
+            Assert.DoesNotContain("beans", Named(plan, "main"));
+            var dishes = plan.Queries
+                .Where(q => q.Selections.TryGetValue("cuisine", out var cuisine) && cuisine.Id == "mexican")
+                .Select(q => q.Selections.GetValueOrDefault("format")?.Id)
+                .ToList();
+            Assert.Contains("soup", dishes);
+            Assert.Contains("sandwich", dishes);
+        });
+    }
+
+    [Theory]
+    [MemberData(nameof(LikedSets))]
+    public void Plan_LikedOptions_NamesNoOptionInMoreThanThreeQueries(string[] liked)
+    {
+        // Arrange
+        var answers = Yes(liked);
+
+        // Act
+        var plans = PlanForEverySeed(answers);
+
+        // Assert
+        Assert.All(plans, plan =>
+        {
+            Assert.Equal(6, plan.Queries.Count);
+            foreach (var dimension in new[] { "format", "cuisine", "main" })
+            {
+                Assert.All(Named(plan, dimension).GroupBy(id => id), g => Assert.InRange(g.Count(), 1, g.Key is null ? 2 : 3));
+            }
+        });
+    }
+
+    [Theory]
+    [MemberData(nameof(LikedSets))]
+    public void Plan_LikedOptions_NamesAtLeastTwoOfEachDimension(string[] liked)
+    {
+        // Arrange
+        var answers = Yes(liked);
+
+        // Act
+        var plans = PlanForEverySeed(answers);
+
+        // Assert
+        Assert.All(plans, plan =>
+        {
+            foreach (var dimension in new[] { "format", "cuisine", "main" })
+            {
+                Assert.True(Named(plan, dimension).OfType<string>().Distinct().Count() >= 2);
+            }
+        });
+    }
+
+    [Fact]
+    public void Plan_FourLikedIngredients_SearchesAllOfThem()
+    {
+        // Arrange
+        var answers = Yes("main:beans", "main:tofu", "main:chickpeas", "main:lentils");
+
+        // Act
+        var plans = PlanForEverySeed(answers);
+
+        // Assert
+        Assert.All(plans, plan => Assert.Superset(
+            new HashSet<string?> { "beans", "tofu", "chickpeas", "lentils" },
+            Named(plan, "main").ToHashSet()));
+    }
+
+    [Fact]
+    public void Plan_OneLikedIngredient_NamesItInExactlyThreeQueries()
+    {
+        // Arrange
+        var answers = Yes("main:chickpeas");
+
+        // Act
+        var plans = PlanForEverySeed(answers);
+
+        // Assert
+        Assert.All(plans, plan => Assert.Equal(3, Named(plan, "main").Count(id => id == "chickpeas")));
+    }
+
+    [Fact]
+    public void Plan_AllButOneOfEachRuledOut_StillPlansSearches()
+    {
+        // Arrange
+        string[] kept = ["format:soup", "cuisine:mexican", "main:chickpeas"];
+        var answers = DinnerCatalog().GetOptionQuestions()
+            .Where(q => !kept.Contains(q.Id))
+            .Select(q => new QuizAnswer(q.Id, AnswerValues.No))
+            .ToArray();
+
+        // Act
+        var plans = PlanForEverySeed(answers);
+
+        // Assert
+        Assert.All(plans, plan =>
+        {
+            Assert.Equal(
+                ["chickpeas mexican recipe", "chickpeas mexican soup recipe", "chickpeas soup recipe", "mexican soup recipe"],
+                plan.Queries.Select(q => q.Text).Order());
+        });
+    }
+
+    [Fact]
+    public void Plan_SameSeedAndRoundWithLikedOptions_ReturnsSameQueries()
+    {
+        // Arrange
+        var answers = Yes("format:soup", "format:sandwich", "cuisine:mexican", "main:beans");
+
+        // Act
+        var first = PlanForEverySeed(answers);
+        var second = PlanForEverySeed(answers);
+
+        // Assert
+        Assert.Equal(
+            first.Select(p => string.Join('|', p.Queries.Select(q => q.Text))),
+            second.Select(p => string.Join('|', p.Queries.Select(q => q.Text))));
+    }
+
+    [Fact]
+    public void Plan_MoreYesesThanMaxShortlistSize_ShortlistsAtMostThatMany()
+    {
+        // Arrange
+        var catalog = DinnerCatalog();
+        var options = new QuizOptions { QueriesPerBatch = 1000, MaxShortlistSize = 4 };
+        var evidence = new Evidence
+        {
+            Answers = Yes("main:beans", "main:tofu", "main:chickpeas", "main:lentils", "main:mushrooms"),
+        };
+        var belief = new TasteCalculator(catalog, options).Calculate(evidence);
+
+        // Act
+        var plan = CreatePlanner(options, catalog).Plan(belief, evidence, [], 1, 0);
+
+        // Assert
+        Assert.Equal(4, Named(plan, "main").Distinct().Count());
+    }
 
     private static Dictionary<string, double[]> Peaked(params string[] ids) =>
         ids.ToDictionary(id => id, _ => new double[] { 10, 9, 8, 1, 1, 1 });

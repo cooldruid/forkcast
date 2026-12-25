@@ -116,12 +116,14 @@ tests built on `SettledMass` and `MaxQuestionsPerDimension`. `LargeCatalogTests`
 **Done when:** a quiz of only "no" answers asks about every option, and a yes to chickpeas is followed by up to 5 more
 ingredient questions.
 
-### Phase 3: spread the searches (Domain) · checkpoint
+### Phase 3: spread the searches (Domain) · checkpoint ✓
 
-**Files:** `Queries/QueryPlanner.cs`, `Quiz/QuizOptions.cs`, `appsettings.json`.
+**Files:** `Queries/QueryPlanner.cs`, `Quiz/DimensionBelief.cs`, `Quiz/QuizOptions.cs`, `appsettings.json`.
 
 Each dimension's shortlist holds `max(ShortlistSize, yeses + 1)` values, at most `MaxShortlistSize` (6). That is at most
-6 × 6 × 6 = 216 combinations, however large the catalog is. The best combination still comes first. The others are taken in
+6 × 6 × 6 = 216 combinations, however large the catalog is. Options with a yes that aren't ruled out go on it first, by
+weight if there are more than fit, and the rest fill it up by weight. So a trait answer such as "no" to handheld makes a
+wrap less likely in a combination, but can't push out a wrap you said yes to. The best combination still comes first. The others are taken in
 today's weighted random order, with these preferences:
 
 ```csharp
@@ -137,10 +139,11 @@ while (picked.Count < options.QueriesPerBatch && remaining.Count > 0)
 }
 ```
 
-`IsAllLiked` skips dimensions without a yes. `OrderBy` is stable and `remaining` is sorted by sampling key, so the weights
+`IsAllLiked` skips dimensions without a yes, and a yes that is ruled out doesn't count as one. `OrderBy` is stable and `remaining` is sorted by sampling key, so the weights
 decide between equals. `LikedQueries` is 3.
 
-**Tests:** `QueryPlannerTests`: yes to soup, wrap, Mexican and beans always plans both dishes; no named option is in more
+**Tests:** `QueryPlannerTests`: yes to soup, wrap, Mexican and beans always plans both dishes, also with the real catalog
+and a no to handheld, spicy and warm; an option with a yes that a typed "no" ingredient rules out is not searched, and if it was the only yes in its dimension both dishes are still planned; no named option is in more
 than 3 of 6; at least two formats, cuisines and ingredients are named; four liked ingredients are all searched; all but one
 ruled out still plans searches; same seed and round give the same plan.
 **Done when:** those hold for 200 seeds.

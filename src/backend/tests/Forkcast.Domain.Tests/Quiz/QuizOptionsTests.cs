@@ -43,6 +43,19 @@ public class QuizOptionsTests
         Assert.Equal(3, errors.Count);
     }
 
+    [Fact]
+    public void GetErrors_InvalidSpreadSettings_ReturnsErrorForEach()
+    {
+        // Arrange
+        var options = new QuizOptions { MaxShortlistSize = 0, MaxQueriesPerOption = 0, LikedQueries = -1 };
+
+        // Act
+        var errors = options.GetErrors();
+
+        // Assert
+        Assert.Equal(3, errors.Count);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]

@@ -6,6 +6,9 @@ public sealed record QuizOptions
     public int MaxTraitQuestions { get; init; } = 3;
     public int QuestionsAfterYes { get; init; } = 5;
     public int ShortlistSize { get; init; } = 3;
+    public int MaxShortlistSize { get; init; } = 6;
+    public int MaxQueriesPerOption { get; init; } = 3;
+    public int LikedQueries { get; init; } = 3;
     public double MinGain { get; init; } = 0.05;
     public double AnswerNoise { get; init; } = 0.1;
     public double OptionYesBoost { get; init; } = 3;
@@ -26,7 +29,9 @@ public sealed record QuizOptions
         AddIfNotPositive(errors, nameof(MaxTraitQuestions), MaxTraitQuestions);
         AddIfNotPositive(errors, nameof(QuestionsAfterYes), QuestionsAfterYes);
         AddIfNotPositive(errors, nameof(ShortlistSize), ShortlistSize);
+        AddIfNotPositive(errors, nameof(MaxShortlistSize), MaxShortlistSize);
         AddIfNotPositive(errors, nameof(QueriesPerBatch), QueriesPerBatch);
+        AddIfNotPositive(errors, nameof(MaxQueriesPerOption), MaxQueriesPerOption);
         AddIfNotPositive(errors, nameof(OptionYesBoost), OptionYesBoost);
         AddIfNotPositive(errors, nameof(IngredientBoost), IngredientBoost);
         AddIfNotPositive(errors, nameof(LikeFactor), LikeFactor);
@@ -40,6 +45,11 @@ public sealed record QuizOptions
         if (MinTerms < 0)
         {
             errors.Add($"{nameof(MinTerms)} must not be negative.");
+        }
+
+        if (LikedQueries < 0)
+        {
+            errors.Add($"{nameof(LikedQueries)} must not be negative.");
         }
 
         if (MinGain < 0)
