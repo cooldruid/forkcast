@@ -110,7 +110,7 @@ case 'back':
   `BatchFailed` tests and the `seenUrls` one change with decision 8.
 - **Done when:** tests pass, and a full batch swiped to the end sends the same request for "More like this" as before.
 
-### Phase 2: foundation, header and menu (checkpoint)
+### Phase 2: foundation, header and menu (checkpoint) ✓
 
 - **Files:** `src/fonts/` (new: `gabarito-latin.woff2`, `gabarito-latin-ext.woff2`, `OFL.txt`), `index.html`, `public/` (`favicon.svg` replaced, `favicon.ico` and
   `apple-touch-icon.png` new), `src/index.css`, `src/App.tsx`, `src/components/`: `AppHeader.tsx`, `Modal.tsx`, `SideMenu.tsx`, `Icon.tsx` (all new),

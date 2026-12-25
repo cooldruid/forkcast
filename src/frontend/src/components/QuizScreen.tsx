@@ -22,7 +22,6 @@ interface QuizScreenProps {
   seed: number
   paused: boolean
   onAnswer: (questionId: string, value: AnswerValue) => void
-  onBack: () => void
   onIngredientsChanged: (positiveIngredients: string[], negativeIngredients: string[]) => void
   onShowMe: (positiveIngredients: string[], negativeIngredients: string[]) => void
   onError: (error: unknown) => void
@@ -35,7 +34,6 @@ export function QuizScreen({
   seed,
   paused,
   onAnswer,
-  onBack,
   onIngredientsChanged,
   onShowMe,
   onError,
@@ -146,11 +144,6 @@ export function QuizScreen({
         </div>
       )}
       <div className="actions">
-        {answers.length > 0 && (
-          <button type="button" className="secondary" onClick={onBack}>
-            Back
-          </button>
-        )}
         <button type="button" className="secondary" onClick={showMe}>
           Just show me
         </button>
