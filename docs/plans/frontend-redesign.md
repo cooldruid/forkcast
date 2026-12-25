@@ -30,10 +30,10 @@ before the last card, and quiz questions can be answered with the arrow keys.
 | 7 | "Start over" is only on the two final screens | It was in the header all the time. Mid-quiz, Back does the job |
 | 8 | A recipe counts as seen once it is swiped, not once it is loaded | Otherwise going back, or opening picks early, would lose cards nobody looked at |
 | 9 | **Light only: dark mode is dropped for now** | The design has no dark version yet. The current app does follow the system's dark mode |
-| 10 | Font Gabarito (OFL), as two font files in the repo with their licence. **No new dependencies** in this plan | Asked for on 2026-12-25: only add what is strictly required. No request to Google, works offline. Characters it lacks use the system font |
+| 10 | Font Gabarito (OFL), as two font files in the repo with their licence. **No new dependencies** in this plan | Asked for on 2026-12-25: only add what is strictly required. No request to Google, works offline. Characters it lacks use the system font. The licence is served with the app (approved on 2026-12-25) |
 | 11 | A recipe without a photo shows an empty plate instead of the 🍽 emoji | No artificial images |
 | 12 | "Added to Mealie" and "Already in Mealie" both become "In Mealie" | The buttons are smaller. Either way the recipe is there |
-| 13 | Error messages appear at the top instead of the bottom | At the bottom they would cover the answer buttons for 10 seconds |
+| 13 | Error messages appear just below the header instead of at the bottom | At the bottom they would cover the answer buttons for 10 seconds, over the header they would cover Back and the menu button. Approved on 2026-12-25 |
 | 14 | Menu and ingredients panel are native `<dialog>` elements | Focus, Escape and blocking the page behind come with the browser, no new dependency |
 | 15 | Layout follows the width of the app, not of the window (container query) | The debug panel takes part of the window on wide screens |
 
@@ -162,7 +162,7 @@ export function Modal({ label, className, onClose, children }: ModalProps) {
 
 ### Phase 3: quiz
 
-- **Files:** `QuizScreen.tsx`, `IngredientsPanel.tsx` (new, replaces `IngredientFields.tsx`), `ForkMeter.tsx` (new, replaces
+- **Files:** `App.tsx`, `Modal.tsx`, `public/fonts/OFL.txt` (moved), `sessionReducer.test.ts`, `QuizScreen.tsx`, `IngredientsPanel.tsx` (new, replaces `IngredientFields.tsx`), `ForkMeter.tsx` (new, replaces
   `WarmerMeter.tsx`), `src/components/useArrowKeys.ts` (new, also used by `SwipeCard.tsx`), `src/session/getIngredientsLabel.ts` (new, with test), `index.css`.
 
 ```ts
@@ -177,6 +177,15 @@ export function useArrowKeys(enabled: boolean, onLeft: () => void, onRight: () =
 - Long questions wrap and shrink; nothing is cut off at 320 wide or with the text at 200%.
 - "That's enough to go on" and "The next question could not be loaded" keep their buttons, in the new look.
 - The fork keeps the progress bar's role, label and values for screen readers.
+- From the phase 2 review:
+  - `OFL.txt` moves from `src/fonts/` to `public/fonts/`, so the build and the Docker image contain it.
+  - The snackbar sits just below the header (decision 13), at every width and text size.
+  - Errors wait while the ingredients panel is open, as they do for the menu. Their 10 seconds start when it closes.
+  - `Modal` closes on an outside click only if the press also started outside, so selecting text can't close the panel.
+  - The menu button is not cut off at 375 wide with the text at 200%.
+  - The page doesn't shift sideways when a dialog opens on computers with a visible scrollbar.
+  - The quiz doesn't start a search behind the open menu or panel.
+  - `sessionReducer.test.ts` checks that a new search from the quiz, after an earlier "More like this", returns to the quiz.
 - **Tests:** `getIngredientsLabel_*` for none, one and several.
 - **Done when:** the quiz can be finished with only the keyboard, and changing ingredients asks for one new question.
 
@@ -216,6 +225,8 @@ export function useArrowKeys(enabled: boolean, onLeft: () => void, onRight: () =
   The photo opens the recipe too.
 - "Start over" and "More like this" stay visible at the bottom, as do Cancel and Save in the settings, above the phone's home bar.
 - The settings keep all their fields, texts and checks. Only the look changes, and Cancel is now left of Save.
+- From the phase 2 review: pressing Back while the settings are saving must not leave the Mealie buttons on the old connection, and a
+  late save must not close settings that were opened again.
 - **Tests:** existing ones.
 - **Done when:** every state of `MessageScreen`, the Mealie button and the connection test looks right at 375 and 1280.
 
