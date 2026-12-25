@@ -162,7 +162,7 @@ formats, cuisines and ingredients. A recipe never gives way to one that names fe
 typed ingredient is exempt and never gives way to recipes without it, recipes naming no option are never limited.
 **Done when:** those pass, and `BatchServiceTests` are green.
 
-### Phase 5: docs and rebuild · checkpoint
+### Phase 5: docs and rebuild · checkpoint ✓
 
 Update `docs/DESIGN.md` §4.3, §4.4, §5.1, §5.4, §8 and §9, and the numbers in `docs/quiz-algorithm.html`. Then
 `docker compose up -d --build` and the health check.
