@@ -189,7 +189,7 @@ export function useArrowKeys(enabled: boolean, onLeft: () => void, onRight: () =
 - **Tests:** `getIngredientsLabel_*` for none, one and several.
 - **Done when:** the quiz can be finished with only the keyboard, and changing ingredients asks for one new question.
 
-### Phase 4: swiping
+### Phase 4: swiping ✓
 
 - **Files:** `SwipeScreen.tsx`, `SwipeCard.tsx`, `RecipeImage.tsx`, `RecipeDetails.tsx`, `index.css`.
 
@@ -227,6 +227,7 @@ export function useArrowKeys(enabled: boolean, onLeft: () => void, onRight: () =
 - The settings keep all their fields, texts and checks. Only the look changes, and Cancel is now left of Save.
 - From the phase 2 review: pressing Back while the settings are saving must not leave the Mealie buttons on the old connection, and a
   late save must not close settings that were opened again.
+- From the phase 4 review: a very long word in a pick's title wraps instead of being cut off.
 - **Tests:** existing ones.
 - **Done when:** every state of `MessageScreen`, the Mealie button and the connection test looks right at 375 and 1280.
 

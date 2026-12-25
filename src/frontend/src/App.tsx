@@ -23,6 +23,7 @@ export default function App() {
     showMe,
     fetchMore,
     swipe,
+    seePicks,
     startOver,
     raiseError,
     dismissError,
@@ -108,8 +109,10 @@ export default function App() {
             <SwipeScreen
               cards={session.cards}
               position={session.position}
+              likedCount={session.liked.length}
               paused={settingsOpen || menuOpen}
               onSwipe={swipe}
+              onSeePicks={seePicks}
             />
           )}
           {session.phase === 'results' && (

@@ -8,11 +8,7 @@ export function RecipeImage({ url }: RecipeImageProps) {
   const [failed, setFailed] = useState(false)
 
   if (!url || failed) {
-    return (
-      <div className="recipe-image placeholder" aria-hidden="true">
-        🍽
-      </div>
-    )
+    return <div className="recipe-image empty" aria-hidden="true" />
   }
 
   return (
