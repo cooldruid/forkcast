@@ -36,6 +36,7 @@ before the last card, and quiz questions can be answered with the arrow keys.
 | 13 | Error messages appear just below the header instead of at the bottom | At the bottom they would cover the answer buttons for 10 seconds, over the header they would cover Back and the menu button. Approved on 2026-12-25 |
 | 14 | Menu and ingredients panel are native `<dialog>` elements | Focus, Escape and blocking the page behind come with the browser, no new dependency |
 | 15 | Layout follows the width of the app, not of the window (container query) | The debug panel takes part of the window on wide screens |
+| 16 | One background colour from the first question to the picks, instead of a new one per question | Asked for on 2026-12-25, after trying it: the constant change was distracting. Yellow was already the colour of the picks. Replaces `getGround` from phase 2 |
 
 ### What Back does
 
@@ -59,10 +60,9 @@ before the last card, and quiz questions can be answered with the arrow keys.
 | `--paper` | `#FFFFFF` | plates, No and Skip, input fields, panel |
 | `--tint` | `rgb(59 22 71 / 13%)` | ingredients tab |
 | `--meter` | `#D2301C` | filled part of the fork |
-| grounds | peach `#FFCBA4`, coral `#FFB3A1`, yellow `#FFD877`, pink `#F4C6DE`, blue `#B9DDF2` | backgrounds |
+| `--ground` | yellow `#FFD877`, in the settings blue `#B9DDF2` | background |
 
-Quiz questions go through the five grounds in that order and then start again. Finding recipes and swiping are pink, picks
-yellow, "Nothing you liked?" peach, settings blue. The wide layout starts at 50rem (800px).
+The quiz, finding recipes, swiping and the picks share one background colour (decision 16). The wide layout starts at 50rem (800px).
 
 ## Steps
 

@@ -10,7 +10,6 @@ import { SideMenu } from './components/SideMenu'
 import { Snackbar } from './components/Snackbar'
 import { SwipeScreen } from './components/SwipeScreen'
 import { useMealie } from './mealie/useMealie'
-import { getGround } from './session/getGround'
 import type { Phase } from './session/Phase'
 import { useSession } from './session/useSession'
 
@@ -80,7 +79,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="app" data-ground={settingsOpen ? 'blue' : getGround(session)}>
+      <div className="app" data-ground={settingsOpen ? 'blue' : undefined}>
         <AppHeader
           menuButton={menuButton}
           onBack={canGoBack ? goBack : undefined}

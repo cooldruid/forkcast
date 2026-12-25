@@ -28,7 +28,7 @@
   --meter: #d2301c;
   --danger: #8f1a0d;
   --shadow: 0 8px 24px rgb(59 22 71 / 16%);
-  --ground: #ffcba4;
+  --ground: #ffd877;
   --header-height: 3.8rem;
   scrollbar-gutter: stable;
   color-scheme: light;
@@ -36,18 +36,6 @@
   color: var(--ink);
   background: var(--ground);
   transition: background-color 0.4s;
-}
-
-:root:has([data-ground='coral']) {
-  --ground: #ffb3a1;
-}
-
-:root:has([data-ground='yellow']) {
-  --ground: #ffd877;
-}
-
-:root:has([data-ground='pink']) {
-  --ground: #f4c6de;
 }
 
 :root:has([data-ground='blue']) {
