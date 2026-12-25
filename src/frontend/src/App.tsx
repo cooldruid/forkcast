@@ -86,7 +86,9 @@ export default function App() {
           onBack={canGoBack ? goBack : undefined}
           onMenu={settingsOpen ? undefined : openMenu}
         />
-        {settingsOpen && <SettingsScreen onClose={() => setSettingsOpen(false)} onError={raiseError} />}
+        {settingsOpen && (
+          <SettingsScreen onClose={() => setSettingsOpen(false)} onSaved={mealie.reload} onError={raiseError} />
+        )}
         <main hidden={settingsOpen} inert={settingsOpen}>
           {session.phase === 'quiz' && (
             <QuizScreen

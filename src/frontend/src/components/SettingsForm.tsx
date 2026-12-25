@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Settings } from '../api/Settings'
 import { saveSettings } from '../api/client'
@@ -8,10 +8,11 @@ import { MealieFields } from './MealieFields'
 interface SettingsFormProps {
   settings: Settings
   onClose: () => void
+  onSaved: () => void
   onError: (error: unknown) => void
 }
 
-export function SettingsForm({ settings, onClose, onError }: SettingsFormProps) {
+export function SettingsForm({ settings, onClose, onSaved, onError }: SettingsFormProps) {
   const [baseTerms, setBaseTerms] = useState(settings.baseTerms.join(', '))
   const [url, setUrl] = useState(settings.mealie?.url ?? '')
   const [token, setToken] = useState('')
@@ -19,6 +20,14 @@ export function SettingsForm({ settings, onClose, onError }: SettingsFormProps) 
     settings.mealie?.allowUntrustedCertificates ?? false,
   )
   const [saving, setSaving] = useState(false)
+  const shown = useRef(true)
+
+  useEffect(() => {
+    shown.current = true
+    return () => {
+      shown.current = false
+    }
+  }, [])
 
   async function save(event: FormEvent) {
     event.preventDefault()
@@ -29,7 +38,10 @@ export function SettingsForm({ settings, onClose, onError }: SettingsFormProps) 
     try {
       const update = buildSettingsUpdate(baseTerms, url, token, allowUntrustedCertificates)
       await saveSettings(update, new AbortController().signal)
-      onClose()
+      onSaved()
+      if (shown.current) {
+        onClose()
+      }
     } catch (error) {
       setSaving(false)
       onError(error)
@@ -60,13 +72,15 @@ export function SettingsForm({ settings, onClose, onError }: SettingsFormProps) 
           onError={onError}
         />
       </fieldset>
-      <div className="actions">
-        <button type="submit" className="primary" disabled={saving}>
-          {saving ? 'Saving…' : 'Save'}
-        </button>
-        <button type="button" className="secondary" disabled={saving} onClick={onClose}>
-          Cancel
-        </button>
+      <div className="bar">
+        <div className="bar-actions">
+          <button type="button" className="secondary" disabled={saving} onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="primary" disabled={saving}>
+            {saving ? 'Saving…' : 'Save'}
+          </button>
+        </div>
       </div>
     </form>
   )

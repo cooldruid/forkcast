@@ -54,6 +54,10 @@
   --ground: #b9ddf2;
 }
 
+:root:has(.bar) {
+  scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+}
+
 :root:has(dialog[open]) {
   overflow: hidden;
 }
@@ -64,7 +68,7 @@
 
 body {
   margin: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
   font-size: 1.0625rem;
   font-weight: 500;
 }
@@ -119,6 +123,7 @@ button {
   min-height: 100svh;
   display: flex;
   flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 
 main {
@@ -129,7 +134,7 @@ main {
   width: 100%;
   max-width: 34rem;
   margin: 0 auto;
-  padding: 0.25rem var(--gutter) 1.5rem;
+  padding: 0.25rem var(--gutter) calc(1.5rem + env(safe-area-inset-bottom));
 }
 
 main[hidden] {
@@ -201,7 +206,7 @@ main[hidden] {
 }
 
 .side-menu {
-  width: min(20rem, 78%);
+  width: min(20rem + env(safe-area-inset-right), 78%);
   max-width: 100%;
   height: 100%;
   max-height: 100%;
@@ -220,7 +225,8 @@ main[hidden] {
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  padding: 0.4rem 0.75rem 1.5rem;
+  padding: calc(0.4rem + env(safe-area-inset-top)) calc(0.75rem + env(safe-area-inset-right))
+    calc(1.5rem + env(safe-area-inset-bottom)) 0.75rem;
 }
 
 .side-menu :focus-visible {
@@ -415,9 +421,9 @@ main:has(> .quiz) {
   align-items: center;
   justify-content: space-between;
   gap: min(1rem, 3vw);
-  min-height: 4.75rem;
+  min-height: calc(4.75rem + env(safe-area-inset-bottom));
   margin: 0.25rem calc(-1 * var(--gutter)) 0;
-  padding: 0.75rem var(--gutter);
+  padding: 0.75rem var(--gutter) calc(0.75rem + env(safe-area-inset-bottom));
   border: 0;
   border-radius: 1.75rem 1.75rem 0 0;
   background: var(--tint);
@@ -445,7 +451,7 @@ main:has(> .quiz) {
 @container app (min-width: 50rem) {
   main:has(> .quiz) {
     max-width: 80rem;
-    padding: 0 4rem 2.75rem;
+    padding: 0 4rem calc(2.75rem + env(safe-area-inset-bottom));
   }
 
   .quiz {
@@ -488,6 +494,7 @@ main:has(> .quiz) {
 
   .ingredients-tab {
     align-self: start;
+    min-height: 4.75rem;
     margin: 0;
     padding: 0.75rem 1.25rem;
     border-radius: 1.5rem;
@@ -496,8 +503,8 @@ main:has(> .quiz) {
 
 .ingredients-panel {
   width: 100%;
-  max-width: min(35rem, 100%);
-  max-height: calc(100% - 1rem);
+  max-width: min(35rem, 100% - env(safe-area-inset-left) - env(safe-area-inset-right));
+  max-height: calc(100% - 1rem - env(safe-area-inset-top));
   margin: auto auto 0;
   padding: 0;
   border: 0;
@@ -519,7 +526,7 @@ main:has(> .quiz) {
 .ingredients-panel .modal-content {
   min-height: 0;
   overflow-y: auto;
-  padding: 1.625rem min(1.5rem, 7.5vw) 1.375rem;
+  padding: 1.625rem min(1.5rem, 7.5vw) calc(1.375rem + env(safe-area-inset-bottom));
   overflow-wrap: anywhere;
 }
 
@@ -582,44 +589,94 @@ main:has(> .quiz) {
   grid-column: 2;
 }
 
-.settings,
-.settings-form {
-  gap: 1.5rem;
-}
-
-.results > h1,
-.settings > h1 {
-  font-size: 2.75rem;
-}
-
 .settings-form,
 .settings-fields {
   display: flex;
   flex-direction: column;
 }
 
-.settings-fields {
-  gap: 1.5rem;
-  min-width: 0;
-  margin: 0;
+main.settings {
+  gap: 1.125rem;
+  max-width: none;
   padding: 0;
+}
+
+.settings > h1,
+.settings-fields,
+.settings > .loading,
+.settings > .message {
+  width: 100%;
+  max-width: 38rem;
+  margin: 0 auto;
+  padding-inline: var(--gutter);
+}
+
+.settings > h1 {
+  padding-top: 0.5rem;
+  font-size: min(2.75rem, 15vw);
+}
+
+.settings > .loading,
+.settings > .message {
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+.settings-form {
+  flex: 1;
+}
+
+.settings-fields {
+  gap: 1.125rem;
+  min-width: 0;
+  padding-block: 0 1.75rem;
   border: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings .text-field input {
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border-color: transparent;
+}
+
+.settings small {
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+.settings .checkbox-field {
+  column-gap: 0.75rem;
+}
+
+.settings .checkbox-field input {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.settings .checkbox-field span {
+  font-weight: 600;
 }
 
 .mealie {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.125rem;
   min-width: 0;
   margin: 0;
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
+  padding: 0.5rem 0 0;
+  border: 0;
 }
 
 .mealie legend {
-  padding: 0 0.35rem;
-  font-weight: 700;
+  margin-bottom: 1.125rem;
+  padding: 0;
+  font-size: 1.7rem;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+
+.connection-test .secondary {
+  min-height: 3rem;
 }
 
 .connection-test {
@@ -630,7 +687,7 @@ main:has(> .quiz) {
 }
 
 .connection-test button:disabled,
-.settings-form .actions button:disabled {
+.settings-form .bar button:disabled {
   opacity: 0.6;
   cursor: default;
 }
@@ -686,6 +743,29 @@ main:has(> .quiz) {
   font-size: 1.5rem;
 }
 
+.bar {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  margin-top: auto;
+  padding: 0.75rem min(1.5rem, 7.5vw) calc(1rem + env(safe-area-inset-bottom));
+  border-top: 2px solid var(--line);
+  background: var(--ground);
+  transition: background-color 0.4s;
+}
+
+.bar-actions {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) minmax(min-content, 1.4fr);
+  gap: 0.625rem;
+  max-width: 32.5rem;
+  margin: 0 auto;
+}
+
+.bar-actions button {
+  padding-inline: min(1.25rem, 3vw);
+}
+
 .settings .message h1 {
   font-size: 2rem;
 }
@@ -697,7 +777,7 @@ main:has(> .quiz) {
 @container app (min-width: 50rem) {
   main:not(.settings):has(> .message) {
     max-width: 80rem;
-    padding: 0.25rem 4rem 2.75rem;
+    padding: 0.25rem 4rem calc(2.75rem + env(safe-area-inset-bottom));
   }
 
   main:not(.settings) > .message {
@@ -779,7 +859,7 @@ main:has(> .quiz) {
 }
 
 main:has(> .swipe) {
-  padding-bottom: 0.875rem;
+  padding-bottom: calc(0.875rem + env(safe-area-inset-bottom));
 }
 
 .swipe {
@@ -905,7 +985,7 @@ main:has(> .swipe) {
 @container app (min-width: 50rem) {
   main:has(> .swipe) {
     max-width: 80rem;
-    padding: 0 4rem 2.75rem;
+    padding: 0 4rem calc(2.75rem + env(safe-area-inset-bottom));
   }
 
   .swipe {
@@ -962,83 +1042,165 @@ main:has(> .swipe) {
   margin-left: 0.4rem;
 }
 
+main:has(> .results) {
+  max-width: none;
+  padding: 0;
+}
+
 .results {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+}
+
+.results-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 70.5rem;
+  margin: 0 auto;
+  padding: 0.5rem var(--gutter) 1.75rem;
+  overflow-wrap: anywhere;
+}
+
+.results h1 {
+  font-size: min(2.75rem, 15vw);
 }
 
 .results ul {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1.625rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .results li {
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  background: var(--paper);
-}
-
-.results a {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
-  overflow: hidden;
-  border-radius: calc(1rem - 1px);
-  color: inherit;
-  text-decoration: none;
+  gap: 0.75rem;
 }
 
-.results a:not(:last-child) {
-  border-bottom-right-radius: 0;
-  border-bottom-left-radius: 0;
-}
-
-.results a:hover strong {
-  text-decoration: underline;
-}
-
-.results .recipe-image {
+.result-photo {
   flex: none;
-  width: 5rem;
-  margin: 0.5rem 0 0.5rem 0.5rem;
-  border: 2px solid var(--line);
-  box-shadow: none;
+  width: min(6.5rem, 28vw);
+  border-radius: 50%;
+}
+
+.result-photo .recipe-image {
+  border-width: 5px;
+  box-shadow: 4px 8px 0 rgb(59 22 71 / 14%);
 }
 
 .result-text {
-  min-width: 0;
+  flex: 1 1 9rem;
   display: flex;
   flex-direction: column;
-  padding: 0.5rem 1rem 0.5rem 0;
+  align-items: flex-start;
+  gap: 0.3rem;
+  min-width: 0;
 }
 
-.add-to-mealie {
-  padding: 0.5rem;
-  border-top: 1px solid var(--line);
+.result-text strong {
+  font-size: 1.3125rem;
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
 }
 
-.add-to-mealie button {
-  width: 100%;
-  min-height: 2.75rem;
+.result-text .details {
+  font-size: 1rem;
 }
 
-.add-to-mealie button[aria-disabled='true'] {
+.result-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.3rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.875rem;
+  padding: 0.3rem 0.625rem;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  font-size: 1rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.button .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.button.dark {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.button.paper {
+  border-color: var(--paper);
+}
+
+.button.done {
+  padding-inline: 0.25rem;
+  border-color: transparent;
+  background: transparent;
+}
+
+.button[aria-disabled='true'] {
+  cursor: default;
+}
+
+.button.paper[aria-disabled='true'] {
   border-color: transparent;
   background: var(--tint);
-  cursor: default;
+}
+
+@container app (min-width: 50rem) {
+  .results ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 2.25rem;
+  }
+
+  .results li {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    text-align: center;
+  }
+
+  .result-photo {
+    width: 100%;
+    max-width: 17rem;
+  }
+
+  .result-text {
+    flex: none;
+    align-self: stretch;
+    align-items: center;
+  }
+
+  .result-buttons {
+    justify-content: center;
+  }
 }
 
 .snackbar {
   position: fixed;
   z-index: 10;
   top: calc(var(--header-height) + env(safe-area-inset-top));
-  right: 1rem;
-  left: 1rem;
+  right: max(1rem, env(safe-area-inset-right));
+  left: max(1rem, env(safe-area-inset-left));
   max-width: 32rem;
   margin: 0 auto;
   padding: 0.75rem 0.75rem 0.75rem 1.1rem;
@@ -1074,7 +1236,7 @@ main:has(> .swipe) {
 .debug-toggle {
   position: fixed;
   top: 50%;
-  right: 0;
+  right: env(safe-area-inset-right);
   z-index: 20;
   translate: 0 -50%;
   padding: 0.6rem 0.2rem;
@@ -1095,7 +1257,8 @@ main:has(> .swipe) {
   left: 0;
   height: 60svh;
   overflow-y: auto;
-  padding: 0 1rem 1rem;
+  padding: 0 max(1rem, env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
   border-top: 1px solid var(--line);
   background: var(--paper);
   box-shadow: var(--shadow);

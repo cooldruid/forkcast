@@ -7,10 +7,11 @@ import { SettingsForm } from './SettingsForm'
 
 interface SettingsScreenProps {
   onClose: () => void
+  onSaved: () => void
   onError: (error: unknown) => void
 }
 
-export function SettingsScreen({ onClose, onError }: SettingsScreenProps) {
+export function SettingsScreen({ onClose, onSaved, onError }: SettingsScreenProps) {
   const [attempt, setAttempt] = useState(0)
   const [loaded, setLoaded] = useState<{ attempt: number; settings: Settings | null } | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -49,7 +50,7 @@ export function SettingsScreen({ onClose, onError }: SettingsScreenProps) {
         </MessageScreen>
       )
     }
-    return <SettingsForm settings={loaded.settings} onClose={onClose} onError={onError} />
+    return <SettingsForm settings={loaded.settings} onClose={onClose} onSaved={onSaved} onError={onError} />
   }
 
   return (

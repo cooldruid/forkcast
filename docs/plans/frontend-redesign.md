@@ -211,7 +211,7 @@ export function useArrowKeys(enabled: boolean, onLeft: () => void, onRight: () =
 - **Tests:** covered by phase 1; this phase is layout.
 - **Done when:** swipe, Back, "See my picks" and Back again end at the same recipe.
 
-### Phase 5: picks and settings (checkpoint)
+### Phase 5: picks and settings (checkpoint) ✓
 
 - **Files:** `ResultsScreen.tsx`, `AddToMealieButton.tsx`, `SettingsScreen.tsx`, `SettingsForm.tsx`, `MealieFields.tsx`, `index.css`.
 
