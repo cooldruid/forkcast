@@ -231,6 +231,18 @@ export function useArrowKeys(enabled: boolean, onLeft: () => void, onRight: () =
 - **Tests:** existing ones.
 - **Done when:** every state of `MessageScreen`, the Mealie button and the connection test looks right at 375 and 1280.
 
+### Phase 5b: settings fixes
+
+Approved on 2026-12-25, from the phase 5 review.
+
+- **Files:** `SettingsScreen.tsx`, `SettingsForm.tsx`, `App.tsx`, `index.css`, and one new helper in `src/settings/` with its test.
+- The white fields in the settings get the same dark outline as the ones in the ingredients panel.
+- Settings opened while a save is still running wait for it to finish, whether it succeeds or fails, and only then load. They show the
+  loading state meanwhile. So they never show the old values, and a second save can't undo the first or remove a new Mealie connection.
+- A failed save still shows its message once, and the settings then load what is really saved.
+- **Tests:** for the helper: no save running, a running save that succeeds, one that fails, and closing the settings while waiting.
+- **Done when:** saving, Back and opening the settings again right away shows the new values.
+
 ### Phase 6: clean up, docs and rebuild
 
 - **Files:** `index.css` (unused rules), `docs/DESIGN.md` §3 (flow, Back, settings, when a recipe counts as seen), §7 (font, dialogs).
