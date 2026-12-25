@@ -1,6 +1,10 @@
 import { useId } from 'react'
 
-export function Fork() {
+interface ForkProps {
+  level?: number
+}
+
+export function Fork({ level }: ForkProps) {
   const clip = useId()
 
   return (
@@ -10,7 +14,12 @@ export function Fork() {
       </clipPath>
       <g clipPath={`url(#${clip})`}>
         <rect className="fork-body" width="342" height="40" />
-        <rect className="fork-fill" width="342" height="40" />
+        <rect
+          className="fork-fill"
+          width="342"
+          height="40"
+          style={level === undefined ? undefined : { transform: `scaleX(${level})` }}
+        />
       </g>
     </svg>
   )

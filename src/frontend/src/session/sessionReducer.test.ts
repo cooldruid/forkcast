@@ -307,6 +307,22 @@ describe('sessionReducer', () => {
     expect(failedFromPicks.phase).toBe('results')
   })
 
+  test('sessionReducer_ShowMeAfterFetchMore_ReturnsToTheQuiz', () => {
+    // Arrange
+    const fetchingMore = sessionReducer({ ...initialSession, phase: 'results' }, { type: 'fetchMore' })
+    const swipingMore = sessionReducer(fetchingMore, { type: 'batchLoaded', batch: { cards: [card(1)] } })
+    const backInQuiz = sessionReducer(swipingMore, { type: 'back' })
+    const session = sessionReducer(backInQuiz, { type: 'showMe', positiveIngredients: [], negativeIngredients: [] })
+
+    // Act
+    const failed = sessionReducer(session, { type: 'batchFailed', message: 'Search is down' })
+    const cancelled = sessionReducer(session, { type: 'back' })
+
+    // Assert
+    expect(failed.phase).toBe('quiz')
+    expect(cancelled.phase).toBe('quiz')
+  })
+
   test('sessionReducer_ErrorRaised_KeepsPhaseAndSetsError', () => {
     // Arrange
     const session = initialSession

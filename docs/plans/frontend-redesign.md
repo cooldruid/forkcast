@@ -160,7 +160,7 @@ export function Modal({ label, className, onClose, children }: ModalProps) {
 - **Done when:** Back, menu and settings work with mouse, touch and keyboard at 375 and 1280 wide, no request leaves for a font host,
   and `package.json` and the lock file are unchanged.
 
-### Phase 3: quiz
+### Phase 3: quiz ✓
 
 - **Files:** `App.tsx`, `Modal.tsx`, `public/fonts/OFL.txt` (moved), `sessionReducer.test.ts`, `QuizScreen.tsx`, `IngredientsPanel.tsx` (new, replaces `IngredientFields.tsx`), `ForkMeter.tsx` (new, replaces
   `WarmerMeter.tsx`), `src/components/useArrowKeys.ts` (new, also used by `SwipeCard.tsx`), `src/session/getIngredientsLabel.ts` (new, with test), `index.css`.

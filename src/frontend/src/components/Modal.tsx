@@ -10,6 +10,7 @@ interface ModalProps {
 
 export function Modal({ label, className, onClose, children }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const pressedOutside = useRef(false)
 
   useLayoutEffect(() => {
     const element = dialog.current
@@ -23,7 +24,10 @@ export function Modal({ label, className, onClose, children }: ModalProps) {
       className={className}
       aria-label={label}
       onCancel={onClose}
-      onClick={(event) => event.target === event.currentTarget && onClose()}
+      onPointerDown={(event) => {
+        pressedOutside.current = event.target === event.currentTarget
+      }}
+      onClick={(event) => pressedOutside.current && event.target === event.currentTarget && onClose()}
     >
       <div className="modal-content">{children}</div>
     </dialog>

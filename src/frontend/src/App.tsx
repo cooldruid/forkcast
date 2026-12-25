@@ -30,6 +30,7 @@ export default function App() {
 
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [ingredientsOpen, setIngredientsOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
   const openedFrom = useRef<{ phase: Phase; scrollY: number } | null>(null)
   const mealie = useMealie(settingsOpen, raiseError)
@@ -93,7 +94,9 @@ export default function App() {
               positiveIngredients={session.positiveIngredients}
               negativeIngredients={session.negativeIngredients}
               seed={session.seed}
-              paused={settingsOpen}
+              paused={settingsOpen || menuOpen || ingredientsOpen}
+              ingredientsOpen={ingredientsOpen}
+              onIngredientsOpenChange={setIngredientsOpen}
               onAnswer={answer}
               onIngredientsChanged={changeIngredients}
               onShowMe={showMe}
@@ -115,7 +118,7 @@ export default function App() {
         </main>
       </div>
       {menuOpen && <SideMenu onClose={() => setMenuOpen(false)} onSettings={openSettings} />}
-      {session.error && !menuOpen && <Snackbar message={session.error} onDismiss={dismissError} />}
+      {session.error && !menuOpen && !ingredientsOpen && <Snackbar message={session.error} onDismiss={dismissError} />}
       <DebugPanel />
     </MotionConfig>
   )

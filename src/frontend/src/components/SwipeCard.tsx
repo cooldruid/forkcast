@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import type { PanInfo } from 'motion/react'
 import type { Card } from '../api/Card'
 import { RecipeDetails } from './RecipeDetails'
 import { RecipeImage } from './RecipeImage'
+import { useArrowKeys } from './useArrowKeys'
 
 const SWIPE_DISTANCE = 100
 const SWIPE_VELOCITY = 500
@@ -39,20 +40,7 @@ export function SwipeCard({ card, paused, onSwipe }: SwipeCardProps) {
     }
   }
 
-  useEffect(() => {
-    function handleKey(event: KeyboardEvent) {
-      if (paused || event.repeat) {
-        return
-      }
-      if (event.key === 'ArrowRight') {
-        void leave(true)
-      } else if (event.key === 'ArrowLeft') {
-        void leave(false)
-      }
-    }
-    window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
-  })
+  useArrowKeys(!paused, () => void leave(false), () => void leave(true))
 
   return (
     <>

@@ -1,7 +1,10 @@
 const PATHS = {
   arrowLeft: 'M19 12H5M11 5l-7 7 7 7',
+  arrowRight: 'M5 12h14M13 5l7 7-7 7',
   close: 'M6 6l12 12M18 6L6 18',
   menu: 'M4 6.5h16M4 12h16M4 17.5h16',
+  pencil: 'M5 19l1-4L16 5l3 3L9 18z',
+  plus: 'M12 5v14M5 12h14',
 }
 
 interface IconProps {
