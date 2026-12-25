@@ -93,7 +93,7 @@ behave as before. `QuizOptionsTests`: the boost must be positive.
 **Spillover:** tests that rely on one yes settling a dimension; they are reworked in phase 2 if they are about settling.
 **Done when:** from a flat start with 8 options and "any", one yes gives 3/11 and 1/11.
 
-### Phase 2: keep asking (Domain, debug panel)
+### Phase 2: keep asking (Domain, debug panel) ✓
 
 **Files:** `Quiz/QuizStatusCalculator.cs`, `Quiz/DimensionStatus.cs`, `Quiz/QuestionPicker.cs`, `Quiz/QuizOptions.cs`,
 `Diagnostics/QuizTrace.cs`, `Forkcast.Api/appsettings.json`, `src/frontend/src/api/diagnostics/QuizTrace.ts`,

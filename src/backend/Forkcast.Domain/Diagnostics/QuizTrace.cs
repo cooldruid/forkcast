@@ -5,7 +5,7 @@ public sealed record QuizTrace(
     int MaxQuestions,
     int TraitCount,
     int MaxTraitQuestions,
-    double SettledMass,
+    int QuestionsAfterYes,
     double MinGain,
     string? StopReason,
     string? QuestionKind,

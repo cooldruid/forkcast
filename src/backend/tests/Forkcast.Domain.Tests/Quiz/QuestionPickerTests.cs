@@ -264,10 +264,11 @@ public class QuestionPickerTests
                 new TraitQuestion { Id = "formatSplit", Text = "format?", Trait = "formatSplit" },
             ],
         };
-        var picker = CreatePicker(Options with { ShortlistSize = 2 }, catalog);
+        var picker = CreatePicker(catalog: catalog);
+        var evidence = Answered(("cuisine:x", AnswerValues.DontKnow), ("cuisine:y", AnswerValues.DontKnow));
 
         // Act
-        var step = picker.Next(new Evidence());
+        var step = picker.Next(evidence);
 
         // Assert
         Assert.Equal("formatSplit", step.Question?.Id);
@@ -292,8 +293,12 @@ public class QuestionPickerTests
     public void Next_OnlyDimensionLeftWasAskedLast_AsksItAgain()
     {
         // Arrange
-        var picker = CreatePicker(Options with { ShortlistSize = 2, MaxTraitQuestions = 1 });
-        var evidence = Answered(("even0", AnswerValues.DontKnow), ("format:a", AnswerValues.DontKnow));
+        var picker = CreatePicker(Options with { MaxTraitQuestions = 1 });
+        var evidence = Answered(
+            ("even0", AnswerValues.DontKnow),
+            ("cuisine:x", AnswerValues.DontKnow),
+            ("cuisine:y", AnswerValues.DontKnow),
+            ("format:a", AnswerValues.DontKnow));
 
         // Act
         var step = picker.Next(evidence);
@@ -303,33 +308,75 @@ public class QuestionPickerTests
     }
 
     [Fact]
-    public void Next_SettledDimension_IsNotAsked()
+    public void Next_QuestionsAfterYesReached_StopsAskingThatDimension()
     {
         // Arrange
-        var picker = CreatePicker(Options with { ShortlistSize = 2, MaxTraitQuestions = 1 });
-        var evidence = Answered(("even0", AnswerValues.DontKnow));
+        var picker = CreatePicker(Options with { QuestionsAfterYes = 1, MaxTraitQuestions = 1 });
+        var evidence = Answered(
+            ("even0", AnswerValues.DontKnow),
+            ("format:a", AnswerValues.Yes),
+            ("format:b", AnswerValues.DontKnow));
 
         // Act
         var step = picker.Next(evidence);
 
         // Assert
-        Assert.StartsWith("format:", step.Question?.Id);
-        Assert.DoesNotContain(step.Trace!.Questions, q => q.Id.StartsWith("cuisine:"));
+        Assert.StartsWith("cuisine:", step.Question?.Id);
+        Assert.DoesNotContain(step.Trace!.Questions, q => q.Id.StartsWith("format:"));
     }
 
     [Fact]
-    public void Next_DontKnowAnswersReachDimensionLimit_StopsAskingThatDimension()
+    public void Next_YesToAnOption_AsksFiveMoreQuestionsInThatDimension()
     {
         // Arrange
-        var picker = CreatePicker(Options with { MaxQuestionsPerDimension = 1 }, CreateCatalog(withTime: false));
-        var evidence = Answered(("cuisine:x", AnswerValues.DontKnow), ("format:a", AnswerValues.DontKnow));
+        var catalog = new QuestionCatalog
+        {
+            Questions = [Dimension("main", "a", "b", "c", "d", "e", "f", "g", "h")],
+            TraitQuestions = [],
+        };
+        var picker = CreatePicker(catalog: catalog);
+        var evidence = Answered(("main:a", AnswerValues.Yes));
+        var asked = new List<string>();
 
         // Act
-        var step = picker.Next(evidence);
+        while (picker.Next(evidence).Question is { } question && asked.Count < 10)
+        {
+            asked.Add(question.Id);
+            evidence = evidence with { Answers = [.. evidence.Answers, new QuizAnswer(question.Id, AnswerValues.No)] };
+        }
 
         // Assert
-        Assert.Null(step.Question);
-        Assert.Equal(StopReasons.Settled, step.Trace!.StopReason);
+        Assert.Equal(5, asked.Count);
+    }
+
+    [Fact]
+    public void Next_OnlyNoAnswers_AsksAboutEveryOption()
+    {
+        // Arrange
+        var catalog = new QuestionCatalog
+        {
+            Questions =
+            [
+                Dimension("format", "a", "b", "c", "d") with { AnyPrior = 1 },
+                Dimension("cuisine", "x", "y") with { AnyPrior = 1 },
+            ],
+            TraitQuestions = [],
+        };
+        var picker = CreatePicker(catalog: catalog);
+        var evidence = new Evidence();
+        var asked = new List<string>();
+
+        // Act
+        while (picker.Next(evidence, 3).Question is { } question && asked.Count < 20)
+        {
+            asked.Add(question.Id);
+            evidence = evidence with { Answers = [.. evidence.Answers, new QuizAnswer(question.Id, AnswerValues.No)] };
+        }
+
+        // Assert
+        Assert.Equal(
+            ["cuisine:x", "cuisine:y", "format:a", "format:b", "format:c", "format:d"],
+            asked.Order());
     }
 
     [Fact]
@@ -370,9 +417,10 @@ public class QuestionPickerTests
         // Arrange
         var catalog = CreateCatalog() with { Questions = [Dimension("cuisine", "x"), Time with { AlwaysAsk = false }] };
         var picker = CreatePicker(catalog: catalog);
+        var evidence = Answered(("cuisine:x", AnswerValues.DontKnow));
 
         // Act
-        var step = picker.Next(new Evidence());
+        var step = picker.Next(evidence);
 
         // Assert
         Assert.Null(step.Question);
@@ -413,11 +461,14 @@ public class QuestionPickerTests
     public void Next_AllRelevanceDimensionsSettled_AsksAlwaysAskQuestionOnce()
     {
         // Arrange
-        var picker = CreatePicker(Options with { ShortlistSize = 4 });
+        var picker = CreatePicker();
+        var evidence = Answered(
+            [.. new[] { "format:a", "format:b", "format:c", "format:d", "cuisine:x", "cuisine:y" }
+                .Select(id => (id, AnswerValues.DontKnow))]);
 
         // Act
-        var asked = picker.Next(new Evidence());
-        var done = picker.Next(Answered(("time:quick", AnswerValues.DontKnow)));
+        var asked = picker.Next(evidence);
+        var done = picker.Next(evidence with { Answers = [.. evidence.Answers, new QuizAnswer("time:quick", AnswerValues.DontKnow)] });
 
         // Assert
         Assert.Equal("time:quick", asked.Question?.Id);
@@ -529,7 +580,7 @@ public class QuestionPickerTests
     }
 
     [Fact]
-    public void Next_OnlyDontKnowAnswers_ReportsNoProgress()
+    public void Next_DontKnowAnswersWithoutYes_ReportsHalfTheShareOfOptionsAsked()
     {
         // Arrange
         var picker = CreatePicker();
@@ -539,26 +590,63 @@ public class QuestionPickerTests
         var step = picker.Next(evidence);
 
         // Assert
-        Assert.NotNull(step.Question);
-        Assert.Equal(0, step.Progress, 9);
+        Assert.Equal(0.5 * 1 / 4 / 2, step.Progress, 9);
     }
 
     [Fact]
-    public void Next_OptionRejected_ReportsShareOfTheWayToSettled()
+    public void Next_AnswersAfterYes_ReportsHalfPlusShareOfQuestionsAfterYes()
     {
         // Arrange
         var picker = CreatePicker();
-        var evidence = Answered(("format:a", AnswerValues.No));
-        var masses = picker.Next(evidence).Trace!.Belief.Marginals.Where(m => m.IsRelevance).Select(m => m.ShortlistMass);
-        var startMasses = picker.Next(new Evidence()).Trace!.Belief.Marginals.Where(m => m.IsRelevance).Select(m => m.ShortlistMass);
-        var expected = masses.Zip(startMasses, (mass, start) => (mass - start) / (0.7 - start)).Average();
+        var evidence = Answered(("format:a", AnswerValues.Yes), ("format:b", AnswerValues.No));
 
         // Act
         var step = picker.Next(evidence);
 
         // Assert
-        Assert.InRange(expected, 0.001, 0.9);
-        Assert.Equal(expected, step.Progress, 9);
+        Assert.Equal((0.5 + 0.5 * 1 / 5) / 2, step.Progress, 9);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Next_MixedAnswers_NeverReportsLessProgress(int seed)
+    {
+        // Arrange
+        var catalog = new QuestionCatalog
+        {
+            Questions =
+            [
+                Dimension("format", "a", "b", "c", "d", "e", "f", "g", "h") with { AnyPrior = 1 },
+                Dimension("cuisine", "x", "y", "z") with { AnyPrior = 1 },
+                Time,
+            ],
+            TraitQuestions = [new TraitQuestion { Id = "even0", Text = "even?", Trait = "even" }],
+        };
+        var picker = CreatePicker(catalog: catalog);
+        var random = new Random(seed);
+        string[] values = [AnswerValues.Yes, AnswerValues.No, AnswerValues.DontKnow];
+        var evidence = new Evidence();
+        var progress = new List<double>();
+
+        // Act
+        QuizStep step;
+        do
+        {
+            step = picker.Next(evidence, seed);
+            progress.Add(step.Progress);
+            if (step.Question is { } question)
+            {
+                var answer = new QuizAnswer(question.Id, values[random.Next(values.Length)]);
+                evidence = evidence with { Answers = [.. evidence.Answers, answer] };
+            }
+        }
+        while (step.Question is not null && progress.Count < 30);
+
+        // Assert
+        Assert.Null(step.Question);
+        Assert.Equal(progress.Order(), progress);
     }
 
     [Fact]
@@ -578,7 +666,7 @@ public class QuestionPickerTests
     }
 
     [Fact]
-    public void Next_SimulatedQuizOfDontKnowAnswers_StopsOnlyWhenEveryRelevanceDimensionIsSettledOrAtItsLimit()
+    public void Next_SimulatedQuizOfDontKnowAnswers_StopsOnlyWhenEveryRelevanceOptionWasAsked()
     {
         // Arrange
         var options = Options with { MaxQuestions = 100 };
@@ -599,10 +687,6 @@ public class QuestionPickerTests
         // Assert
         var status = statusCalculator.Calculate(evidence, calculator.Calculate(evidence));
         Assert.Equal(StopReasons.Settled, step.Trace!.StopReason);
-        Assert.All(status.Dimensions.Where(d => d.IsRelevance), d =>
-            Assert.True(
-                d.QuestionsAsked >= options.MaxQuestionsPerDimension
-                || d.ShortlistMass >= options.SettledMass
-                || d.AskableOptions.Count == 0));
+        Assert.All(status.Dimensions.Where(d => d.IsRelevance), d => Assert.Empty(d.AskableOptions));
     }
 }

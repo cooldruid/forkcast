@@ -37,8 +37,8 @@ export function QuizTraceView({ trace }: QuizTraceViewProps) {
           <dd>
             {trace.traitCount} / {trace.maxTraitQuestions}
           </dd>
-          <dt>Settled mass</dt>
-          <dd>{formatPercent(trace.settledMass)}</dd>
+          <dt>Questions after a yes</dt>
+          <dd>{trace.questionsAfterYes}</dd>
           <dt>Min gain</dt>
           <dd>{formatNumber(trace.minGain)} bits</dd>
         </dl>

@@ -29,7 +29,7 @@ public sealed class QuestionPicker(
                 options.MaxQuestions,
                 status.TraitCount,
                 options.MaxTraitQuestions,
-                options.SettledMass,
+                options.QuestionsAfterYes,
                 options.MinGain,
                 decision.StopReason,
                 decision.Kind,
@@ -209,18 +209,24 @@ public sealed class QuestionPicker(
             return 1;
         }
 
-        var start = calculator.Calculate(new Evidence());
         var progress = status.Dimensions
             .Where(d => d.IsRelevance)
-            .Select(d => GetProgress(d.ShortlistMass, start[d.Dimension.Id].ShortlistMass(options.ShortlistSize)))
+            .Select(GetProgress)
             .DefaultIfEmpty(1)
             .Average();
 
         return Math.Min(MaxUnfinishedProgress, progress);
     }
 
-    private double GetProgress(double mass, double startMass) =>
-        mass >= options.SettledMass - Tolerance
-            ? 1
-            : Math.Max(0, (mass - startMass) / (options.SettledMass - startMass));
+    private double GetProgress(DimensionStatus dimension)
+    {
+        if (dimension.IsSettled)
+        {
+            return 1;
+        }
+
+        return dimension.HasYes
+            ? 0.5 + 0.5 * dimension.QuestionsAskedAfterYes / options.QuestionsAfterYes
+            : 0.5 * dimension.QuestionsAsked / dimension.Dimension.Options.Count;
+    }
 }

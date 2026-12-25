@@ -2,11 +2,10 @@ namespace Forkcast.Domain.Quiz;
 
 public sealed record QuizOptions
 {
-    public int MaxQuestions { get; init; } = 16;
+    public int MaxQuestions { get; init; } = 40;
     public int MaxTraitQuestions { get; init; } = 3;
-    public int MaxQuestionsPerDimension { get; init; } = 5;
+    public int QuestionsAfterYes { get; init; } = 5;
     public int ShortlistSize { get; init; } = 3;
-    public double SettledMass { get; init; } = 0.7;
     public double MinGain { get; init; } = 0.05;
     public double AnswerNoise { get; init; } = 0.1;
     public double OptionYesBoost { get; init; } = 3;
@@ -25,7 +24,7 @@ public sealed record QuizOptions
 
         AddIfNotPositive(errors, nameof(MaxQuestions), MaxQuestions);
         AddIfNotPositive(errors, nameof(MaxTraitQuestions), MaxTraitQuestions);
-        AddIfNotPositive(errors, nameof(MaxQuestionsPerDimension), MaxQuestionsPerDimension);
+        AddIfNotPositive(errors, nameof(QuestionsAfterYes), QuestionsAfterYes);
         AddIfNotPositive(errors, nameof(ShortlistSize), ShortlistSize);
         AddIfNotPositive(errors, nameof(QueriesPerBatch), QueriesPerBatch);
         AddIfNotPositive(errors, nameof(OptionYesBoost), OptionYesBoost);
@@ -46,11 +45,6 @@ public sealed record QuizOptions
         if (MinGain < 0)
         {
             errors.Add($"{nameof(MinGain)} must not be negative.");
-        }
-
-        if (SettledMass is <= 0 or > 1)
-        {
-            errors.Add($"{nameof(SettledMass)} must be in (0, 1].");
         }
 
         AddIfNotNoise(errors, nameof(AnswerNoise), AnswerNoise);
