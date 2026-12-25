@@ -148,16 +148,18 @@ than 3 of 6; at least two formats, cuisines and ingredients are named; four like
 ruled out still plans searches; same seed and round give the same plan.
 **Done when:** those hold for 200 seeds.
 
-### Phase 4: spread the cards (Domain)
+### Phase 4: spread the cards (Domain) ✓
 
 **Files:** `Selection/CandidateSelector.cs`, `Selection/SelectionOptions.cs`, `appsettings.json`.
 
 `CandidateSelector` gets the `RecipeMatcher`, which already says which options a recipe names. A recipe whose option has
 reached the limit waits until no other valid recipe is left. Unlike the limit per search, this ignores
-`VarietyTolerance`, because a hard limit is the point.
+`VarietyTolerance`, because a hard limit is the point. It applies to
+formats, cuisines and ingredients. A recipe never gives way to one that names fewer of the ingredients typed under
+"Ingredients in mind?", so typed ingredients still fill the cards as before.
 
 **Tests:** `CandidateSelectorTests`: 10 chickpea and 5 tofu recipes give 5 and 5, chickpeas only still fill the batch, a
-typed ingredient is exempt, recipes naming no option are never limited.
+typed ingredient is exempt and never gives way to recipes without it, recipes naming no option are never limited.
 **Done when:** those pass, and `BatchServiceTests` are green.
 
 ### Phase 5: docs and rebuild · checkpoint

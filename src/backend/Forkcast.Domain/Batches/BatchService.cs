@@ -88,7 +88,7 @@ public sealed class BatchService(
             var rejection = selector.GetRejection(candidate, finalAnswers, defaultAnswers);
             var (outcome, reason) = selectedSet.Contains(candidate) ? (CandidateOutcomes.Selected, null)
                 : rejection is not null ? (CandidateOutcomes.Rejected, rejection)
-                : (CandidateOutcomes.Dropped, "Duplicate, already seen, or past the batch size or per-query limit.");
+                : (CandidateOutcomes.Dropped, "Duplicate, already seen, or past the batch size or a card limit.");
 
             return new CandidateTrace(
                 candidate.Title,

@@ -37,7 +37,7 @@ public class BatchServiceTests
         var matcher = new RecipeMatcher();
         var scorer = new RelevanceScorer(matcher);
         var selector = new CandidateSelector(
-            new CandidateValidator(catalog), new CandidateRanker(scorer), new CandidateDeduplicator(), scorer, options);
+            new CandidateValidator(catalog), new CandidateRanker(scorer), new CandidateDeduplicator(), scorer, matcher, options);
 
         return new BatchService(
             new TasteCalculator(catalog, quizOptions),
