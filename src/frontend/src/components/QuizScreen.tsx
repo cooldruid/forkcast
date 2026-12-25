@@ -159,16 +159,10 @@ export function QuizScreen({
           <>
             <div className="answer-pair">
               <button type="button" className="paper big" disabled={loading} onClick={() => answerWith('no')}>
-                <span className="key-hint" aria-hidden="true">
-                  ←
-                </span>
                 No
               </button>
               <button type="button" className="primary big" disabled={loading} onClick={() => answerWith('yes')}>
                 Yes
-                <span className="key-hint" aria-hidden="true">
-                  →
-                </span>
               </button>
             </div>
             <button type="button" className="secondary" disabled={loading} onClick={() => answerWith('dontKnow')}>
