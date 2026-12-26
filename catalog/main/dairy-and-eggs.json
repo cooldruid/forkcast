@@ -1,0 +1,18 @@
+[
+  {
+    "id": "eggs",
+    "label": "Eggs",
+    "text": "Eggs?",
+    "terms": ["eggs", "omelette", "frittata"],
+    "traits": { "creamy": 0.7, "comfort": 0.7 },
+    "notFor": ["vegan"]
+  },
+  {
+    "id": "cheese",
+    "label": "Cheese",
+    "text": "Cheese?",
+    "terms": ["cheese", "cheddar", "mozzarella", "parmesan", "feta", "halloumi"],
+    "traits": { "creamy": 0.9, "comfort": 0.9 },
+    "notFor": ["vegan"]
+  }
+]

@@ -246,6 +246,7 @@ public sealed class QueryPlanner(QuestionCatalog catalog, QueryBuilder queryBuil
         double weight)
     {
         var answers = evidence.ToAnswers(selections);
-        return new PlannedQuery(queryBuilder.Build(answers, baseTerms).Variants[0], answers, selections, weight);
+        IReadOnlyList<string> leadingTerms = evidence.Diet is { } diet ? [diet, .. baseTerms] : baseTerms;
+        return new PlannedQuery(queryBuilder.Build(answers, leadingTerms).Variants[0], answers, selections, weight);
     }
 }

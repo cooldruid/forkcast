@@ -11,7 +11,7 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
 ## 2. Goals / Non-goals
 
 **Goals**
-- Simple decision flow: one-tap answers (about 26 with today's options, at most 40) → several queries → a short deck of real recipes.
+- Simple decision flow: one-tap answers (about 28 with today's options, at most 40) → several queries → a short deck of real recipes.
 - Adaptive questions: the quiz asks about each part of a meal until something there gets a yes, then asks a few more.
 - "Skip to results" at any point, including before the first question.
 - Swipes teach the app within the session: "More like this" follows what was liked.
@@ -19,13 +19,14 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
 - No hand-curated dish catalog and no list of whole meals: the quiz keeps one probability list per dimension and combines only the likeliest options into searches.
 - Relevance over perfect queries: an odd query is acceptable, an irrelevant card near the top is not.
 - Link out to source sites; don't store or re-render full recipes.
-- A few settings the user can change in the app: words added to every search, and the connection to a Mealie instance.
+- A few settings the user can change in the app: a diet, words added to every search, and the connection to a Mealie instance.
 - Add a picked recipe to the user's Mealie with one tap, tagged "forkcast" so it can be found and its origin is clear.
 
 **Non-goals**
 - Using Mealie as a recipe source (planned for later, §10).
 - Editing or removing recipes in Mealie.
 - Pantry / inventory tracking.
+- Checking recipes against a diet or allergies.
 - Ingredient normalization beyond simple substring matching.
 - Persisted history, learning across sessions, accounts, multi-user, settings per user.
 - Performance work (caching, prefetching): revisit when it actually hurts.
@@ -47,6 +48,8 @@ the settings).
 1. **Quiz.** One question at a time. Every question is answered **Yes / No / I don't know**, whether it's about a trait
    ("Something warm?") or a single option ("Indian?", "Lentils?"). A meter shaped like a fork fills up as the quiz
    gets further ("getting warmer"). **No** is on the left, **Yes** on the right, and the left and right arrow keys answer them.
+   - With a diet set, the first question carries the **diet notice**: "Recipes come from the web and aren't checked
+     against your diet. Always look at the ingredients."
    - **Skip to results** sits above the fork from the first question on and ends the quiz (with no answers it acts as
      "surprise me"). If even the first question can't be loaded, the button is called **Just show me**.
    - **Ingredients in mind?** is a tab at the bottom edge. It opens a panel with the optional free-text **wanted** and
@@ -97,6 +100,8 @@ An undone swipe takes its feedback, its like and its "seen" mark with it.
 
 **Settings** are a separate screen, opened from the menu: a side bar that the menu button opens on any screen but the
 settings themselves. Closing them returns to the same question, card or picks; a search that was running goes on.
+- **Diet:** No diet (default), Pescatarian, Vegetarian or Vegan, with the diet notice under it. Saving another diet
+  during the quiz loads the question again and keeps the answers.
 - **Base search terms:** one comma-separated field. New terms apply from the next search; cards already shown stay.
 - **Mealie:** URL, **Allow untrusted certificates** (off by default), API token and **Test connection**, which tries the
   typed values without saving them. An empty URL removes the connection.
@@ -139,8 +144,8 @@ evidence**: they shift probabilities toward concrete options and never put their
 - Every option of every dimension can be asked on its own as a yes/no question ("Indian?", "Lentils?", "In a hurry?"),
   with the option's `text` (default: its label plus "?"). The question id is `<dimension>:<option>`.
 - A **yes** raises only the chosen option: it is multiplied by `Quiz:OptionYesBoost` (3) and the other values of its
-  dimension keep their weight, because liking chickpeas says nothing about tofu. With 8 ingredients and "any", one yes moves
-  that ingredient from 1/9 to 3/11 and each other value to 1/11. A **no** is hard (`Quiz:OptionNoNoise`, 0): the option
+  dimension keep their weight, because liking chickpeas says nothing about tofu. With 16 ingredients and "any", one yes moves
+  that ingredient from 1/17 to 3/19 and each other value to 1/19. A **no** is hard (`Quiz:OptionNoNoise`, 0): the option
   drops to 0, and recipes whose title or metadata match its terms are rejected (§5.3).
 - Time options are filters: yes and no are both strict, and no does not reject recipes.
 - A dimension marked `alwaysAsk` (time) is asked once before the quiz ends, even if it would otherwise stop.
@@ -164,7 +169,8 @@ evidence**: they shift probabilities toward concrete options and never put their
   2. `MaxQuestions` (40) answers given → stop (`maxQuestions`). It is a safety net: today's options never reach it.
   3. A dimension is unsettled → trait or option question as above.
   4. Otherwise ask an unasked `alwaysAsk` dimension, else stop (`settled`).
-- With today's options, a simulated user who likes 2 or 3 things in each relevance dimension answers about 26 questions.
+- With today's options, a simulated user who likes 2 or 3 things in each relevance dimension answers about 28
+  questions (26 with a vegan diet).
 - The meter shows how far the quiz has got: `progress` is the average over relevance dimensions of `0.5 × asked / options`
   before the first yes, `0.5 + 0.5 × asked after it / QuestionsAfterYes` after it, and 1 once settled. It only moves forward,
   stays at 0.95 or less until the quiz ends, then shows 1. Its text is "Still guessing" below 0.25, "Getting warmer" below
@@ -172,6 +178,8 @@ evidence**: they shift probabilities toward concrete options and never put their
 
 ### 4.5 Other evidence
 
+- **Diet:** options that list the saved diet in `notFor` get weight 0, so they are never asked about or searched.
+  Recipes themselves are **not** checked against the diet (§5.3).
 - **Avoided ingredients:** options whose term matches an avoided ingredient get weight 0.
 - **Wanted ingredients:** options whose term matches a wanted ingredient are multiplied by `Quiz:IngredientBoost`.
   Wanted ingredients are also added to queries (≤2 per query).
@@ -223,9 +231,10 @@ evidence ──► Belief ──► QueryPlanner ──► [planned query, ...]
 - The best combination comes first even if it includes something without a yes, for example when trait answers favour it.
 - Each combination becomes a **planned query**: its selections plus the user's ingredients, turned into text by the
   QueryBuilder (first variant only). Identical query texts are merged.
-- **Base terms** come from the settings (§6.2) and start empty. All of them lead every query, fallbacks included, e.g.
-  `vegan quick lentils indian stew recipe` with the base term "vegan". They only steer the search: the validator and the
-  ranking ignore them, so a recipe is never rejected for not matching one.
+- The **diet** and the **base terms** come from the settings (§6.2) and start empty. All of them lead every query,
+  fallbacks included, the diet first and a word in both only once, e.g. `vegan quick lentils indian stew recipe` with
+  the diet "vegan". They only steer the search: the validator and the ranking ignore them, so a recipe is never
+  rejected for not matching one.
 - Negative ingredients are **never** put in the query; they're filtered in validation.
 - **Fallback ladder:** if all planned queries together yield fewer than `Selection:MinResults` valid results, run broader
   queries for the best combination, dropping one value at a time in `dropOrder`.
@@ -274,6 +283,8 @@ mexican or beans, not to every query of the batch. A candidate must pass all app
 6. **Dedupe** (after ranking, so the best-ranked copy wins) by URL (ignoring scheme, `www.`, fragment, trailing slash, `utm_*`) and normalized title; exclude URLs already seen this session.
 
 A candidate without a `query` (a future non-web source) is checked against the answers of the best planned query.
+
+Nothing checks a recipe against the diet: the search word is trusted, and a recipe that doesn't fit costs a swipe.
 
 The validator only removes what the user ruled out. How well a recipe fits is judged by the ranking (§5.4).
 
@@ -325,15 +336,16 @@ sessions.)
 ### 6.2 Settings
 
 Saved on the server in one JSON file (`Settings:Path`, §8) and shared by everyone who opens the app: the server is what
-calls Mealie, and two settings don't justify a database.
+calls Mealie, and a few settings don't justify a database.
 
 | Request | Body | Response |
 |---|---|---|
-| `GET /api/settings` | none | `{ baseTerms, mealie: { url, hasToken, allowUntrustedCertificates } }`; `mealie` is null if not set up |
-| `PUT /api/settings` | `{ baseTerms, mealie: { url, token, allowUntrustedCertificates } }` | as `GET`. Without a `token` the saved one is kept (see below); `mealie: null` removes the connection; leaving out `baseTerms` or `mealie` is a 400 |
+| `GET /api/settings` | none | `{ baseTerms, diet, mealie: { url, hasToken, allowUntrustedCertificates } }`; `mealie` is null if not set up |
+| `PUT /api/settings` | `{ baseTerms, diet, mealie: { url, token, allowUntrustedCertificates } }` | as `GET`. Without a `token` the saved one is kept (see below); `mealie: null` removes the connection; leaving out `baseTerms`, `diet` or `mealie` is a 400 |
 | `POST /api/settings/mealie/test` | `{ url, token, allowUntrustedCertificates }` | `{ userName }`; saves nothing. Without a `token` the saved one is used (see below) |
 | `POST /api/mealie/recipes` | `{ url }` (the recipe's address) | `{ alreadyInMealie }`; see **Adding a recipe** |
 
+- `diet` is `pescatarian`, `vegetarian`, `vegan` or null (no diet); any other value is a 400.
 - At most 10 base terms of 50 characters, none blank; they are trimmed and duplicates (ignoring case) are dropped.
 - The Mealie URL is an absolute http(s) URL without user info, query or fragment. It is saved ending in `/`, so Mealie
   under a sub-path works. The token is at most 2,000 printable ASCII characters without spaces.
@@ -489,8 +501,8 @@ use cases (next question, get a batch) and the `IRecipeSource` port are still in
 
 - `CatalogPath`: the catalog directory, relative to the built app's directory. Default `catalog`, where the build copies the
   repo's `catalog/` to. It holds the dimensions (`anyPrior`, `alwaysAsk`, `matchIngredients`, `queryPosition`, `dropOrder`),
-  their options (terms, priors, traits) and the trait questions; see [catalog/README.md](../catalog/README.md)
-- User settings (base search terms, Mealie connection) are not configuration: they are changed in the app (§6.2)
+  their options (terms, priors, traits, `notFor`) and the trait questions; see [catalog/README.md](../catalog/README.md)
+- User settings (diet, base search terms, Mealie connection) are not configuration: they are changed in the app (§6.2)
 - `Settings:Path`: the settings file. Default `data/settings.json` under the content root; `/data/settings.json` in the
   Docker image
 - Quiz tuning (`Quiz:*`): `MaxQuestions`, `MaxTraitQuestions`, `QuestionsAfterYes`, `ShortlistSize`, `MaxShortlistSize`, `MaxQueriesPerOption`, `LikedQueries`, `MinGain`, `AnswerNoise`, `OptionYesBoost`, `OptionNoNoise`, `QuestionSpread`,

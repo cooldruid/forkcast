@@ -28,7 +28,7 @@ public sealed class MealieEndpointsTests : IDisposable
     private static async Task ConnectAsync(HttpClient client)
     {
         var mealie = new { url = "http://mealie.lan:9000/", token = Token };
-        var response = await client.PutAsJsonAsync("/api/settings", new { baseTerms = Array.Empty<string>(), mealie });
+        var response = await client.PutAsJsonAsync("/api/settings", new { baseTerms = Array.Empty<string>(), diet = (string?)null, mealie });
         response.EnsureSuccessStatusCode();
     }
 

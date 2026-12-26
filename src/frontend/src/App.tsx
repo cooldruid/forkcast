@@ -102,6 +102,7 @@ export default function App() {
               positiveIngredients={session.positiveIngredients}
               negativeIngredients={session.negativeIngredients}
               seed={session.seed}
+              diet={mealie.diet}
               paused={settingsOpen || menuOpen || ingredientsOpen}
               ingredientsOpen={ingredientsOpen}
               onIngredientsOpenChange={setIngredientsOpen}

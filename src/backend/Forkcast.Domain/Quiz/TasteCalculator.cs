@@ -38,7 +38,7 @@ public sealed class TasteCalculator(QuestionCatalog catalog, QuizOptions options
                 continue;
             }
 
-            if (option.MatchesAny(unwanted))
+            if (option.MatchesAny(unwanted) || (evidence.Diet is { } diet && option.NotFor.Contains(diet)))
             {
                 weights[i] = 0;
             }

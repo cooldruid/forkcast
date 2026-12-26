@@ -17,6 +17,7 @@ public sealed class SettingsService(ISettingsStore store)
             var settings = new AppSettings
             {
                 BaseTerms = [.. update.BaseTerms.Select(t => t.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)],
+                Diet = update.Diet,
                 Mealie = update.Mealie is { } mealie ? Resolve(mealie, current.Mealie) : null,
             };
             await store.SaveAsync(settings, cancellationToken);

@@ -23,8 +23,9 @@ public static class BatchEndpoints
         }
 
         var settings = await settingsStore.LoadAsync(cancellationToken);
+        var evidence = request.ToEvidence() with { Diet = settings.Diet };
         var batch = await service.FindAsync(
-            request.ToEvidence(), settings.BaseTerms, request.ToSeenUrls(), request.Seed ?? 0, request.Round, cancellationToken);
+            evidence, settings.BaseTerms, request.ToSeenUrls(), request.Seed ?? 0, request.Round, cancellationToken);
         return Results.Ok(BatchResponse.From(batch, debugMode.IsEnabled));
     }
 }

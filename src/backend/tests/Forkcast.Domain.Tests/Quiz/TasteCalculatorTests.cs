@@ -32,6 +32,32 @@ public class TasteCalculatorTests
     }
 
     [Fact]
+    public void Calculate_NoDiet_KeepsOptionsNotForADiet()
+    {
+        // Arrange
+        var catalog = new QuestionCatalog
+        {
+            Questions =
+            [
+                new Question
+                {
+                    Id = "main",
+                    QueryPosition = 1,
+                    DropOrder = 1,
+                    Options = [TestQuiz.Option("chicken") with { NotFor = ["vegan"] }, TestQuiz.Option("tofu")],
+                },
+            ],
+        };
+        var calculator = new TasteCalculator(catalog, new QuizOptions());
+
+        // Act
+        var belief = calculator.Calculate(new Evidence());
+
+        // Assert
+        AssertWeights(Normalized(1, 1), belief["main"].Weights);
+    }
+
+    [Fact]
     public void Calculate_TraitYes_UsesEachOptionsOwnTraitValue()
     {
         // Arrange
