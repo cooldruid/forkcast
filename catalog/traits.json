@@ -1,0 +1,37 @@
+[
+  {
+    "id": "warm",
+    "text": "Something warm?",
+    "trait": "warm"
+  },
+  {
+    "id": "light",
+    "text": "Something light?",
+    "trait": "light"
+  },
+  {
+    "id": "spicy",
+    "text": "In the mood for spicy?",
+    "trait": "spicy"
+  },
+  {
+    "id": "handheld",
+    "text": "Something you can eat with your hands?",
+    "trait": "handheld"
+  },
+  {
+    "id": "fresh",
+    "text": "Fresh and crunchy?",
+    "trait": "fresh"
+  },
+  {
+    "id": "creamy",
+    "text": "Creamy?",
+    "trait": "creamy"
+  },
+  {
+    "id": "comfort",
+    "text": "Comfort food?",
+    "trait": "comfort"
+  }
+]

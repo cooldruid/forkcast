@@ -50,14 +50,14 @@ An options file is a plain list:
 | 4 | Files load in name order | The same seed must give the same quiz on every computer |
 | 5 | One field per line; short lists stay on one line | A changed option is a small, readable diff |
 | 6 | Any mistake stops the app at startup and names the file | As today, but "which file" now matters |
-| 7 | A file that belongs to no dimension is a mistake too | Otherwise a typo such as `mian/` would silently drop its options |
+| 7 | A file that belongs to no dimension is a mistake too | Otherwise a typo such as `mian/` or `grains.jsn` would silently drop its options. Only `catalog/README.md` is allowed, so the build copies every other file for the app to check. Hidden files, whose names start with a dot such as `.DS_Store`, are skipped |
 | 8 | No new packages | |
 
 ## Steps
 
 Backend tests: `dotnet test` in `src/backend`.
 
-### Phase 1: load from a directory (Api)
+### Phase 1: load from a directory (Api) ✓
 
 **Files:** new `catalog/`; `Forkcast.Api/questions.json` (deleted), `Questions/QuestionCatalogLoader.cs`, `Program.cs`,
 `Forkcast.Api.csproj`; `Dockerfile`; tests in `Forkcast.Api.Tests` and `Forkcast.Domain.Tests`.
@@ -77,15 +77,15 @@ private static IEnumerable<string> GetOptionFiles(string directory, string dimen
 A dimension with both a file and a folder is an error. The project copies the files next to the built app:
 
 ```xml
-<Content Include="..\..\..\catalog\**\*.json" LinkBase="catalog"
-         CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+<Content Include="..\..\..\catalog\**\*" Exclude="..\..\..\catalog\README.md;..\..\..\catalog\**\.*"
+         LinkBase="catalog" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
 ```
 
 So the app reads them from its own directory (`AppContext.BaseDirectory`), and the `QuestionsFile` setting becomes
 `CatalogPath`. The Docker build mirrors the repo layout, so that the relative path also works there.
 
 **Tests:** `QuestionCatalogLoaderTests`, on temporary directories: one file, a folder, both, neither, an unknown file, a
-typo in a field, a duplicate id across two files. Each error names the file or the id. The shipped catalog has the same 26
+typo in a field, a duplicate id across two files, a wrong file ending, a hidden file, an option with a blank id or label. Each error names the file or the id. The shipped catalog has the same 26
 options as `questions.json` had, with the same values.
 **Spillover:** the `QueryPlannerTests` that use the real catalog read `questions.json` directly. They move to
 `Forkcast.Api.Tests`, which can use the loader.

@@ -18,8 +18,8 @@ public sealed record QuestionCatalog
         }
 
         AddDuplicateErrors(errors, "question id", Questions.Select(q => q.Id));
-        AddDuplicateErrors(errors, "queryPosition", Questions.Select(q => q.QueryPosition));
-        AddDuplicateErrors(errors, "dropOrder", Questions.Select(q => q.DropOrder));
+        AddSharedPositionErrors(errors, "queryPosition", q => q.QueryPosition);
+        AddSharedPositionErrors(errors, "dropOrder", q => q.DropOrder);
 
         foreach (var question in Questions)
         {
@@ -104,6 +104,12 @@ public sealed record QuestionCatalog
             }
         }
     }
+
+    private void AddSharedPositionErrors(List<string> errors, string name, Func<Question, int> position) =>
+        errors.AddRange(Questions
+            .GroupBy(position)
+            .Where(g => g.Count() > 1)
+            .Select(g => $"Duplicate {name}: '{g.Key}' in questions '{string.Join("', '", g.Select(q => q.Id))}'."));
 
     private static void AddDuplicateErrors<T>(List<string> errors, string name, IEnumerable<T> values) =>
         errors.AddRange(values

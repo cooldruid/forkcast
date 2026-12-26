@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Forkcast.Domain.Queries;
 using Forkcast.Domain.Questions;
 using Forkcast.Domain.Quiz;
@@ -96,11 +95,6 @@ public class QueryPlannerTests
         Options = [.. options.Select(o => TestQuiz.Option(o))],
     };
 
-    private static QuestionCatalog RealCatalog() =>
-        JsonSerializer.Deserialize<QuestionCatalog>(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "questions.json")),
-            JsonSerializerOptions.Web)!;
-
     private static List<BatchPlan> PlanForEverySeed(params QuizAnswer[] answers) =>
         PlanForEverySeed(DinnerCatalog(), new Evidence { Answers = answers });
 
@@ -137,33 +131,6 @@ public class QueryPlannerTests
 
         // Act
         var plans = PlanForEverySeed(answers);
-
-        // Assert
-        Assert.All(plans, plan =>
-        {
-            var texts = plan.Queries.Select(q => q.Text).ToList();
-            Assert.Contains("beans mexican soup recipe", texts);
-            Assert.Contains("beans mexican sandwich recipe", texts);
-        });
-    }
-
-    [Fact]
-    public void Plan_TraitAnswersAgainstALikedFormat_StillPlansBothDishes()
-    {
-        // Arrange
-        var evidence = new Evidence
-        {
-            Answers =
-            [
-                .. Yes("format:soup", "format:sandwich", "cuisine:mexican", "main:beans"),
-                new QuizAnswer("handheld", AnswerValues.No),
-                new QuizAnswer("spicy", AnswerValues.No),
-                new QuizAnswer("warm", AnswerValues.No),
-            ],
-        };
-
-        // Act
-        var plans = PlanForEverySeed(RealCatalog(), evidence);
 
         // Assert
         Assert.All(plans, plan =>

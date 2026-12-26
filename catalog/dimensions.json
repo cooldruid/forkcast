@@ -1,0 +1,28 @@
+[
+  {
+    "id": "format",
+    "queryPosition": 4,
+    "dropOrder": 3,
+    "anyPrior": 1
+  },
+  {
+    "id": "cuisine",
+    "queryPosition": 3,
+    "dropOrder": 2,
+    "anyPrior": 1
+  },
+  {
+    "id": "main",
+    "queryPosition": 2,
+    "dropOrder": 4,
+    "anyPrior": 1,
+    "matchIngredients": true
+  },
+  {
+    "id": "time",
+    "queryPosition": 1,
+    "dropOrder": 1,
+    "anyPrior": 4,
+    "alwaysAsk": true
+  }
+]

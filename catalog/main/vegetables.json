@@ -1,0 +1,30 @@
+[
+  {
+    "id": "mushrooms",
+    "label": "Mushrooms",
+    "text": "Mushrooms?",
+    "terms": ["mushrooms"],
+    "traits": { "creamy": 0.7, "comfort": 0.7 }
+  },
+  {
+    "id": "potatoes",
+    "label": "Potatoes",
+    "text": "Potatoes?",
+    "terms": ["potatoes"],
+    "traits": { "creamy": 0.6, "comfort": 1 }
+  },
+  {
+    "id": "cauliflower",
+    "label": "Cauliflower",
+    "text": "Cauliflower?",
+    "terms": ["cauliflower"],
+    "traits": { "creamy": 0.5 }
+  },
+  {
+    "id": "eggplant",
+    "label": "Eggplant",
+    "text": "Eggplant?",
+    "terms": ["eggplant"],
+    "traits": { "comfort": 0.6 }
+  }
+]

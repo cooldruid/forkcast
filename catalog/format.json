@@ -1,0 +1,65 @@
+[
+  {
+    "id": "soup",
+    "label": "Soup",
+    "text": "A bowl of soup?",
+    "terms": ["soup", "chowder", "bisque", "ramen", "minestrone", "gazpacho", "laksa"],
+    "traits": { "warm": 0.95, "light": 0.7, "handheld": 0, "fresh": 0.1, "creamy": 0.5, "comfort": 0.8 }
+  },
+  {
+    "id": "pasta",
+    "label": "Pasta",
+    "text": "Pasta?",
+    "terms": ["pasta", "spaghetti", "penne", "lasagna", "linguine", "fettuccine", "macaroni", "gnocchi"],
+    "traits": { "warm": 0.85, "light": 0.2, "handheld": 0, "fresh": 0.2, "creamy": 0.6, "comfort": 0.9 }
+  },
+  {
+    "id": "rice",
+    "label": "Rice dish",
+    "text": "Something with rice?",
+    "terms": ["rice", "risotto", "paella", "biryani", "pilaf"],
+    "traits": { "warm": 0.85, "light": 0.4, "handheld": 0, "fresh": 0.2, "comfort": 0.6 }
+  },
+  {
+    "id": "salad",
+    "label": "Salad",
+    "text": "A salad?",
+    "terms": ["salad"],
+    "traits": { "warm": 0.1, "light": 0.9, "handheld": 0.1, "fresh": 1, "creamy": 0.2, "comfort": 0.1 }
+  },
+  {
+    "id": "stew",
+    "label": "Stew",
+    "text": "A hearty stew?",
+    "terms": ["stew", "goulash"],
+    "traits": { "warm": 1, "light": 0.2, "handheld": 0, "fresh": 0.05, "creamy": 0.4, "comfort": 0.95 }
+  },
+  {
+    "id": "bake",
+    "label": "Bake",
+    "text": "Something baked in the oven?",
+    "terms": ["bake", "casserole", "gratin"],
+    "traits": { "warm": 0.95, "light": 0.15, "handheld": 0.1, "fresh": 0.05, "creamy": 0.7, "comfort": 0.9 }
+  },
+  {
+    "id": "sandwich",
+    "label": "Sandwich / wrap",
+    "text": "A sandwich or wrap?",
+    "terms": ["sandwich", "wrap"],
+    "traits": { "warm": 0.4, "light": 0.5, "handheld": 1, "fresh": 0.6, "creamy": 0.3, "comfort": 0.5 }
+  },
+  {
+    "id": "burger",
+    "label": "Burger",
+    "text": "A burger?",
+    "terms": ["burger"],
+    "traits": { "warm": 0.8, "light": 0.1, "handheld": 1, "fresh": 0.3, "creamy": 0.2, "comfort": 0.85 }
+  },
+  {
+    "id": "stirfry",
+    "label": "Stir fry",
+    "text": "A stir fry?",
+    "terms": ["stir fry"],
+    "traits": { "warm": 0.9, "light": 0.6, "handheld": 0, "fresh": 0.6, "creamy": 0.1, "comfort": 0.4, "spicy": 0.6 }
+  }
+]

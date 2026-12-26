@@ -18,11 +18,9 @@ using Forkcast.Infrastructure.Settings;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var questionsPath = Path.Combine(
-    builder.Environment.ContentRootPath,
-    builder.Configuration["QuestionsFile"] ?? "questions.json");
+var catalogPath = Path.Combine(AppContext.BaseDirectory, builder.Configuration["CatalogPath"] ?? "catalog");
 
-builder.Services.AddSingleton(QuestionCatalogLoader.Load(questionsPath));
+builder.Services.AddSingleton(QuestionCatalogLoader.Load(catalogPath));
 builder.Services.AddSingleton<QueryBuilder>();
 
 var selectionOptions = builder.Configuration.GetSection("Selection").Get<SelectionOptions>() ?? new SelectionOptions();

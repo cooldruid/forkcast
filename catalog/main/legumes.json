@@ -1,0 +1,23 @@
+[
+  {
+    "id": "chickpeas",
+    "label": "Chickpeas",
+    "text": "Chickpeas?",
+    "terms": ["chickpeas"],
+    "traits": { "creamy": 0.5, "comfort": 0.6 }
+  },
+  {
+    "id": "lentils",
+    "label": "Lentils",
+    "text": "Lentils?",
+    "terms": ["lentils"],
+    "traits": { "creamy": 0.5, "comfort": 0.8 }
+  },
+  {
+    "id": "beans",
+    "label": "Beans",
+    "text": "Beans?",
+    "terms": ["beans"],
+    "traits": { "comfort": 0.8 }
+  }
+]
