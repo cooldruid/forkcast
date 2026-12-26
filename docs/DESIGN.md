@@ -487,7 +487,9 @@ use cases (next question, get a batch) and the `IRecipeSource` port are still in
 
 ## 8. Configuration
 
-- `questions.json`: dimensions (options, terms, priors, traits, `anyPrior`, `alwaysAsk`, `matchIngredients`, `queryPosition`, `dropOrder`) and trait questions
+- `CatalogPath`: the catalog directory, relative to the built app's directory. Default `catalog`, where the build copies the
+  repo's `catalog/` to. It holds the dimensions (`anyPrior`, `alwaysAsk`, `matchIngredients`, `queryPosition`, `dropOrder`),
+  their options (terms, priors, traits) and the trait questions; see [catalog/README.md](../catalog/README.md)
 - User settings (base search terms, Mealie connection) are not configuration: they are changed in the app (§6.2)
 - `Settings:Path`: the settings file. Default `data/settings.json` under the content root; `/data/settings.json` in the
   Docker image
@@ -497,7 +499,7 @@ use cases (next question, get a batch) and the `IRecipeSource` port are still in
 - `DebugMode`: adds a `debug` trace (per-dimension beliefs and shortlist mass, question scores, planned queries, every recipe
   found with its relevance score, matched options and why it was kept or dropped) to `/api/quiz/next` and `/api/batch`,
   shown in a side panel. On in `docker-compose.yml` and Development.
-- Selection (`Selection:*`): `BatchSize`, `MinResults` (minimum before fallbacks), `MaxCardsPerQuery`, `MaxCardsPerOption`, `VarietyTolerance`; the quick-time threshold is `maxMinutes` in `questions.json`
+- Selection (`Selection:*`): `BatchSize`, `MinResults` (minimum before fallbacks), `MaxCardsPerQuery`, `MaxCardsPerOption`, `VarietyTolerance`; the quick-time threshold is `maxMinutes` in the catalog
 
 ## 9. Open questions
 

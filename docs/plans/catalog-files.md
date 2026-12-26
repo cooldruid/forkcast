@@ -91,7 +91,7 @@ options as `questions.json` had, with the same values.
 `Forkcast.Api.Tests`, which can use the loader.
 **Done when:** all tests pass, and the Docker image starts and asks a question.
 
-### Phase 2: docs and rebuild · checkpoint
+### Phase 2: docs and rebuild · checkpoint ✓
 
 Write `catalog/README.md`, and update DESIGN.md §8 and its other mentions of `questions.json`. Then
 `docker compose up -d --build` and the health check. Older plans keep the old name, as a record.
