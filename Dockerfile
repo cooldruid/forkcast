@@ -10,7 +10,7 @@ RUN npm run build
 
 # 2. Publish the backend
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend
-WORKDIR /src
+WORKDIR /repo/src/backend
 COPY src/backend/Forkcast.Api/Forkcast.Api.csproj Forkcast.Api/
 COPY src/backend/Forkcast.Application/Forkcast.Application.csproj Forkcast.Application/
 COPY src/backend/Forkcast.Domain/Forkcast.Domain.csproj Forkcast.Domain/
@@ -19,6 +19,7 @@ COPY src/backend/Forkcast.Infrastructure.Search/Forkcast.Infrastructure.Search.c
 COPY src/backend/Forkcast.Infrastructure.Settings/Forkcast.Infrastructure.Settings.csproj Forkcast.Infrastructure.Settings/
 RUN dotnet restore Forkcast.Api/Forkcast.Api.csproj
 COPY src/backend/ ./
+COPY catalog/ /repo/catalog/
 RUN dotnet publish Forkcast.Api/Forkcast.Api.csproj -c Release -o /app --no-restore
 
 # 3. Runtime image

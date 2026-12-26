@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Forkcast.Domain.Queries;
 using Forkcast.Domain.Questions;
 using Forkcast.Domain.Quiz;
@@ -96,10 +95,50 @@ public class QueryPlannerTests
         Options = [.. options.Select(o => TestQuiz.Option(o))],
     };
 
-    private static QuestionCatalog RealCatalog() =>
-        JsonSerializer.Deserialize<QuestionCatalog>(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "questions.json")),
-            JsonSerializerOptions.Web)!;
+    private static QuestionCatalog TraitDinnerCatalog() => new()
+    {
+        Questions =
+        [
+            new Question
+            {
+                Id = "format",
+                QueryPosition = 3,
+                DropOrder = 3,
+                AnyPrior = 1,
+                Options =
+                [
+                    TestQuiz.Option("soup", new() { ["warm"] = 0.95, ["handheld"] = 0 }),
+                    TestQuiz.Option("sandwich", new() { ["warm"] = 0.4, ["handheld"] = 1 }),
+                    TestQuiz.Option("salad", new() { ["warm"] = 0.1, ["handheld"] = 0.1 }),
+                    TestQuiz.Option("platter", new() { ["warm"] = 0.2, ["handheld"] = 0.1 }),
+                    TestQuiz.Option("parfait", new() { ["warm"] = 0, ["handheld"] = 0 }),
+                    TestQuiz.Option("carpaccio", new() { ["warm"] = 0, ["handheld"] = 0 }),
+                ],
+            },
+            new Question
+            {
+                Id = "cuisine",
+                QueryPosition = 2,
+                DropOrder = 2,
+                AnyPrior = 1,
+                Options =
+                [
+                    TestQuiz.Option("mexican", new() { ["spicy"] = 0.75, ["handheld"] = 0.8 }),
+                    TestQuiz.Option("italian", new() { ["spicy"] = 0.15, ["handheld"] = 0.2 }),
+                    TestQuiz.Option("japanese", new() { ["spicy"] = 0.2, ["handheld"] = 0.4 }),
+                    TestQuiz.Option("mediterranean", new() { ["spicy"] = 0.1 }),
+                    TestQuiz.Option("french", new() { ["spicy"] = 0.05, ["handheld"] = 0.1 }),
+                ],
+            },
+            DinnerQuestion("main", 1, "beans", "tofu", "chickpeas", "lentils", "mushrooms"),
+        ],
+        TraitQuestions =
+        [
+            new TraitQuestion { Id = "warm", Text = "Warm?", Trait = "warm" },
+            new TraitQuestion { Id = "spicy", Text = "Spicy?", Trait = "spicy" },
+            new TraitQuestion { Id = "handheld", Text = "Handheld?", Trait = "handheld" },
+        ],
+    };
 
     private static List<BatchPlan> PlanForEverySeed(params QuizAnswer[] answers) =>
         PlanForEverySeed(DinnerCatalog(), new Evidence { Answers = answers });
@@ -163,7 +202,7 @@ public class QueryPlannerTests
         };
 
         // Act
-        var plans = PlanForEverySeed(RealCatalog(), evidence);
+        var plans = PlanForEverySeed(TraitDinnerCatalog(), evidence);
 
         // Assert
         Assert.All(plans, plan =>

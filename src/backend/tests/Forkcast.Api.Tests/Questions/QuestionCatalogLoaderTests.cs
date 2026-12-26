@@ -1,108 +1,225 @@
-using System.Text;
 using System.Text.Json;
 using Forkcast.Api.Questions;
 
 namespace Forkcast.Api.Tests.Questions;
 
-public class QuestionCatalogLoaderTests
+public sealed class QuestionCatalogLoaderTests : IDisposable
 {
-    private const string ValidJson = """
-        { "questions": [{ "id": "a", "queryPosition": 1, "dropOrder": 1, "options": [{ "id": "x", "label": "X", "terms": ["x"] }] }] }
+    private const string Dimensions = """
+        [{ "id": "main", "queryPosition": 1, "dropOrder": 1 }]
         """;
 
-    private static MemoryStream ToStream(string json) => new(Encoding.UTF8.GetBytes(json));
+    private const string Options = """
+        [{ "id": "x", "label": "X", "terms": ["x"] }]
+        """;
+
+    private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("forkcast-catalog-tests-");
+
+    public void Dispose() => _directory.Delete(recursive: true);
+
+    private void Write(string name, string json)
+    {
+        var path = Path.Combine(_directory.FullName, name);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, json);
+    }
+
+    private void WriteCatalog(string dimensions = Dimensions, string traits = "[]")
+    {
+        Write("dimensions.json", dimensions);
+        Write("traits.json", traits);
+    }
+
+    private string LoadError() =>
+        Assert.IsType<InvalidDataException>(Record.Exception(() => QuestionCatalogLoader.Load(_directory.FullName))).Message;
 
     [Fact]
-    public void Parse_ValidJson_ReturnsCatalog()
+    public void Load_OneFilePerDimension_ReturnsCatalog()
     {
         // Arrange
-        using var json = ToStream(ValidJson);
+        WriteCatalog();
+        Write("main.json", Options);
+        Write("README.md", "# Catalog");
 
         // Act
-        var catalog = QuestionCatalogLoader.Parse(json);
+        var catalog = QuestionCatalogLoader.Load(_directory.FullName);
 
         // Assert
         Assert.Equal(["x"], Assert.Single(Assert.Single(catalog.Questions).Options).Terms);
     }
 
-    [Theory]
-    [InlineData("\"label\": \"X\", ", "")]
-    [InlineData("\"label\": \"X\"", "\"label\": null")]
-    [InlineData("\"id\": \"a\"", "\"id\": \"a\", \"txet\": \"A\"")]
-    public void Parse_MissingPropertyNullOrTypo_ThrowsJsonException(string original, string replacement)
+    [Fact]
+    public void Load_DimensionFolder_ReturnsOptionsInFileNameOrder()
     {
         // Arrange
-        using var json = ToStream(ValidJson.Replace(original, replacement));
+        WriteCatalog();
+        Write("main/c.json", Options.Replace("\"x\"", "\"third\""));
+        Write("main/a.json", Options.Replace("\"x\"", "\"first\""));
+        Write("main/b.json", Options.Replace("\"x\"", "\"second\""));
 
         // Act
-        var exception = Record.Exception(() => QuestionCatalogLoader.Parse(json));
+        var catalog = QuestionCatalogLoader.Load(_directory.FullName);
 
         // Assert
-        Assert.IsType<JsonException>(exception);
+        Assert.Equal(["first", "second", "third"], Assert.Single(catalog.Questions).Options.Select(o => o.Id));
     }
 
     [Fact]
-    public void Parse_InvalidCatalog_ThrowsInvalidDataExceptionWithReason()
+    public void Load_AllFields_ReturnsThem()
     {
         // Arrange
-        using var json = ToStream("""{ "questions": [] }""");
-
-        // Act
-        var exception = Record.Exception(() => QuestionCatalogLoader.Parse(json));
-
-        // Assert
-        Assert.Contains("At least one question", Assert.IsType<InvalidDataException>(exception).Message);
-    }
-
-    [Fact]
-    public void Parse_JsonWithBaseTerms_ThrowsJsonException()
-    {
-        // Arrange
-        using var json = ToStream(ValidJson.Replace("{ \"questions\"", "{ \"baseTerms\": [\"vegan\"], \"questions\""));
-
-        // Act
-        var exception = Record.Exception(() => QuestionCatalogLoader.Parse(json));
-
-        // Assert
-        Assert.IsType<JsonException>(exception);
-    }
-
-    [Fact]
-    public void Load_ShippedConfig_ReturnsCatalogWithTraitQuestions()
-    {
-        // Arrange
-        var path = Path.Combine(AppContext.BaseDirectory, "questions.json");
-
-        // Act
-        var catalog = QuestionCatalogLoader.Load(path);
-
-        // Assert
-        Assert.Equal(["format", "cuisine", "main", "time"], catalog.Questions.Select(q => q.Id));
-        Assert.NotEmpty(catalog.TraitQuestions);
-    }
-
-    [Fact]
-    public void Parse_JsonWithTraitsAndTraitQuestions_ReturnsThem()
-    {
-        // Arrange
-        using var json = ToStream("""
-            {
-              "questions": [{ "id": "a", "queryPosition": 1, "dropOrder": 1, "anyPrior": 2,
-                "options": [{ "id": "x", "label": "X", "text": "Ex?", "terms": ["x"], "prior": 0.5, "traits": { "warm": 0.9 } }] }],
-              "traitQuestions": [{ "id": "warm", "text": "Warm?", "trait": "warm" }]
-            }
+        WriteCatalog(
+            """[{ "id": "main", "queryPosition": 1, "dropOrder": 1, "anyPrior": 2, "alwaysAsk": true, "matchIngredients": true }]""",
+            """[{ "id": "warm", "text": "Warm?", "trait": "warm" }]""");
+        Write("main.json", """
+            [{ "id": "x", "label": "X", "text": "Ex?", "terms": ["x"], "prior": 0.5, "maxMinutes": 20, "traits": { "warm": 0.9 } }]
             """);
 
         // Act
-        var catalog = QuestionCatalogLoader.Parse(json);
+        var catalog = QuestionCatalogLoader.Load(_directory.FullName);
 
         // Assert
         var question = Assert.Single(catalog.Questions);
         var option = Assert.Single(question.Options);
         Assert.Equal(2.0, question.AnyPrior);
-        Assert.Equal(0.5, option.Prior);
+        Assert.True(question.AlwaysAsk);
+        Assert.True(question.MatchIngredients);
         Assert.Equal("Ex?", option.Text);
+        Assert.Equal(0.5, option.Prior);
+        Assert.Equal(20, option.MaxMinutes);
         Assert.Equal(0.9, option.Traits["warm"]);
         Assert.Equal("warm", Assert.Single(catalog.TraitQuestions).Trait);
+    }
+
+    [Fact]
+    public void Load_DimensionWithoutFileOrFolder_ThrowsNamingTheFile()
+    {
+        // Arrange
+        WriteCatalog();
+
+        // Act
+        var exception = Record.Exception(() => QuestionCatalogLoader.Load(_directory.FullName));
+
+        // Assert
+        Assert.Contains("main.json", Assert.IsType<FileNotFoundException>(exception).Message);
+    }
+
+    [Fact]
+    public void Load_UnexpectedFilesAndFolders_IgnoresThem()
+    {
+        // Arrange
+        WriteCatalog();
+        Write("main/a.json", Options);
+        Write("main.json", "not json");
+        Write("extra.json", "not json");
+        Write("mian/a.json", "not json");
+        Write("main/nested/a.json", "not json");
+        Write("main/grains.jsn", "not json");
+        Write("main/.soy.json", "not json");
+
+        // Act
+        var catalog = QuestionCatalogLoader.Load(_directory.FullName);
+
+        // Assert
+        Assert.Equal(["x"], Assert.Single(catalog.Questions).Options.Select(o => o.Id));
+    }
+
+    [Fact]
+    public void Load_UnknownFieldsAndTraits_IgnoresThem()
+    {
+        // Arrange
+        WriteCatalog("""[{ "id": "main", "queryPosition": 1, "dropOrder": 1, "anyPiror": 2 }]""");
+        Write("main.json", """[{ "id": "x", "label": "X", "terms": ["x"], "priro": 2, "traits": { "craemy": 0.5 } }]""");
+
+        // Act
+        var catalog = QuestionCatalogLoader.Load(_directory.FullName);
+
+        // Assert
+        var question = Assert.Single(catalog.Questions);
+        Assert.Null(question.AnyPrior);
+        Assert.Equal(1, Assert.Single(question.Options).Prior);
+    }
+
+    [Theory]
+    [InlineData("\"label\": \"X\", ", "", "label")]
+    [InlineData("\"label\": \"X\"", "\"label\": null", "label")]
+    [InlineData("\"label\": \"X\", ", "\"label\": \"X\" ", "main.json")]
+    public void Load_BrokenOptionsFile_ThrowsNamingTheFile(string original, string replacement, string detail)
+    {
+        // Arrange
+        WriteCatalog();
+        Write("main.json", Options.Replace(original, replacement));
+
+        // Act
+        var error = LoadError();
+
+        // Assert
+        Assert.Contains("main.json", error);
+        Assert.Contains(detail, error);
+    }
+
+    [Theory]
+    [InlineData("dimensions.json", """[{ "id": "main", "dropOrder": 1 }]""")]
+    [InlineData("traits.json", """[{ "id": "warm", "trait": "warm" }]""")]
+    [InlineData("traits.json", "null")]
+    [InlineData("traits.json", "")]
+    public void Load_BrokenSharedFile_ThrowsNamingTheFile(string name, string json)
+    {
+        // Arrange
+        WriteCatalog();
+        Write("main.json", Options);
+        Write(name, json);
+
+        // Act
+        var error = LoadError();
+
+        // Assert
+        Assert.Contains(name, error);
+    }
+
+    [Fact]
+    public void Load_BrokenJson_KeepsTheJsonExceptionAsCause()
+    {
+        // Arrange
+        WriteCatalog();
+        Write("main.json", "[");
+
+        // Act
+        var exception = Record.Exception(() => QuestionCatalogLoader.Load(_directory.FullName));
+
+        // Assert
+        Assert.IsType<JsonException>(Assert.IsType<InvalidDataException>(exception).InnerException);
+    }
+
+    [Fact]
+    public void Load_SameIdInTwoFiles_ThrowsNamingTheId()
+    {
+        // Arrange
+        WriteCatalog();
+        Write("main/a.json", Options);
+        Write("main/b.json", Options);
+
+        // Act
+        var error = LoadError();
+
+        // Assert
+        Assert.Contains("Duplicate option id in question 'main': 'x'", error);
+    }
+
+    [Fact]
+    public void Load_SharedQueryPosition_ThrowsNamingThePosition()
+    {
+        // Arrange
+        WriteCatalog("""
+            [{ "id": "main", "queryPosition": 1, "dropOrder": 1 }, { "id": "side", "queryPosition": 1, "dropOrder": 2 }]
+            """);
+        Write("main.json", Options);
+        Write("side.json", Options);
+
+        // Act
+        var error = LoadError();
+
+        // Assert
+        Assert.Contains("Duplicate queryPosition: '1'", error);
     }
 }

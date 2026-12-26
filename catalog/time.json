@@ -1,0 +1,9 @@
+[
+  {
+    "id": "quick",
+    "label": "Quick",
+    "text": "In a hurry?",
+    "terms": ["quick", "30 minute"],
+    "maxMinutes": 30
+  }
+]

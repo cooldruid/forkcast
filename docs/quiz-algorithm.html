@@ -73,11 +73,11 @@ dl{margin:0 0 12px}dt{font-weight:600}dd{margin:0 0 6px;color:var(--mut)}
 <p>The quiz asked these itself. It stopped after 25 of 40 possible questions.</p>
 <div class="ex"><strong>In the example</strong><p>Steps 1 to 8 explain how those 25 questions were chosen. Steps 9 to 15 show the 10 recipes found, and what happens after four swipes.</p></div>
 <div class="why"><strong>Why</strong><p>Yellow boxes like this one give the reason for a design choice.</p></div></section></div></div><div class="ar" aria-hidden="true">→</div><div class="phase " id="setup"><header><h2>Setup</h2><p>Runs once, when the server starts</p></header><div class="row"><section class="step" id="s1" style="width:460px"><h3><span>1</span>Load the question catalog</h3>
-<p>Everything the quiz knows about food is in one config file. It has two parts:</p>
+<p>Everything the quiz knows about food is in the <code>catalog/</code> directory, a set of small JSON files. It has two parts:</p>
 <ul><li><b>Dimensions</b> with their options. Each option has search <b>terms</b> and <b>trait scores</b> from 0 to 1. Traits link a vague answer to concrete options.</li>
 <li><b>Trait questions</b>, which ask about a feeling, such as “Something you can eat with your hands?”</li></ul>
-<p><b>Base terms</b>, the words added to every search, are not in this file. You set them on the app’s Settings screen, and they start empty. In the example they are just “vegan”.</p>
-<figure><figcaption>questions.json</figcaption><pre><code>{"id": "sandwich", "label": "Sandwich / wrap", "text": "A sandwich or wrap?", "terms": ["sandwich", "wrap"], "traits": {"warm": 0.4, "light": 0.5, "handheld": 1, …}},
+<p><b>Base terms</b>, the words added to every search, are not in the catalog. You set them on the app’s Settings screen, and they start empty. In the example they are just “vegan”.</p>
+<figure><figcaption>catalog/</figcaption><pre><code>{"id": "sandwich", "label": "Sandwich / wrap", "text": "A sandwich or wrap?", "terms": ["sandwich", "wrap"], "traits": {"warm": 0.4, "light": 0.5, "handheld": 1, …}},
 …
 "anyPrior": 4,
 "alwaysAsk": true,
