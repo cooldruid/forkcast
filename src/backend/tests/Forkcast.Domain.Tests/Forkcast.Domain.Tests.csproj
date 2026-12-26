@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\..\Forkcast.Api\questions.json" Link="questions.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\Forkcast.Domain\Forkcast.Domain.csproj" />
   </ItemGroup>
 

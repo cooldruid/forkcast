@@ -17,19 +17,17 @@ public sealed class QueryPlanner(QuestionCatalog catalog, QueryBuilder queryBuil
 
         var random = new Random(unchecked(seed * SeedMultiplier + round));
 
+        var liked = GetLikedOptions(belief, evidence);
         var shortlists = catalog.Questions
             .Where(q => q.IsRelevance)
-            .Select(q => (Question: q, Values: belief[q.Id].Shortlist(options.ShortlistSize, random)))
+            .Select(q => (Question: q, Values: belief[q.Id].Shortlist(GetShortlistSize(q, liked), random, liked.GetValueOrDefault(q.Id))))
             .ToList();
         var fixedSelections = GetFixedSelections(belief, random);
         var combinations = GetCombinations(belief, evidence, shortlists, fixedSelections, random);
 
         var best = PickBest(combinations);
         var total = combinations.Sum(c => c.Score);
-        var queries = combinations
-            .Where(c => c != best)
-            .OrderByDescending(c => c.SamplingKey)
-            .Take(options.QueriesPerBatch - 1)
+        var queries = PickSpread(combinations, best, liked)
             .OrderByDescending(c => c.Score)
             .Prepend(best)
             .Select(c => CreateQuery(c.Selections, evidence, baseTerms, c.Score / total))
@@ -43,6 +41,80 @@ public sealed class QueryPlanner(QuestionCatalog catalog, QueryBuilder queryBuil
 
         return new BatchPlan { Queries = queries, Fallbacks = fallbacks };
     }
+
+    private Dictionary<string, HashSet<string>> GetLikedOptions(TasteBelief belief, Evidence evidence)
+    {
+        var yes = evidence.Answers
+            .Where(a => a.Value == AnswerValues.Yes)
+            .Select(a => a.QuestionId)
+            .ToHashSet();
+
+        return catalog.GetOptionQuestions()
+            .Where(q => q.Dimension.IsRelevance
+                && yes.Contains(q.Id)
+                && belief[q.Dimension.Id].Probability(q.Option.Id) > 0)
+            .GroupBy(q => q.Dimension.Id, q => q.Option.Id)
+            .ToDictionary(g => g.Key, g => g.ToHashSet());
+    }
+
+    private int GetShortlistSize(Question question, Dictionary<string, HashSet<string>> liked)
+    {
+        var yeses = liked.TryGetValue(question.Id, out var optionIds) ? optionIds.Count : 0;
+
+        return Math.Min(Math.Max(options.ShortlistSize, yeses + 1), options.MaxShortlistSize);
+    }
+
+    private List<QueryCombination> PickSpread(
+        List<QueryCombination> combinations, QueryCombination best, Dictionary<string, HashSet<string>> liked)
+    {
+        var dimensions = catalog.Questions.Where(q => q.IsRelevance).Select(q => q.Id).ToList();
+        var remaining = combinations.Where(c => c != best).OrderByDescending(c => c.SamplingKey).ToList();
+        var uses = new Dictionary<(string Dimension, string? Option), int>();
+        var picked = new List<QueryCombination>();
+        Pick(best);
+
+        while (picked.Count < options.QueriesPerBatch && remaining.Count > 0)
+        {
+            var next = remaining
+                .OrderBy(CountOverLimit)
+                .ThenByDescending(c => picked.Count < options.LikedQueries && IsAllLiked(c))
+                .ThenByDescending(CountLikedNotYetSearched)
+                .First();
+            Pick(next);
+            remaining.Remove(next);
+        }
+
+        return picked.Skip(1).ToList();
+
+        void Pick(QueryCombination combination)
+        {
+            picked.Add(combination);
+            foreach (var dimension in dimensions)
+            {
+                var key = (dimension, GetOptionId(combination, dimension));
+                uses[key] = uses.GetValueOrDefault(key) + 1;
+            }
+        }
+
+        int CountOverLimit(QueryCombination combination) => dimensions.Count(dimension =>
+        {
+            var optionId = GetOptionId(combination, dimension);
+            var limit = optionId is null ? options.MaxQueriesPerOption - 1 : options.MaxQueriesPerOption;
+
+            return uses.GetValueOrDefault((dimension, optionId)) >= limit;
+        });
+
+        bool IsAllLiked(QueryCombination combination) => liked.All(l =>
+            GetOptionId(combination, l.Key) is { } optionId && l.Value.Contains(optionId));
+
+        int CountLikedNotYetSearched(QueryCombination combination) => liked.Count(l =>
+            GetOptionId(combination, l.Key) is { } optionId
+            && l.Value.Contains(optionId)
+            && !uses.ContainsKey((l.Key, optionId)));
+    }
+
+    private static string? GetOptionId(QueryCombination combination, string dimension) =>
+        combination.Selections.TryGetValue(dimension, out var option) ? option.Id : null;
 
     private Dictionary<string, AnswerOption> GetFixedSelections(TasteBelief belief, Random random)
     {

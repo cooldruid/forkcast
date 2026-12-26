@@ -7,13 +7,16 @@ namespace Forkcast.Domain.Tests.Selection;
 
 public class CandidateSelectorTests
 {
-    private static readonly RelevanceScorer Scorer = new(new RecipeMatcher());
+    private static readonly RecipeMatcher Matcher = new();
+
+    private static readonly RelevanceScorer Scorer = new(Matcher);
 
     private readonly CandidateSelector _selector = new(
         new CandidateValidator(new QuestionCatalog { Questions = [] }),
         new CandidateRanker(Scorer),
         new CandidateDeduplicator(),
         Scorer,
+        Matcher,
         new SelectionOptions { BatchSize = 2 });
 
     private static readonly Dictionary<string, Answers> NoQueries = [];
@@ -41,6 +44,7 @@ public class CandidateSelectorTests
         new CandidateRanker(Scorer),
         new CandidateDeduplicator(),
         Scorer,
+        Matcher,
         new SelectionOptions { BatchSize = 10 });
 
     private static Answers Main(string option) =>
@@ -159,6 +163,7 @@ public class CandidateSelectorTests
         new CandidateRanker(Scorer),
         new CandidateDeduplicator(),
         Scorer,
+        Matcher,
         new SelectionOptions { BatchSize = 4, MaxCardsPerQuery = 2 });
 
     private static IEnumerable<Candidate> FromQuery(string query, int count) =>
@@ -194,7 +199,8 @@ public class CandidateSelectorTests
             new CandidateRanker(Scorer),
             new CandidateDeduplicator(),
             Scorer,
-            new SelectionOptions { BatchSize = 11, MaxCardsPerQuery = 4 });
+            Matcher,
+            new SelectionOptions { BatchSize = 11, MaxCardsPerQuery = 4, MaxCardsPerOption = 11 });
 
         // Act
         var selected = selector.Select(candidates, NoQueries, new Answers(), SoupAndLentilsBelief, [], ["a", "b"]);
@@ -220,6 +226,7 @@ public class CandidateSelectorTests
             new CandidateRanker(Scorer),
             new CandidateDeduplicator(),
             Scorer,
+            Matcher,
             new SelectionOptions { BatchSize = 5, MaxCardsPerQuery = 1 });
 
         // Act
@@ -272,5 +279,141 @@ public class CandidateSelectorTests
 
         // Assert
         Assert.Equal(["Stew", "Soup"], selected.Select(c => c.Title));
+    }
+
+    private static readonly QuestionCatalog ProteinCatalog = new()
+    {
+        Questions =
+        [
+            new Question
+            {
+                Id = "main",
+                QueryPosition = 1,
+                DropOrder = 1,
+                AnyPrior = 1,
+                Options = [TestQuiz.Option("chickpeas"), TestQuiz.Option("tofu")],
+            },
+        ],
+    };
+
+    private static readonly TasteBelief ChickpeaBelief =
+        TestBeliefs.Create(ProteinCatalog, new() { ["main"] = [3, 1, 1] });
+
+    private static CandidateSelector CreateProteinSelector(int maxCardsPerQuery = 10) =>
+        new(
+            new CandidateValidator(new QuestionCatalog { Questions = [] }),
+            new CandidateRanker(Scorer),
+            new CandidateDeduplicator(),
+            Scorer,
+            Matcher,
+            new SelectionOptions { BatchSize = 10, MaxCardsPerQuery = maxCardsPerQuery });
+
+    private static IEnumerable<string> Numbered(string title, int first, int count) =>
+        Enumerable.Range(first, count).Select(i => $"{title} {i}");
+
+    [Fact]
+    public void Select_MoreOfOneOptionThanTheLimit_LeavesRoomForAnother()
+    {
+        // Arrange
+        Candidate[] candidates = [.. Titled("a", "Chickpea", 10), .. Titled("b", "Tofu", 5)];
+
+        // Act
+        var selected = CreateProteinSelector().Select(candidates, NoQueries, new Answers(), ChickpeaBelief, []);
+
+        // Assert
+        Assert.Equal([.. Numbered("Chickpea", 1, 5), .. Numbered("Tofu", 1, 5)], selected.Select(c => c.Title));
+    }
+
+    [Fact]
+    public void Select_OnlyTheLimitedOptionFound_FillsTheBatch()
+    {
+        // Arrange
+        Candidate[] candidates = [.. Titled("a", "Chickpea", 12)];
+
+        // Act
+        var selected = CreateProteinSelector().Select(candidates, NoQueries, new Answers(), ChickpeaBelief, []);
+
+        // Assert
+        Assert.Equal(Numbered("Chickpea", 1, 10), selected.Select(c => c.Title));
+    }
+
+    [Fact]
+    public void Select_TypedIngredientNamesTheOption_IsNotLimited()
+    {
+        // Arrange
+        Candidate[] candidates =
+        [
+            .. Titled("a", "Chickpea", 10),
+            .. Titled("b", "Tofu", 5).Select(c => c with { Ingredients = ["chickpeas"] }),
+        ];
+        var answers = new Answers { PositiveIngredients = ["chickpeas"] };
+
+        // Act
+        var selected = CreateProteinSelector().Select(candidates, NoQueries, answers, ChickpeaBelief, []);
+
+        // Assert
+        Assert.Equal(Numbered("Chickpea", 1, 10), selected.Select(c => c.Title));
+    }
+
+    [Fact]
+    public void Select_OnlyLimitedRecipesHaveTheTypedIngredient_DoesNotGiveWayToOthers()
+    {
+        // Arrange
+        Candidate[] candidates =
+        [
+            .. Titled("a", "Chickpea", 10).Select(c => c with { Ingredients = ["spinach"] }),
+            .. Titled("b", "Tofu", 5),
+        ];
+        var answers = new Answers { PositiveIngredients = ["spinach"] };
+
+        // Act
+        var selected = CreateProteinSelector().Select(candidates, NoQueries, answers, ChickpeaBelief, []);
+
+        // Assert
+        Assert.Equal(Numbered("Chickpea", 1, 10), selected.Select(c => c.Title));
+    }
+
+    [Fact]
+    public void Select_RecipesNamingNoOption_AreNeverLimited()
+    {
+        // Arrange
+        Candidate[] candidates = [.. Titled("a", "Dinner", 12), .. Titled("b", "Tofu", 5)];
+        var belief = TestBeliefs.Create(ProteinCatalog, new() { ["main"] = [1, 1, 3] });
+
+        // Act
+        var selected = CreateProteinSelector().Select(candidates, NoQueries, new Answers(), belief, []);
+
+        // Assert
+        Assert.Equal(Numbered("Dinner", 1, 10), selected.Select(c => c.Title));
+    }
+
+    [Fact]
+    public void Select_OneFormatAboveTheLimit_LeavesRoomForAnother()
+    {
+        // Arrange
+        Candidate[] candidates = [.. Titled("a", "Soup", 10), .. Titled("b", "Salad", 5)];
+        var belief = TestBeliefs.Create(ScoringCatalog.Create(), new() { ["format"] = [3, 1, 1] });
+
+        // Act
+        var selected = CreateProteinSelector().Select(candidates, NoQueries, new Answers(), belief, []);
+
+        // Assert
+        Assert.Equal([.. Numbered("Soup", 1, 5), .. Numbered("Salad", 1, 5)], selected.Select(c => c.Title));
+    }
+
+    [Fact]
+    public void Select_QueryFullAmongRecipesUnderTheOptionLimit_StillCapsTheQuery()
+    {
+        // Arrange
+        Candidate[] candidates = [.. Titled("a", "Chickpea", 8), .. Titled("b", "Tofu", 5), .. Titled("c", "Dinner", 5), .. Titled("d", "Supper", 5)];
+        var belief = TestBeliefs.Create(ProteinCatalog, new() { ["main"] = [11, 10, 10] });
+
+        // Act
+        var selected = CreateProteinSelector(maxCardsPerQuery: 3)
+            .Select(candidates, NoQueries, new Answers(), belief, [], ["a", "b", "c", "d"]);
+
+        // Assert
+        Assert.Equal(3, selected.Count(c => c.Query == "a"));
+        Assert.Equal(3, selected.Count(c => c.Query == "b"));
     }
 }

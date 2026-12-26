@@ -59,14 +59,19 @@ public sealed class DimensionBelief
 
     public double ShortlistMass(int count) => _weights.OrderDescending().Take(count).Sum();
 
-    public IReadOnlyList<AnswerOption?> Shortlist(int count, Random random)
+    public IReadOnlyList<AnswerOption?> Shortlist(int count, Random random, IReadOnlySet<string>? preferred = null)
     {
         ArgumentNullException.ThrowIfNull(random);
 
         var order = Enumerable.Range(0, Values.Count).ToArray();
         random.Shuffle(order);
 
-        return [.. order.Where(i => _weights[i] > 0).OrderByDescending(i => _weights[i]).Take(count).Select(i => Values[i])];
+        return [.. order
+            .Where(i => _weights[i] > 0)
+            .OrderByDescending(i => Values[i] is { } option && preferred?.Contains(option.Id) == true)
+            .ThenByDescending(i => _weights[i])
+            .Take(count)
+            .Select(i => Values[i])];
     }
 
     private int IndexOf(string optionId)

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Forkcast.Domain.Diagnostics;
 using Forkcast.Domain.Queries;
 using Forkcast.Domain.Questions;
 using Forkcast.Domain.Quiz;
@@ -46,6 +47,44 @@ public class LargeCatalogTests
         // Assert
         Assert.NotNull(step.Question);
         Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public void Next_ThreeHundredOptionsNoneLiked_StopsAtMaxQuestions()
+    {
+        // Arrange
+        var options = new QuizOptions();
+        var catalog = new QuestionCatalog
+        {
+            Questions =
+            [
+                new Question
+                {
+                    Id = "main",
+                    QueryPosition = 1,
+                    DropOrder = 1,
+                    AnyPrior = 1,
+                    Options = [.. Enumerable.Range(0, 300).Select(i => TestQuiz.Option($"o{i}"))],
+                },
+            ],
+        };
+        var picker = new QuestionPicker(
+            catalog,
+            new TasteCalculator(catalog, options),
+            new QuizStatusCalculator(catalog, options),
+            options);
+        var evidence = new Evidence();
+
+        // Act
+        QuizStep step;
+        while ((step = picker.Next(evidence, 1)).Question is { } question && evidence.Answers.Count < 300)
+        {
+            evidence = evidence with { Answers = [.. evidence.Answers, new QuizAnswer(question.Id, AnswerValues.No)] };
+        }
+
+        // Assert
+        Assert.Equal(options.MaxQuestions, evidence.Answers.Count);
+        Assert.Equal(StopReasons.MaxQuestions, step.Trace!.StopReason);
     }
 
     [Fact]

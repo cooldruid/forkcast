@@ -19,7 +19,7 @@ public sealed class QuizStatusCalculator(QuestionCatalog catalog, QuizOptions op
             .ToHashSet();
 
         var dimensions = catalog.Questions
-            .Select(question => GetDimensionStatus(question, belief[question.Id], answered, optionQuestions))
+            .Select(question => GetDimensionStatus(question, belief[question.Id], evidence, answered, optionQuestions))
             .ToList();
 
         return new QuizStatus(answered.Count, answered.Count(traitIds.Contains), answered, dimensions);
@@ -28,10 +28,17 @@ public sealed class QuizStatusCalculator(QuestionCatalog catalog, QuizOptions op
     private DimensionStatus GetDimensionStatus(
         Question question,
         DimensionBelief belief,
+        Evidence evidence,
         HashSet<string> answered,
         Dictionary<string, OptionQuestion> optionQuestions)
     {
-        var asked = answered.Count(id => optionQuestions.TryGetValue(id, out var o) && o.Dimension.Id == question.Id);
+        var answers = evidence.Answers
+            .Where(a => optionQuestions.TryGetValue(a.QuestionId, out var o) && o.Dimension.Id == question.Id)
+            .ToList();
+        var askedIds = answers.Select(a => a.QuestionId).Distinct().ToList();
+        var firstYes = answers.FirstOrDefault(a => a.Value == AnswerValues.Yes);
+        var hasYes = firstYes is not null;
+        var askedAfterFirstYes = firstYes is null ? 0 : askedIds.Count - askedIds.IndexOf(firstYes.QuestionId) - 1;
         var askable = question.Options
             .Select(o => new OptionQuestion(question, o))
             .Where(o => !answered.Contains(o.Id) && belief.Probability(o.Option.Id) > Tolerance)
@@ -39,10 +46,17 @@ public sealed class QuizStatusCalculator(QuestionCatalog catalog, QuizOptions op
         var mass = belief.ShortlistMass(options.ShortlistSize);
         var isRelevance = question.IsRelevance;
         var isSettled = !isRelevance
-            || mass >= options.SettledMass - Tolerance
-            || asked >= options.MaxQuestionsPerDimension
-            || askable.Count == 0;
+            || askable.Count == 0
+            || (hasYes && askedAfterFirstYes >= options.QuestionsAfterYes);
 
-        return new DimensionStatus(question, asked, mass, isRelevance, isSettled, askable);
+        return new DimensionStatus(
+            question,
+            askedIds.Count,
+            hasYes,
+            askedAfterFirstYes,
+            mass,
+            isRelevance,
+            isSettled,
+            askable);
     }
 }

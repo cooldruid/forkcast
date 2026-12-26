@@ -30,6 +30,19 @@ public class SelectionOptionsTests
         Assert.Single(errors);
     }
 
+    [Fact]
+    public void GetErrors_ZeroMaxCardsPerOption_ReturnsError()
+    {
+        // Arrange
+        var options = new SelectionOptions { MaxCardsPerOption = 0 };
+
+        // Act
+        var errors = options.GetErrors();
+
+        // Assert
+        Assert.Single(errors);
+    }
+
     [Theory]
     [InlineData(-0.1)]
     [InlineData(1.1)]

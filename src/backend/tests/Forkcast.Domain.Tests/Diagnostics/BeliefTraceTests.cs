@@ -33,14 +33,17 @@ public class BeliefTraceTests
     public void From_AnsweredDimension_ReportsQuestionsAskedAndSettled()
     {
         // Arrange
-        var evidence = new Evidence { Answers = [new QuizAnswer("main:tofu", AnswerValues.Yes)] };
+        var evidence = new Evidence
+        {
+            Answers = [new QuizAnswer("main:tofu", AnswerValues.Yes), new QuizAnswer("main:lentils", AnswerValues.DontKnow)],
+        };
 
         // Act
         var trace = Trace(evidence);
 
         // Assert
         var main = trace.Marginals.Single(m => m.Dimension == "main");
-        Assert.Equal(1, main.QuestionsAsked);
+        Assert.Equal(2, main.QuestionsAsked);
         Assert.True(main.IsSettled);
         Assert.Equal(1, main.ShortlistMass, 9);
     }

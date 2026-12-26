@@ -5,6 +5,7 @@ public sealed record SelectionOptions
     public int BatchSize { get; init; } = 10;
     public int MinResults { get; init; } = 5;
     public int MaxCardsPerQuery { get; init; } = 4;
+    public int MaxCardsPerOption { get; init; } = 5;
     public double VarietyTolerance { get; init; } = 0.15;
 
     public IReadOnlyList<string> GetErrors()
@@ -14,6 +15,11 @@ public sealed record SelectionOptions
         if (MaxCardsPerQuery <= 0)
         {
             errors.Add($"{nameof(MaxCardsPerQuery)} must be positive.");
+        }
+
+        if (MaxCardsPerOption <= 0)
+        {
+            errors.Add($"{nameof(MaxCardsPerOption)} must be positive.");
         }
 
         if (VarietyTolerance is < 0 or > 1)

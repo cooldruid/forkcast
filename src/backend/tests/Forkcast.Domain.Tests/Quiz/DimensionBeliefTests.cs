@@ -131,6 +131,45 @@ public class DimensionBeliefTests
     }
 
     [Fact]
+    public void Shortlist_PreferredOptionWithLowWeight_TakesItFirstAndFillsUpByWeight()
+    {
+        // Arrange
+        var belief = Create(1, 4, 2, 3);
+
+        // Act
+        var shortlist = belief.Shortlist(3, new Random(1), new HashSet<string> { "o0" });
+
+        // Assert
+        Assert.Equal(["o0", "o1", "o3"], shortlist.Select(o => o!.Id));
+    }
+
+    [Fact]
+    public void Shortlist_MorePreferredThanCount_KeepsTheHeaviestOfThem()
+    {
+        // Arrange
+        var belief = Create(1, 4, 2, 3);
+
+        // Act
+        var shortlist = belief.Shortlist(2, new Random(1), new HashSet<string> { "o0", "o2", "o3" });
+
+        // Assert
+        Assert.Equal(["o3", "o2"], shortlist.Select(o => o!.Id));
+    }
+
+    [Fact]
+    public void Shortlist_PreferredOptionWithZeroWeight_LeavesItOut()
+    {
+        // Arrange
+        var belief = Create(0, 4, 2, 3);
+
+        // Act
+        var shortlist = belief.Shortlist(2, new Random(1), new HashSet<string> { "o0" });
+
+        // Assert
+        Assert.Equal(["o1", "o3"], shortlist.Select(o => o!.Id));
+    }
+
+    [Fact]
     public void Shortlist_TiedWeights_DependsOnSeed()
     {
         // Arrange

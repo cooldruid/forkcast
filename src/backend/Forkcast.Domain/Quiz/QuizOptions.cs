@@ -2,14 +2,16 @@ namespace Forkcast.Domain.Quiz;
 
 public sealed record QuizOptions
 {
-    public int MaxQuestions { get; init; } = 16;
+    public int MaxQuestions { get; init; } = 40;
     public int MaxTraitQuestions { get; init; } = 3;
-    public int MaxQuestionsPerDimension { get; init; } = 5;
+    public int QuestionsAfterYes { get; init; } = 5;
     public int ShortlistSize { get; init; } = 3;
-    public double SettledMass { get; init; } = 0.7;
+    public int MaxShortlistSize { get; init; } = 6;
+    public int MaxQueriesPerOption { get; init; } = 3;
+    public int LikedQueries { get; init; } = 3;
     public double MinGain { get; init; } = 0.05;
     public double AnswerNoise { get; init; } = 0.1;
-    public double OptionYesNoise { get; init; } = 0.1;
+    public double OptionYesBoost { get; init; } = 3;
     public double OptionNoNoise { get; init; } = 0;
     public double QuestionSpread { get; init; } = 0.7;
     public int MinTerms { get; init; } = 2;
@@ -25,9 +27,12 @@ public sealed record QuizOptions
 
         AddIfNotPositive(errors, nameof(MaxQuestions), MaxQuestions);
         AddIfNotPositive(errors, nameof(MaxTraitQuestions), MaxTraitQuestions);
-        AddIfNotPositive(errors, nameof(MaxQuestionsPerDimension), MaxQuestionsPerDimension);
+        AddIfNotPositive(errors, nameof(QuestionsAfterYes), QuestionsAfterYes);
         AddIfNotPositive(errors, nameof(ShortlistSize), ShortlistSize);
+        AddIfNotPositive(errors, nameof(MaxShortlistSize), MaxShortlistSize);
         AddIfNotPositive(errors, nameof(QueriesPerBatch), QueriesPerBatch);
+        AddIfNotPositive(errors, nameof(MaxQueriesPerOption), MaxQueriesPerOption);
+        AddIfNotPositive(errors, nameof(OptionYesBoost), OptionYesBoost);
         AddIfNotPositive(errors, nameof(IngredientBoost), IngredientBoost);
         AddIfNotPositive(errors, nameof(LikeFactor), LikeFactor);
         AddIfNotPositive(errors, nameof(SkipFactor), SkipFactor);
@@ -42,18 +47,17 @@ public sealed record QuizOptions
             errors.Add($"{nameof(MinTerms)} must not be negative.");
         }
 
+        if (LikedQueries < 0)
+        {
+            errors.Add($"{nameof(LikedQueries)} must not be negative.");
+        }
+
         if (MinGain < 0)
         {
             errors.Add($"{nameof(MinGain)} must not be negative.");
         }
 
-        if (SettledMass is <= 0 or > 1)
-        {
-            errors.Add($"{nameof(SettledMass)} must be in (0, 1].");
-        }
-
         AddIfNotNoise(errors, nameof(AnswerNoise), AnswerNoise);
-        AddIfNotNoise(errors, nameof(OptionYesNoise), OptionYesNoise);
         AddIfNotNoise(errors, nameof(OptionNoNoise), OptionNoNoise);
 
         if (QuestionSpread is < 0 or >= 1)

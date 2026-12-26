@@ -35,7 +35,7 @@ public class QuizEndpointsTests(ApiFactory factory)
     public async Task PostNext_MaxQuestionsAnswered_ReturnsNullQuestion()
     {
         // Arrange
-        using var client = factory.CreateClient();
+        using var client = factory.WithWebHostBuilder(host => host.UseSetting("Quiz:MaxQuestions", "16")).CreateClient();
         var request = new QuizRequest
         {
             Answers = [.. new[] { "warm", "light", "spicy", "handheld", "fresh", "creamy", "comfort", "time:quick", "main:tofu", "main:lentils", "main:chickpeas", "main:beans", "main:mushrooms", "main:potatoes", "cuisine:italian", "cuisine:mexican", "cuisine:indian", "cuisine:thai", "format:soup", "format:pasta" }.Select(id => new QuizAnswerRequest(id, AnswerValues.DontKnow))],

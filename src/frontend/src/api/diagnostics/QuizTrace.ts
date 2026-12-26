@@ -6,7 +6,7 @@ export interface QuizTrace {
   maxQuestions: number
   traitCount: number
   maxTraitQuestions: number
-  settledMass: number
+  questionsAfterYes: number
   minGain: number
   stopReason: 'maxQuestions' | 'settled' | null
   questionKind: 'trait' | 'option' | 'alwaysAsk' | null

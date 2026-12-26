@@ -4,15 +4,15 @@
 
 ## 1. Problem
 
-Recipe apps are repositories: they help you *store* or *search* recipes, but not *decide* what to cook. This app answers "what do I feel like eating right now?" in the style of a guessing game: it asks a few quick yes/no questions, works out what you probably want, turns that into several web searches (cuisines may be mixed), and lets you swipe through the results. The user then follows a link to the source site to cook.
+Recipe apps are repositories: they help you *store* or *search* recipes, but not *decide* what to cook. This app answers "what do I feel like eating right now?" in the style of a guessing game: it asks quick yes/no questions, works out what you probably want, turns that into several web searches (cuisines may be mixed), and lets you swipe through the results. The user then follows a link to the source site to cook.
 
-Unlike a guessing game, the end result is **search queries, not a single dish**. And people give a cooking app less attention than a game, so it asks **few** questions, stops as soon as it is reasonably sure, and keeps learning from swipes instead of asking more.
+Unlike a guessing game, the end result is **search queries, not a single dish**. The aim is to help someone who doesn't know what to eat yet, so a yes means "I like this too", not "this is the one". The quiz puts variety and accuracy ahead of being short, can be skipped at any point, and keeps learning from swipes.
 
 ## 2. Goals / Non-goals
 
 **Goals**
-- Fast decision flow: a handful of one-tap answers (at most 16) → several queries → a short deck of real recipes.
-- Adaptive questions: the quiz asks about each part of a meal until its likeliest options are clear, then stops.
+- Simple decision flow: one-tap answers (about 26 with today's options, at most 40) → several queries → a short deck of real recipes.
+- Adaptive questions: the quiz asks about each part of a meal until something there gets a yes, then asks a few more.
 - "Skip to results" at any point, including before the first question.
 - Swipes teach the app within the session: "More like this" follows what was liked.
 - No LLM anywhere in the pipeline.
@@ -37,7 +37,7 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
   │ ▲         ▲                       │
   │ └─ next   ├──── "More like this" ─┘  (answers + swipe feedback, exclude seen)
   │  question │
-  └─ "Skip to results" / quiz decides it's sure
+  └─ "Skip to results" / quiz decides it's done
 [Quiz] ◄──────────── "Start over"
 ```
 
@@ -45,8 +45,8 @@ Every screen has the same header: **Back** (hidden on the first question), the l
 the settings).
 
 1. **Quiz.** One question at a time. Every question is answered **Yes / No / I don't know**, whether it's about a trait
-   ("Something warm?") or a single option ("Indian?", "Lentils?"). A meter shaped like a fork fills up as the app gets
-   surer ("getting warmer"). **No** is on the left, **Yes** on the right, and the left and right arrow keys answer them.
+   ("Something warm?") or a single option ("Indian?", "Lentils?"). A meter shaped like a fork fills up as the quiz
+   gets further ("getting warmer"). **No** is on the left, **Yes** on the right, and the left and right arrow keys answer them.
    - **Skip to results** sits above the fork from the first question on and ends the quiz (with no answers it acts as
      "surprise me"). If even the first question can't be loaded, the button is called **Just show me**.
    - **Ingredients in mind?** is a tab at the bottom edge. It opens a panel with the optional free-text **wanted** and
@@ -138,36 +138,37 @@ evidence**: they shift probabilities toward concrete options and never put their
 
 - Every option of every dimension can be asked on its own as a yes/no question ("Indian?", "Lentils?", "In a hurry?"),
   with the option's `text` (default: its label plus "?"). The question id is `<dimension>:<option>`.
-- A **yes** is soft: the option is multiplied by `1 − Quiz:OptionYesNoise` (0.1) and the other values of its dimension by
-  `OptionYesNoise`, so it nearly settles the dimension but the rest stay possible. A **no** is hard (`Quiz:OptionNoNoise`, 0):
-  the option drops to 0, and recipes whose title or metadata match its terms are rejected (§5.3).
+- A **yes** raises only the chosen option: it is multiplied by `Quiz:OptionYesBoost` (3) and the other values of its
+  dimension keep their weight, because liking chickpeas says nothing about tofu. With 8 ingredients and "any", one yes moves
+  that ingredient from 1/9 to 3/11 and each other value to 1/11. A **no** is hard (`Quiz:OptionNoNoise`, 0): the option
+  drops to 0, and recipes whose title or metadata match its terms are rejected (§5.3).
 - Time options are filters: yes and no are both strict, and no does not reject recipes.
 - A dimension marked `alwaysAsk` (time) is asked once before the quiz ends, even if it would otherwise stop.
 
 ### 4.4 Picking the next question and stopping
 
-- A relevance dimension is **settled** when its `Quiz:ShortlistSize` (3) likeliest values hold at least `Quiz:SettledMass`
-  (0.7) of its probability, or it has had `Quiz:MaxQuestionsPerDimension` (5) option questions, or it has no option left to
-  ask. "I don't know" counts as a question, so a dimension the user has no opinion on is not asked about forever.
+- A relevance dimension is **settled** when it has had a yes and then `Quiz:QuestionsAfterYes` (5) more option questions,
+  whatever their answers, or it has no option left to ask (asked already, or at 0). Before its first yes it is asked about
+  until it gets one or runs out. "I don't know" counts as a question.
 - While a dimension is unsettled and fewer than `Quiz:MaxTraitQuestions` (3) trait questions were asked, ask a **trait
   question**. Its score is the expected entropy drop summed over the unsettled dimensions; traits scoring below `Quiz:MinGain`
   (0.05) are skipped. If none is left, ask an option question instead.
-- Otherwise ask an **option question** for the unsettled dimension whose shortlist holds the least probability, avoiding the
-  dimension asked last if another is unsettled. Ties go to the dimension asked about least, then to config order. An
-  option's score is its probability. Asked options are not asked again.
+- Otherwise ask an **option question** for the unsettled dimension whose `Quiz:ShortlistSize` (3) likeliest values hold the
+  least probability (its shortlist mass), avoiding the dimension asked last if another is unsettled. Ties go to the dimension
+  asked about least, then to config order. An option's score is its probability. Asked options are not asked again.
 - The question is drawn at random, weighted by score, from those scoring at least `1 − Quiz:QuestionSpread` (0.7) of the
   best, using the client's session `seed` and the answer count. The same seed and answers give the same question, so Back
   is stable. Without a seed the best question is always picked.
 - Order of checks before each question:
   1. An unasked `alwaysAsk` dimension is asked now if only enough room is left for it within `Quiz:MaxQuestions`.
-  2. `MaxQuestions` (16) answers given → stop (`maxQuestions`).
+  2. `MaxQuestions` (40) answers given → stop (`maxQuestions`). It is a safety net: today's options never reach it.
   3. A dimension is unsettled → trait or option question as above.
   4. Otherwise ask an unasked `alwaysAsk` dimension, else stop (`settled`).
-- The meter shows only certainty: `progress` is the average over relevance dimensions of
-  `(shortlist mass − start mass) / (SettledMass − start mass)`, kept between 0 and 1. The start mass is the shortlist mass
-  without any evidence, so the meter starts at 0 and "I don't know" doesn't move it. A dimension that ran out of
-  questions counts only for the mass it reached. The meter stays at 0.95 or less until the quiz ends, then shows 1.
-  Its text is "Still guessing" below 0.25, "Getting warmer" below 0.75, then "Almost there".
+- With today's options, a simulated user who likes 2 or 3 things in each relevance dimension answers about 26 questions.
+- The meter shows how far the quiz has got: `progress` is the average over relevance dimensions of `0.5 × asked / options`
+  before the first yes, `0.5 + 0.5 × asked after it / QuestionsAfterYes` after it, and 1 once settled. It only moves forward,
+  stays at 0.95 or less until the quiz ends, then shows 1. Its text is "Still guessing" below 0.25, "Getting warmer" below
+  0.75, then "Almost there".
 
 ### 4.5 Other evidence
 
@@ -200,17 +201,26 @@ evidence ──► Belief ──► QueryPlanner ──► [planned query, ...]
 ```
 
 ### 5.1 Query planning
-- Take the `Quiz:ShortlistSize` (3) likeliest values of format, cuisine and main ("any" can be one). Values with zero
-  probability are left out and ties are broken with the seed, never config order.
-- Combine them: at most 3 × 3 × 3 = **27** combinations, however large the catalog is. Drop combinations naming fewer than
+- Take a **shortlist** of format, cuisine and main ("any" can be on one). It holds `Quiz:ShortlistSize` (3) values, or one
+  more than the number of options you said yes to there if that is larger, at most `Quiz:MaxShortlistSize` (6). Options
+  with a yes that aren't ruled out go on it first (by weight if they don't all fit), and the rest fill it by weight. Values
+  with zero probability are left out and ties are broken with the seed, never config order.
+- Combine them: at most 6 × 6 × 6 = **216** combinations, however large the catalog is. Drop combinations naming fewer than
   `Quiz:MinTerms` (2) options, unless that leaves none.
 - Time is not combined: the likeliest time value joins every query; if it is "any", none does.
 - Score each combination as the product of its values' probabilities before trait answers, times each trait answer applied
   to the *mean* of the trait values its options define (0.5 if none defines the trait). A handheld Mexican sandwich then beats a handheld soup.
 - The best combination is always searched (ties go to the seed). The other `Quiz:QueriesPerBatch - 1` (6 queries in total)
-  are drawn without replacement, weighted by score raised to `Quiz:PlanSharpness` (1). The RNG is seeded from the client's
-  `seed` and `round`, so a request is reproducible while each "More like this" round explores new combinations.
-  With no answers this is "surprise me": varied random combinations.
+  are picked one at a time from an order drawn at random, weighted by score raised to `Quiz:PlanSharpness` (1). Each pick
+  takes the first combination in that order after applying these preferences:
+  1. It puts the fewest options over their limit. An option is in at most `Quiz:MaxQueriesPerOption` (3) of the searches,
+     and "any" in one fewer per dimension. The limit gives way when nothing else is left.
+  2. While fewer than `Quiz:LikedQueries` (3) searches are picked, the best included, it combines only options you said yes
+     to, in every dimension that has a yes.
+  3. It names the most options with a yes that no search has yet.
+- The RNG is seeded from the client's `seed` and `round`, so a request is reproducible while each "More like this" round
+  explores new combinations. With no answers this is "surprise me": varied random combinations.
+- The best combination comes first even if it includes something without a yes, for example when trait answers favour it.
 - Each combination becomes a **planned query**: its selections plus the user's ingredients, turned into text by the
   QueryBuilder (first variant only). Identical query texts are merged.
 - **Base terms** come from the settings (§6.2) and start empty. All of them lead every query, fallbacks included, e.g.
@@ -285,9 +295,14 @@ Each valid candidate gets a **relevance score** from 0 to 1, computed from its o
 
 Candidates are sorted by the number of wanted ingredients they mention, then by score, then by turn. Candidates tied on both take turns in query order: each query's best, then each query's second best, and so on. Fallback queries come after every planned query.
 
-Up to `Selection:BatchSize` (~10) cards are taken in that order. Variety comes second to relevance: once a query has
-`Selection:MaxCardsPerQuery` (4) cards, its next card gives way only to a card from a query below the cap that mentions as
-many wanted ingredients and scores at most `Selection:VarietyTolerance` (0.15) less.
+Up to `Selection:BatchSize` (~10) cards are taken in that order, with two limits for variety:
+
+- **Per option:** one format, cuisine or ingredient is on at most `Selection:MaxCardsPerOption` (5) cards. A recipe naming
+  an option at the limit waits until no other valid recipe that mentions as many wanted ingredients is left, however much
+  higher it scores. An option matching a wanted ingredient is exempt, and recipes naming no option are never limited.
+- **Per query:** once a query has `Selection:MaxCardsPerQuery` (4) cards, its next card gives way only to a card from a
+  query below the cap that is within the option limit, mentions as many wanted ingredients and scores at most
+  `Selection:VarietyTolerance` (0.15) less.
 
 Each card carries the options its recipe names, falling back to the selections of its query if it names none. A card also keeps its query's time option, if it has one. The client
 sends them back as swipe feedback (§4.5), so liking a tofu dish found by a beans query boosts tofu, not beans.
@@ -476,19 +491,22 @@ use cases (next question, get a batch) and the `IRecipeSource` port are still in
 - User settings (base search terms, Mealie connection) are not configuration: they are changed in the app (§6.2)
 - `Settings:Path`: the settings file. Default `data/settings.json` under the content root; `/data/settings.json` in the
   Docker image
-- Quiz tuning (`Quiz:*`): `MaxQuestions`, `MaxTraitQuestions`, `MaxQuestionsPerDimension`, `ShortlistSize`, `SettledMass`, `MinGain`, `AnswerNoise`, `OptionYesNoise`, `OptionNoNoise`, `QuestionSpread`,
+- Quiz tuning (`Quiz:*`): `MaxQuestions`, `MaxTraitQuestions`, `QuestionsAfterYes`, `ShortlistSize`, `MaxShortlistSize`, `MaxQueriesPerOption`, `LikedQueries`, `MinGain`, `AnswerNoise`, `OptionYesBoost`, `OptionNoNoise`, `QuestionSpread`,
   `MinTerms`, `QueriesPerBatch`, `PlanSharpness`, `IngredientBoost`, `LikeFactor`, `SkipFactor`
 - SearXNG base URL, page budget, concurrency, timeouts and page size limit (`Search:*`)
 - `DebugMode`: adds a `debug` trace (per-dimension beliefs and shortlist mass, question scores, planned queries, every recipe
   found with its relevance score, matched options and why it was kept or dropped) to `/api/quiz/next` and `/api/batch`,
   shown in a side panel. On in `docker-compose.yml` and Development.
-- Selection (`Selection:*`): `BatchSize`, `MinResults` (minimum before fallbacks), `MaxCardsPerQuery`, `VarietyTolerance`; the quick-time threshold is `maxMinutes` in `questions.json`
+- Selection (`Selection:*`): `BatchSize`, `MinResults` (minimum before fallbacks), `MaxCardsPerQuery`, `MaxCardsPerOption`, `VarietyTolerance`; the quick-time threshold is `maxMinutes` in `questions.json`
 
 ## 9. Open questions
 
 - Trait list and trait values: draft them once (an LLM may help offline), then tune by playing.
   Check that every trait question splits the options roughly in half; a trait almost everything has is a wasted question.
-- Default `Quiz:*` values, especially `SettledMass` (higher is surer but asks more) and `MaxQuestions`.
+- Default `Quiz:*` values, especially `QuestionsAfterYes` (higher finds more of what you like but asks more).
+- Group questions ("Beans or lentils?" before "Chickpeas?"), needed before there can be 300 ingredients: asking one by one,
+  a simulated user who likes 15 of 300 gets no ingredient yes in about 3 of 10 quizzes, which end at `MaxQuestions`.
+- The best-scoring combination is always searched first, even when it includes something without a yes. Is that wanted?
 - Odd combinations ("japanese lasagna") may search badly: add a small incompatible-pairs list if they lead to bad cards.
 - Words with two meanings ("rice" in "rice noodles") can match the wrong option in the relevance score; fix the option's `terms` if it shows up.
 - PWA / mobile-friendliness level.
