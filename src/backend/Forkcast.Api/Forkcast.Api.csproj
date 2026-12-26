@@ -10,8 +10,8 @@
 
   <ItemGroup>
     <Content Remove="data\**" />
-    <Content Include="..\..\..\catalog\**\*" Exclude="..\..\..\catalog\README.md;..\..\..\catalog\**\.*"
-             LinkBase="catalog" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\..\catalog\**\*.json" LinkBase="catalog"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <PropertyGroup>

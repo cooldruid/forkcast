@@ -92,23 +92,6 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
     }
 
     [Fact]
-    public void Load_DimensionWithFileAndFolder_ThrowsNamingBoth()
-    {
-        // Arrange
-        WriteCatalog();
-        Write("main.json", Options);
-        Write("main/a.json", Options);
-
-        // Act
-        var error = LoadError();
-
-        // Assert
-        Assert.Contains("'main'", error);
-        Assert.Contains(Path.Combine(_directory.FullName, "main.json"), error);
-        Assert.Contains($"folder '{Path.Combine(_directory.FullName, "main")}'", error);
-    }
-
-    [Fact]
     public void Load_DimensionWithoutFileOrFolder_ThrowsNamingTheFile()
     {
         // Arrange
@@ -122,14 +105,17 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
     }
 
     [Fact]
-    public void Load_HiddenFiles_SkipsThem()
+    public void Load_UnexpectedFilesAndFolders_IgnoresThem()
     {
         // Arrange
         WriteCatalog();
         Write("main/a.json", Options);
-        Write("main/.soy.json", Options);
-        Write("main/.a.json.swp", "not json");
-        Write(".DS_Store", "not json");
+        Write("main.json", "not json");
+        Write("extra.json", "not json");
+        Write("mian/a.json", "not json");
+        Write("main/nested/a.json", "not json");
+        Write("main/grains.jsn", "not json");
+        Write("main/.soy.json", "not json");
 
         // Act
         var catalog = QuestionCatalogLoader.Load(_directory.FullName);
@@ -138,50 +124,26 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
         Assert.Equal(["x"], Assert.Single(catalog.Questions).Options.Select(o => o.Id));
     }
 
-    [Theory]
-    [InlineData("\"id\": \"x\"", "\"id\": \" \"", "id ' ', label 'X'")]
-    [InlineData("\"label\": \"X\"", "\"label\": \"\"", "id 'x', label ''")]
-    public void Load_OptionWithBlankIdOrLabel_ThrowsNamingTheFileAndOption(string original, string replacement, string option)
+    [Fact]
+    public void Load_UnknownFieldsAndTraits_IgnoresThem()
     {
         // Arrange
-        WriteCatalog();
-        Write("main/a.json", Options.Replace("\"x\"", "\"first\""));
-        Write("main/b.json", Options.Replace(original, replacement));
+        WriteCatalog("""[{ "id": "main", "queryPosition": 1, "dropOrder": 1, "anyPiror": 2 }]""");
+        Write("main.json", """[{ "id": "x", "label": "X", "terms": ["x"], "priro": 2, "traits": { "craemy": 0.5 } }]""");
 
         // Act
-        var error = LoadError();
+        var catalog = QuestionCatalogLoader.Load(_directory.FullName);
 
         // Assert
-        Assert.Contains(Path.Combine(_directory.FullName, "main/b.json"), error);
-        Assert.Contains(option, error);
+        var question = Assert.Single(catalog.Questions);
+        Assert.Null(question.AnyPrior);
+        Assert.Equal(1, Assert.Single(question.Options).Prior);
     }
 
     [Theory]
-    [InlineData("extra.json")]
-    [InlineData("mian/a.json")]
-    [InlineData("main/nested/a.json")]
-    [InlineData("main/grains.jsn")]
-    public void Load_FileOfNoDimension_ThrowsNamingTheFile(string name)
-    {
-        // Arrange
-        WriteCatalog();
-        Write("main/b.json", Options);
-        Write(name, Options);
-
-        // Act
-        var error = LoadError();
-
-        // Assert
-        Assert.Contains(Path.Combine(_directory.FullName, name), error);
-    }
-
-    [Theory]
-    [InlineData("\"label\": \"X\"", "\"lable\": \"X\"", "lable")]
     [InlineData("\"label\": \"X\", ", "", "label")]
     [InlineData("\"label\": \"X\"", "\"label\": null", "label")]
-    [InlineData("\"label\": \"X\"", "\"label\": \"X\", \"label\": \"Y\"", "label")]
     [InlineData("\"label\": \"X\", ", "\"label\": \"X\" ", "main.json")]
-    [InlineData("[{", "[null, {", "null entry")]
     public void Load_BrokenOptionsFile_ThrowsNamingTheFile(string original, string replacement, string detail)
     {
         // Arrange
@@ -197,10 +159,9 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
     }
 
     [Theory]
-    [InlineData("dimensions.json", """[{ "id": "main", "queryPosition": 1, "dropOrder": 1, "baseTerms": ["vegan"] }]""")]
-    [InlineData("dimensions.json", "[]")]
-    [InlineData("dimensions.json", """[{ "id": " ", "queryPosition": 1, "dropOrder": 1 }]""")]
-    [InlineData("traits.json", """[{ "id": "warm", "txet": "Warm?", "trait": "warm" }]""")]
+    [InlineData("dimensions.json", """[{ "id": "main", "dropOrder": 1 }]""")]
+    [InlineData("traits.json", """[{ "id": "warm", "trait": "warm" }]""")]
+    [InlineData("traits.json", "null")]
     [InlineData("traits.json", "")]
     public void Load_BrokenSharedFile_ThrowsNamingTheFile(string name, string json)
     {
@@ -246,7 +207,7 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
     }
 
     [Fact]
-    public void Load_SharedQueryPosition_ThrowsNamingTheDimensions()
+    public void Load_SharedQueryPosition_ThrowsNamingThePosition()
     {
         // Arrange
         WriteCatalog("""
@@ -259,6 +220,6 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
         var error = LoadError();
 
         // Assert
-        Assert.Contains("'main', 'side'", error);
+        Assert.Contains("Duplicate queryPosition: '1'", error);
     }
 }

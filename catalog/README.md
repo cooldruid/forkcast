@@ -20,13 +20,10 @@ Add an entry to the list in the file it belongs to, with a comma between entries
 
 Write one field per line, and keep short lists (and `traits`) on one line.
 
-Then:
+Then rebuild the app: `docker compose up -d --build`. No test needs to change.
 
-1. Add the same option, at the same place in its list, to the expected values in
-   [ShippedCatalogTests](../src/backend/tests/Forkcast.Api.Tests/Questions/ShippedCatalogTests.cs).
-   For `main`, that is one list with the files in name order: legumes, soy, vegetables.
-2. Run `dotnet test` in `src/backend`.
-3. Rebuild the app: `docker compose up -d --build`.
+The app checks the files when it starts. If a file is missing or broken, or a required field is missing or has a bad
+value, it doesn't start, and its log (`docker compose logs`) says what is wrong.
 
 ## Option fields
 
@@ -45,8 +42,9 @@ Then:
 A trait is a value from 0 to 1: how well "warm", "creamy" and so on fit the option. 1 means very much, 0 means not at
 all and 0.5 means either way. They decide how much a "yes" or "no" to a mood question favours the option.
 
-Leave a trait out if the option has no opinion on it; it then counts as 0.5. Use the names from
-[traits.json](traits.json): a misspelled name is not reported, it just has no effect.
+Leave a trait out if the option has no opinion on it; it then counts as 0.5. Use the trait names from
+[traits.json](traits.json): a trait that no question there asks about, such as a misspelled one, is ignored without an
+error and has no effect.
 
 ## dimensions.json
 
@@ -73,10 +71,17 @@ The mood questions.
 
 ## Which files are read
 
-- A dimension's options come from `<id>.json`, or from every `.json` file directly in the folder `<id>/`. Never both.
+- `dimensions.json` and `traits.json`.
+- A dimension's options come from every `.json` file directly in the folder `<id>/` if that folder exists, otherwise
+  from `<id>.json`.
 - The file names in `main/` are only for readers for now.
-- Any other file stops the app at startup, and the error names it. That includes a wrong ending, such as `grains.jsn`.
-  Only this `README.md` and hidden files (names starting with a dot) are allowed besides.
-- A mistake inside a file, such as a misspelled field name, stops the app too.
-- If you turn a folder back into a single file, a local build may keep the empty folder in `bin/`, and the app then
-  refuses to start. Delete `bin/` to fix it.
+- A missing file, invalid JSON or a missing required field stops the app, and the error names the file.
+- Everything else is ignored without an error: other files and folders, hidden files (names starting with a dot), and
+  fields the app doesn't know.
+
+So a misspelled file ending (`grains.jsn`), optional field or trait name, or an extra folder that matches no dimension
+(`mian/`), has no effect and no error. If a change does nothing, check the spelling. Renaming a dimension's own folder
+(`main/` to `mian/`) does stop the app, because `main.json` is then missing.
+
+If you turn a folder back into a single file, a local build may keep the empty folder in `bin/`. The folder wins, so the
+app then says the dimension has no options and doesn't start. Delete `bin/` to fix it.

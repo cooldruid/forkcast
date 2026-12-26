@@ -35,3 +35,4 @@ Do not write comments in code unless explicitly requested or to provide shortcut
 - Test names follow `<MethodName>_<ShortInputDescription>_<ExpectedBehavior>`, PascalCase within each part,
   e.g. `Extract_RecipeWithoutName_ReturnsNull`.
 - Test projects live in `src/backend/tests/`.
+- Tests don't depend on the contents of `catalog/`: they build their own catalog.
