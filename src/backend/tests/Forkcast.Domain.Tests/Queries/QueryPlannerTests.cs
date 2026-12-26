@@ -700,7 +700,7 @@ public class QueryPlannerTests
         Assert.All(plan.Queries.Concat(plan.Fallbacks), q =>
         {
             Assert.StartsWith($"{expectedStart} ", q.Text);
-            Assert.Single(q.Text.Split(' '), word => word == "vegan");
+            Assert.Single(q.Text.Split(' '), word => string.Equals(word, "vegan", StringComparison.OrdinalIgnoreCase));
         });
     }
 

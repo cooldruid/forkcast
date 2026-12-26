@@ -46,7 +46,7 @@ Weight 0 already means never asked, searched or matched. `QueryPlanner` puts the
 the diet leads every search, fallbacks included, and appears once when it is also a base term.
 **Done when:** all tests pass.
 
-### Phase 2: settings and API · checkpoint
+### Phase 2: settings and API · checkpoint ✓
 
 **Files:** `AppSettings`, `SettingsUpdate`, `SettingsService`, the settings requests and responses, `QuizEndpoints` (now loads the
 settings to know the diet), `BatchEndpoints`; tests next to the existing ones.

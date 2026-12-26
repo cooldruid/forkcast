@@ -25,7 +25,7 @@ public sealed class MealieTestEndpointTests : IDisposable
             .CreateClient();
 
     private static Task<HttpResponseMessage> SaveAsync(HttpClient client) =>
-        client.PutAsJsonAsync("/api/settings", new { baseTerms = Array.Empty<string>(), mealie = new { url = Url, token = Token } });
+        client.PutAsJsonAsync("/api/settings", new { baseTerms = Array.Empty<string>(), diet = (string?)null, mealie = new { url = Url, token = Token } });
 
     [Fact]
     public async Task PostMealieTest_TypedValues_ReturnsUserNameAndSavesNothing()
