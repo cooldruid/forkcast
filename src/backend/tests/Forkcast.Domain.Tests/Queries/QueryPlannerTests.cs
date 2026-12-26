@@ -658,6 +658,53 @@ public class QueryPlannerTests
     }
 
     [Fact]
+    public void Plan_Vegan_NeverSearchesAnOptionNotForVegans()
+    {
+        // Arrange
+        var catalog = new QuestionCatalog
+        {
+            Questions =
+            [
+                new Question
+                {
+                    Id = "main",
+                    QueryPosition = 1,
+                    DropOrder = 1,
+                    Options = [TestQuiz.Option("chicken") with { NotFor = ["vegan"] }, TestQuiz.Option("tofu")],
+                },
+            ],
+        };
+        var evidence = new Evidence { Diet = "vegan" };
+        var belief = new TasteCalculator(catalog, Options).Calculate(evidence);
+
+        // Act
+        var plan = CreatePlanner(catalog: catalog).Plan(belief, evidence, [], 1, 0);
+
+        // Assert
+        Assert.Equal("vegan tofu recipe", Assert.Single(plan.Queries).Text);
+    }
+
+    [Theory]
+    [InlineData("dinner", "vegan dinner")]
+    [InlineData("Vegan", "vegan")]
+    public void Plan_DietSet_LeadsEverySearchAndFallbackOnce(string baseTerm, string expectedStart)
+    {
+        // Arrange
+        var evidence = new Evidence { Diet = "vegan" };
+
+        // Act
+        var plan = CreatePlanner().Plan(Uniform(), evidence, [baseTerm], 1, 0);
+
+        // Assert
+        Assert.NotEmpty(plan.Fallbacks);
+        Assert.All(plan.Queries.Concat(plan.Fallbacks), q =>
+        {
+            Assert.StartsWith($"{expectedStart} ", q.Text);
+            Assert.Single(q.Text.Split(' '), word => word == "vegan");
+        });
+    }
+
+    [Fact]
     public void Plan_BestCombination_FallbacksFollowDropOrder()
     {
         // Arrange

@@ -28,7 +28,7 @@ option groups, the big option list.
 Backend tests: `dotnet test` in `src/backend`. Frontend: `npm run lint`, `npm test` and `npm run build` in `src/frontend`.
 Tests use their own catalogs. Keep validation and tests proportionate. No new packages.
 
-### Phase 1: quiz and searches (Domain)
+### Phase 1: quiz and searches (Domain) ✓
 
 **Files:** new `Diets` (the list of ids), `Questions/AnswerOption.cs` (`NotFor`), `Quiz/Evidence.cs` (`Diet`),
 `Quiz/TasteCalculator.cs`, `Queries/QueryPlanner.cs`; tests in `Forkcast.Domain.Tests`.
@@ -90,6 +90,9 @@ var evidence = request.ToEvidence() with { Diet = settings.Diet };
 - If "vegan" is only one of your base terms, the quiz can now ask about chicken. Pick the Vegan diet too.
 - With 16 mains instead of 8, a quiz without a diet can take more questions.
 - An older version of the app can't read settings saved by this one, because it refuses unknown fields.
+- If you say yes to chicken and then switch to vegan mid-quiz, chicken is gone, but that yes still counts, so the quiz may end a
+  little sooner. Avoided ingredients already work this way.
+- An ingredient you type as wanted, such as "chicken", is still searched, whatever the diet.
 
 ## Nearby improvements
 

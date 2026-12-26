@@ -44,6 +44,46 @@ public class QuestionPickerTests
         ],
     };
 
+    [Fact]
+    public void Next_VeganSayingNoToEverything_NeverAsksAboutAnOptionNotForVegans()
+    {
+        // Arrange
+        var catalog = new QuestionCatalog
+        {
+            Questions =
+            [
+                new Question
+                {
+                    Id = "main",
+                    QueryPosition = 1,
+                    DropOrder = 1,
+                    AnyPrior = 1,
+                    Options =
+                    [
+                        TestQuiz.Option("chicken") with { NotFor = ["vegan"] },
+                        TestQuiz.Option("tofu"),
+                        TestQuiz.Option("beans"),
+                    ],
+                },
+            ],
+        };
+        var picker = new QuestionPicker(
+            catalog, new TasteCalculator(catalog, Options), new QuizStatusCalculator(catalog, Options), Options);
+        var evidence = new Evidence { Diet = "vegan" };
+        var asked = new List<string>();
+
+        // Act
+        while (picker.Next(evidence).Question is { } question)
+        {
+            asked.Add(question.Id);
+            evidence = evidence with { Answers = [.. evidence.Answers, new QuizAnswer(question.Id, AnswerValues.No)] };
+        }
+
+        // Assert
+        Assert.NotEmpty(asked);
+        Assert.DoesNotContain("main:chicken", asked);
+    }
+
     private static QuestionCatalog WeightedCatalog() => new()
     {
         Questions =

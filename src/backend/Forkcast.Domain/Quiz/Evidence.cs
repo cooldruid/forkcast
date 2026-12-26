@@ -8,6 +8,7 @@ public sealed record Evidence
     public IReadOnlyList<string> PositiveIngredients { get; init; } = [];
     public IReadOnlyList<string> NegativeIngredients { get; init; } = [];
     public IReadOnlyList<SwipeFeedback> Feedback { get; init; } = [];
+    public string? Diet { get; init; }
 
     public Answers ToAnswers(IReadOnlyDictionary<string, AnswerOption> selections) => new()
     {
