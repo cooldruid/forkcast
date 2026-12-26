@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { AnswerValue } from '../api/AnswerValue'
 import type { QuizAnswer } from '../api/QuizAnswer'
 import type { QuizStep } from '../api/QuizStep'
 import { fetchNextQuestion } from '../api/client'
 import { getIngredientsLabel } from '../session/getIngredientsLabel'
 import { parseIngredients } from '../session/parseIngredients'
+import { DIET_NOTICE } from '../settings/dietNotice'
 import { ForkMeter } from './ForkMeter'
 import { Icon } from './Icon'
 import { IngredientsPanel } from './IngredientsPanel'
@@ -20,6 +21,7 @@ interface QuizScreenProps {
   positiveIngredients: string[]
   negativeIngredients: string[]
   seed: number
+  diet: string | null | undefined
   paused: boolean
   ingredientsOpen: boolean
   onIngredientsOpenChange: (open: boolean) => void
@@ -34,6 +36,7 @@ export function QuizScreen({
   positiveIngredients,
   negativeIngredients,
   seed,
+  diet,
   paused,
   ingredientsOpen,
   onIngredientsOpenChange,
@@ -48,11 +51,15 @@ export function QuizScreen({
   const [positive, setPositive] = useState(positiveIngredients.join(', '))
   const [negative, setNegative] = useState(negativeIngredients.join(', '))
 
-  const request = useMemo(
-    () => ({ evidence: { answers, positiveIngredients, negativeIngredients }, attempt }),
-    [answers, positiveIngredients, negativeIngredients, attempt],
+  const evidence = useMemo(
+    () => ({ answers, positiveIngredients, negativeIngredients }),
+    [answers, positiveIngredients, negativeIngredients],
   )
-  const firstRequest = useRef(request)
+  const request = useMemo(() => ({ evidence, attempt, diet }), [evidence, attempt, diet])
+  const [reviewed, setReviewed] = useState({ evidence, diet })
+  if (reviewed.diet !== diet) {
+    setReviewed({ evidence, diet })
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -83,7 +90,7 @@ export function QuizScreen({
   )
 
   useEffect(() => {
-    if (!paused && done && loaded.request !== firstRequest.current) {
+    if (!paused && done && evidence !== reviewed.evidence) {
       onShowMe(positiveIngredients, negativeIngredients)
     }
   })
@@ -149,6 +156,7 @@ export function QuizScreen({
       </div>
       <div className="quiz-question" aria-live="polite">
         <h1 className={title.length > LONG_QUESTION ? 'long' : undefined}>{title}</h1>
+        {diet && answers.length === 0 && <p>{DIET_NOTICE}</p>}
       </div>
       <div className="answers">
         {failed ? (

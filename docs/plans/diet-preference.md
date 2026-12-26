@@ -60,7 +60,7 @@ var evidence = request.ToEvidence() with { Diet = settings.Diet };
 **Tests:** the diet survives a save; an old file loads; a vegan setting reaches the quiz and the search.
 **Done when:** all tests pass.
 
-### Phase 3: screens, catalog, docs and rebuild · checkpoint
+### Phase 3: screens, catalog, docs and rebuild · checkpoint ✓
 
 - **Settings:** a Diet choice above the base search terms ("No diet" first), in the existing form styling, with the notice.
 - **Quiz:** the notice on the first question when a diet is set. Saving a new diet during a quiz loads the question again.

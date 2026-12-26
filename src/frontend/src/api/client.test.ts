@@ -167,12 +167,12 @@ describe('client', () => {
     })
 
     // Act
-    await saveSettings({ baseTerms: [], mealie: null }, new AbortController().signal)
+    await saveSettings({ baseTerms: [], diet: null, mealie: null }, new AbortController().signal)
 
     // Assert
     expect(url).toBe('/api/settings')
     expect(method).toBe('PUT')
-    expect(body).toEqual({ baseTerms: [], mealie: null })
+    expect(body).toEqual({ baseTerms: [], diet: null, mealie: null })
   })
 
   test('testMealieConnection_ValidConnection_ReturnsUserName', async () => {

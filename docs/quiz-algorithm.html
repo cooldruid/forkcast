@@ -83,7 +83,7 @@ dl{margin:0 0 12px}dt{font-weight:600}dd{margin:0 0 6px;color:var(--mut)}
 "alwaysAsk": true,
 …
 {"id": "handheld", "text": "Something you can eat with your hands?", "trait": "handheld"},</code></pre></figure>
-<table><tr><th>Dimension</th><th>Options</th><th>Notes</th></tr><tr><td>Format</td><td>9 + any</td><td>soup, pasta, burger, …</td></tr><tr><td>Cuisine</td><td>8 + any</td><td>Italian, Mexican, …</td></tr><tr><td>Main</td><td>8 + any</td><td>Also matched in ingredient lists</td></tr><tr><td>Time</td><td>quick + any</td><td>Always asked; “any” is 4 times likelier</td></tr></table>
+<table><tr><th>Dimension</th><th>Options</th><th>Notes</th></tr><tr><td>Format</td><td>9 + any</td><td>soup, pasta, burger, …</td></tr><tr><td>Cuisine</td><td>8 + any</td><td>Italian, Mexican, …</td></tr><tr><td>Main</td><td>16 + any</td><td>Also matched in ingredient lists; the example below was run with 8</td></tr><tr><td>Time</td><td>quick + any</td><td>Always asked; “any” is 4 times likelier</td></tr></table>
 <p>Format, cuisine and main decide <b>relevance</b>. They are the dimensions the quiz tries to settle. Time is only a filter: “quick” means 30 minutes or less.</p>
 <div class="why"><strong>Why</strong><p>“Always ask” makes sure the user is asked about time once, because it would otherwise never come up.</p></div></section><div class="ar" aria-hidden="true">→</div><section class="step" id="s2" style="width:460px"><h3><span>2</span>Start one list per dimension</h3>
 <p>Each dimension gets its own list: one weight per option, plus one for “any” when the dimension allows it. A weight is how likely that value is to be what you want. At the start, every weight is the option’s <b>prior</b>, which is 1 unless the config says otherwise.</p>

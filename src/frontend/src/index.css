@@ -85,7 +85,8 @@ h2 {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -374,6 +375,10 @@ main:has(> .quiz) {
   line-height: 1.02;
 }
 
+.quiz-question p {
+  margin-top: 0.875rem;
+}
+
 .answers {
   grid-area: answers;
   display: flex;
@@ -549,7 +554,8 @@ main:has(> .quiz) {
   gap: 0.4rem;
 }
 
-.text-field input {
+.text-field input,
+.text-field select {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.9rem;
@@ -621,7 +627,8 @@ main.settings {
   overflow-wrap: anywhere;
 }
 
-.settings .text-field input {
+.settings .text-field input,
+.settings .text-field select {
   min-height: 3rem;
   padding: 0.5rem 1rem;
 }
