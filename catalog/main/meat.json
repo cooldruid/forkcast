@@ -1,0 +1,34 @@
+[
+  {
+    "id": "chicken",
+    "label": "Chicken",
+    "text": "Chicken?",
+    "terms": ["chicken"],
+    "traits": { "creamy": 0.5, "comfort": 0.8 },
+    "notFor": ["pescatarian", "vegetarian", "vegan"]
+  },
+  {
+    "id": "beef",
+    "label": "Beef",
+    "text": "Beef?",
+    "terms": ["beef", "brisket"],
+    "traits": { "comfort": 0.9 },
+    "notFor": ["pescatarian", "vegetarian", "vegan"]
+  },
+  {
+    "id": "pork",
+    "label": "Pork",
+    "text": "Pork?",
+    "terms": ["pork", "bacon"],
+    "traits": { "comfort": 0.8 },
+    "notFor": ["pescatarian", "vegetarian", "vegan"]
+  },
+  {
+    "id": "lamb",
+    "label": "Lamb",
+    "text": "Lamb?",
+    "terms": ["lamb", "mutton"],
+    "traits": { "comfort": 0.7 },
+    "notFor": ["pescatarian", "vegetarian", "vegan"]
+  }
+]

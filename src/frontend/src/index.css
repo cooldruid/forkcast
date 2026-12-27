@@ -85,7 +85,8 @@ h2 {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -336,6 +337,10 @@ main:has(> .quiz) {
   font-weight: 650;
 }
 
+.quiz-meter .top-row {
+  justify-content: flex-end;
+}
+
 .text-button {
   display: inline-flex;
   align-items: center;
@@ -549,7 +554,8 @@ main:has(> .quiz) {
   gap: 0.4rem;
 }
 
-.text-field input {
+.text-field input,
+.text-field select {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.9rem;
@@ -621,9 +627,19 @@ main.settings {
   overflow-wrap: anywhere;
 }
 
-.settings .text-field input {
+.settings .text-field input,
+.settings .text-field select {
   min-height: 3rem;
   padding: 0.5rem 1rem;
+}
+
+.settings .text-field select {
+  padding-right: 3rem;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b1647' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  background-size: 1.25rem;
 }
 
 .settings small {

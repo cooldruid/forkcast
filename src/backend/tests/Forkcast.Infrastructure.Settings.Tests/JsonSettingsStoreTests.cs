@@ -19,6 +19,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
     private static AppSettings CreateSettings(string term = "vegan") => new()
     {
         BaseTerms = [term],
+        Diet = "vegetarian",
         Mealie = new MealieConnection
         {
             Url = new Uri("http://mealie.lan:9000/sub/"),
@@ -45,6 +46,20 @@ public sealed class JsonSettingsStoreTests : IDisposable
         // Assert
         Assert.Empty(settings.BaseTerms);
         Assert.Null(settings.Mealie);
+    }
+
+    [Fact]
+    public async Task LoadAsync_FileWithoutDiet_LoadsNoDiet()
+    {
+        // Arrange
+        WriteFile("""{ "baseTerms": ["vegan"], "mealie": null }""");
+
+        // Act
+        var settings = await _store.LoadAsync(CancellationToken.None);
+
+        // Assert
+        Assert.Null(settings.Diet);
+        Assert.Equal(["vegan"], settings.BaseTerms);
     }
 
     [Fact]
@@ -121,6 +136,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
 
         // Assert
         Assert.Equal(settings.BaseTerms, loaded.BaseTerms);
+        Assert.Equal(settings.Diet, loaded.Diet);
         Assert.Equal(settings.Mealie, loaded.Mealie);
     }
 

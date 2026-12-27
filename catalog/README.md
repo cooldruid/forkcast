@@ -36,6 +36,7 @@ value, it doesn't start, and its log (`docker compose logs`) says what is wrong.
 | `traits` | no | What the option is like, see below |
 | `prior` | no | How likely the option is before any answer, compared with the others. A positive number, default 1 |
 | `maxMinutes` | no | Only for `time`: the longest a recipe may take. A positive whole number |
+| `notFor` | no | The diets the option doesn't fit: `pescatarian`, `vegetarian`, `vegan`. With one of them picked in the settings, the option is never asked about or searched. Any other value is ignored without an error. Default: fits every diet |
 
 ### Traits
 

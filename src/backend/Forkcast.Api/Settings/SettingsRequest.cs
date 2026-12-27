@@ -1,4 +1,5 @@
 using Forkcast.Application.Settings;
+using Forkcast.Domain;
 
 namespace Forkcast.Api.Settings;
 
@@ -8,6 +9,7 @@ public sealed record SettingsRequest
     public const int MaxBaseTermLength = 50;
 
     public required List<string?>? BaseTerms { get; init; }
+    public required string? Diet { get; init; }
     public required MealieRequest? Mealie { get; init; }
 
     public Dictionary<string, string[]> GetErrors()
@@ -31,6 +33,11 @@ public sealed record SettingsRequest
             errors["baseTerms"] = [$"Every base search term can be at most {MaxBaseTermLength} characters."];
         }
 
+        if (Diet is not null && !Diets.All.Contains(Diet))
+        {
+            errors["diet"] = [$"The diet must be one of: {string.Join(", ", Diets.All)}."];
+        }
+
         Mealie?.AddErrors(errors);
 
         return errors;
@@ -39,6 +46,7 @@ public sealed record SettingsRequest
     public SettingsUpdate ToUpdate() => new()
     {
         BaseTerms = [.. (BaseTerms ?? []).OfType<string>()],
+        Diet = Diet,
         Mealie = Mealie?.ToUpdate(),
     };
 }

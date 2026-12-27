@@ -1,0 +1,18 @@
+[
+  {
+    "id": "fish",
+    "label": "Fish",
+    "text": "Fish?",
+    "terms": ["fish", "salmon", "tuna", "cod", "haddock", "trout"],
+    "traits": { "creamy": 0.3, "comfort": 0.4 },
+    "notFor": ["vegetarian", "vegan"]
+  },
+  {
+    "id": "shrimp",
+    "label": "Shrimp",
+    "text": "Shrimp?",
+    "terms": ["shrimp", "prawns"],
+    "traits": { "comfort": 0.4 },
+    "notFor": ["vegetarian", "vegan"]
+  }
+]

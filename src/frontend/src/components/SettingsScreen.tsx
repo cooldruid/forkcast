@@ -10,7 +10,7 @@ import { SettingsForm } from './SettingsForm'
 interface SettingsScreenProps {
   runningSave: RefObject<Promise<unknown> | null>
   onClose: () => void
-  onSaved: () => void
+  onSaved: (settings: Settings) => void
   onError: (error: unknown) => void
 }
 

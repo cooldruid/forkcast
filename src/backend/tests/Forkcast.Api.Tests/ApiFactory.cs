@@ -35,7 +35,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     private const string Mains = """
         [
           { "id": "lentils", "label": "Lentils", "terms": ["lentils"] },
-          { "id": "tofu", "label": "Tofu", "terms": ["tofu"] }
+          { "id": "tofu", "label": "Tofu", "terms": ["tofu"] },
+          { "id": "chicken", "label": "Chicken", "terms": ["chicken"], "notFor": ["vegan"] }
         ]
         """;
 

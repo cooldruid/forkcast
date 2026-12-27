@@ -8,11 +8,12 @@ describe('buildSettingsUpdate', () => {
     const url = ' http://mealie.lan '
 
     // Act
-    const update = buildSettingsUpdate('vegan', url, ' secret ', true)
+    const update = buildSettingsUpdate('quick', 'vegan', url, ' secret ', true)
 
     // Assert
     expect(update).toEqual({
-      baseTerms: ['vegan'],
+      baseTerms: ['quick'],
+      diet: 'vegan',
       mealie: { url: 'http://mealie.lan', token: 'secret', allowUntrustedCertificates: true },
     })
   })
@@ -22,7 +23,7 @@ describe('buildSettingsUpdate', () => {
     const token = ''
 
     // Act
-    const update = buildSettingsUpdate('', 'http://mealie.lan', token, false)
+    const update = buildSettingsUpdate('', '', 'http://mealie.lan', token, false)
 
     // Assert
     expect(update.mealie).toStrictEqual({ url: 'http://mealie.lan', allowUntrustedCertificates: false })
@@ -33,10 +34,10 @@ describe('buildSettingsUpdate', () => {
     const url = '  '
 
     // Act
-    const update = buildSettingsUpdate('', url, '', true)
+    const update = buildSettingsUpdate('', '', url, '', true)
 
     // Assert
-    expect(update).toStrictEqual({ baseTerms: [], mealie: null })
+    expect(update).toStrictEqual({ baseTerms: [], diet: null, mealie: null })
   })
 
   test('buildSettingsUpdate_TokenWithoutUrl_Throws', () => {
@@ -44,7 +45,7 @@ describe('buildSettingsUpdate', () => {
     const token = 'secret'
 
     // Act
-    const build = () => buildSettingsUpdate('', '', token, false)
+    const build = () => buildSettingsUpdate('', '', '', token, false)
 
     // Assert
     expect(build).toThrow(new UserError('Enter the Mealie URL, or clear the API token.'))

@@ -2,8 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using Forkcast.Api.Batches;
+using Forkcast.Api.Quiz;
 using Forkcast.Api.Settings;
 using Forkcast.Domain;
+using Forkcast.Domain.Quiz;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
@@ -21,7 +23,10 @@ public sealed class SettingsEndpointsTests : IDisposable
     public void Dispose() => _factory.Dispose();
 
     private static object Body(string url = Url, string? token = Token, params string[] baseTerms) =>
-        new { baseTerms, mealie = new { url, token } };
+        new { baseTerms, diet = (string?)null, mealie = new { url, token } };
+
+    private static object DietBody(string? diet) =>
+        new { baseTerms = Array.Empty<string>(), diet, mealie = (object?)null };
 
     [Fact]
     public async Task GetSettings_NothingSaved_ReturnsDefaults()
@@ -33,7 +38,7 @@ public sealed class SettingsEndpointsTests : IDisposable
         var response = await client.GetAsync("/api/settings");
 
         // Assert
-        Assert.Equal("""{"baseTerms":[],"mealie":null}""", await response.Content.ReadAsStringAsync());
+        Assert.Equal("""{"baseTerms":[],"diet":null,"mealie":null}""", await response.Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -61,12 +66,12 @@ public sealed class SettingsEndpointsTests : IDisposable
         var mealie = new { url = "https://mealie.lan/", token = Token, allowUntrustedCertificates = true };
 
         // Act
-        await client.PutAsJsonAsync("/api/settings", new { baseTerms = Array.Empty<string>(), mealie });
+        await client.PutAsJsonAsync("/api/settings", new { baseTerms = Array.Empty<string>(), diet = (string?)null, mealie });
         var response = await client.GetAsync("/api/settings");
 
         // Assert
         Assert.Equal(
-            """{"baseTerms":[],"mealie":{"url":"https://mealie.lan/","hasToken":true,"allowUntrustedCertificates":true}}""",
+            """{"baseTerms":[],"diet":null,"mealie":{"url":"https://mealie.lan/","hasToken":true,"allowUntrustedCertificates":true}}""",
             await response.Content.ReadAsStringAsync());
     }
 
@@ -79,7 +84,7 @@ public sealed class SettingsEndpointsTests : IDisposable
         var mealie = new { url = Url, allowUntrustedCertificates = true };
 
         // Act
-        var response = await client.PutAsJsonAsync("/api/settings", new { baseTerms = Array.Empty<string>(), mealie });
+        var response = await client.PutAsJsonAsync("/api/settings", new { baseTerms = Array.Empty<string>(), diet = (string?)null, mealie });
 
         // Assert
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
@@ -97,7 +102,7 @@ public sealed class SettingsEndpointsTests : IDisposable
         await client.PutAsJsonAsync("/api/settings", Body());
 
         // Act
-        await client.PutAsJsonAsync("/api/settings", new { baseTerms = Array.Empty<string>(), mealie = (object?)null });
+        await client.PutAsJsonAsync("/api/settings", new { baseTerms = Array.Empty<string>(), diet = (string?)null, mealie = (object?)null });
 
         // Assert
         Assert.DoesNotContain(Token, await File.ReadAllTextAsync(_factory.SettingsPath));
@@ -105,8 +110,9 @@ public sealed class SettingsEndpointsTests : IDisposable
     }
 
     [Theory]
-    [InlineData("""{ "baseTerms": [] }""")]
-    [InlineData("""{ "mealie": null }""")]
+    [InlineData("""{ "baseTerms": [], "diet": null }""")]
+    [InlineData("""{ "diet": null, "mealie": null }""")]
+    [InlineData("""{ "baseTerms": [], "mealie": null }""")]
     public async Task PutSettings_PropertyLeftOut_ReturnsBadRequestAndKeepsTheConnection(string body)
     {
         // Arrange
@@ -177,8 +183,8 @@ public sealed class SettingsEndpointsTests : IDisposable
     }
 
     [Theory]
-    [InlineData("""{ "baseTerms": [" "], "mealie": null }""")]
-    [InlineData("""{ "baseTerms": [null], "mealie": null }""")]
+    [InlineData("""{ "baseTerms": [" "], "diet": null, "mealie": null }""")]
+    [InlineData("""{ "baseTerms": [null], "diet": null, "mealie": null }""")]
     public async Task PutSettings_BlankBaseTerm_ReturnsBadRequest(string body)
     {
         // Arrange
@@ -241,7 +247,7 @@ public sealed class SettingsEndpointsTests : IDisposable
         using var client = _factory
             .WithWebHostBuilder(host => host.ConfigureTestServices(services => services.AddSingleton<IRecipeSource>(source)))
             .CreateClient();
-        await client.PutAsJsonAsync("/api/settings", new { baseTerms = new[] { "vegan" }, mealie = (object?)null });
+        await client.PutAsJsonAsync("/api/settings", new { baseTerms = new[] { "vegan" }, diet = (string?)null, mealie = (object?)null });
 
         // Act
         var response = await client.PostAsJsonAsync("/api/batch", new BatchRequest { Seed = 1 });
@@ -250,6 +256,102 @@ public sealed class SettingsEndpointsTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotEmpty(source.Queries);
         Assert.All(source.Queries, query => Assert.StartsWith("vegan ", query));
+    }
+
+    [Fact]
+    public async Task PutSettings_Diet_ReturnsItOnNextGet()
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+
+        // Act
+        var put = await client.PutAsJsonAsync("/api/settings", DietBody("vegetarian"));
+        var settings = await client.GetFromJsonAsync<SettingsResponse>("/api/settings");
+
+        // Assert
+        Assert.Equal("vegetarian", (await put.Content.ReadFromJsonAsync<SettingsResponse>())!.Diet);
+        Assert.Equal("vegetarian", settings!.Diet);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Vegan")]
+    [InlineData("gluten free")]
+    public async Task PutSettings_UnknownDiet_ReturnsBadRequestAndSavesNothing(string diet)
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+
+        // Act
+        var response = await client.PutAsJsonAsync("/api/settings", DietBody(diet));
+
+        // Assert
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("diet", Assert.Single(problem!.Errors).Key);
+        Assert.Equal("The diet must be one of: pescatarian, vegetarian, vegan.", problem.Detail);
+        Assert.False(File.Exists(_factory.SettingsPath));
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("vegan", false)]
+    public async Task PostNext_SavedDiet_ConsidersOnlyOptionsThatFitIt(string? diet, bool considersChicken)
+    {
+        // Arrange
+        using var client = _factory.WithWebHostBuilder(host => host.UseSetting("DebugMode", "true")).CreateClient();
+        await client.PutAsJsonAsync("/api/settings", DietBody(diet));
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/quiz/next", new QuizRequest());
+
+        // Assert
+        var step = await response.Content.ReadFromJsonAsync<QuizStepResponse>();
+        var mains = Assert.Single(step!.Debug!.Belief.Marginals, m => m.Dimension == "main");
+        Assert.Equal(considersChicken, mains.Options.Single(o => o.OptionId == "chicken").Probability > 0);
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("vegan", false)]
+    public async Task PostBatch_SavedDiet_SearchesOnlyOptionsThatFitIt(string? diet, bool searchesChicken)
+    {
+        // Arrange
+        var source = new RecordingRecipeSource();
+        using var client = _factory
+            .WithWebHostBuilder(host => host.ConfigureTestServices(services => services.AddSingleton<IRecipeSource>(source)))
+            .CreateClient();
+        await client.PutAsJsonAsync("/api/settings", DietBody(diet));
+        var request = new BatchRequest
+        {
+            Answers = [new("main:lentils", AnswerValues.No), new("main:tofu", AnswerValues.No)],
+            Seed = 1,
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/batch", request);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotEmpty(source.Queries);
+        Assert.Equal(searchesChicken, source.Queries.Any(query => query.Contains("chicken")));
+        Assert.All(source.Queries, query => Assert.Equal(diet is not null, query.StartsWith("vegan ")));
+    }
+
+    [Fact]
+    public async Task PostNext_InvalidSettingsFile_ReturnsServerErrorWithDetail()
+    {
+        // Arrange
+        await File.WriteAllTextAsync(_factory.SettingsPath, "not json");
+        using var client = _factory.CreateClient();
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/quiz/next", new QuizRequest());
+
+        // Assert
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.StartsWith("Your settings couldn't be read or saved.", problem!.Detail);
     }
 
     [Fact]

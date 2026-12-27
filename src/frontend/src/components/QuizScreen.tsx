@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { AnswerValue } from '../api/AnswerValue'
 import type { QuizAnswer } from '../api/QuizAnswer'
 import type { QuizStep } from '../api/QuizStep'
@@ -10,7 +10,6 @@ import { Icon } from './Icon'
 import { IngredientsPanel } from './IngredientsPanel'
 import { LoadingScreen } from './LoadingScreen'
 import { MessageScreen } from './MessageScreen'
-import { getProgressLabel } from './progressLabel'
 import { useArrowKeys } from './useArrowKeys'
 
 const LONG_QUESTION = 24
@@ -20,6 +19,7 @@ interface QuizScreenProps {
   positiveIngredients: string[]
   negativeIngredients: string[]
   seed: number
+  diet: string | null | undefined
   paused: boolean
   ingredientsOpen: boolean
   onIngredientsOpenChange: (open: boolean) => void
@@ -34,6 +34,7 @@ export function QuizScreen({
   positiveIngredients,
   negativeIngredients,
   seed,
+  diet,
   paused,
   ingredientsOpen,
   onIngredientsOpenChange,
@@ -48,11 +49,15 @@ export function QuizScreen({
   const [positive, setPositive] = useState(positiveIngredients.join(', '))
   const [negative, setNegative] = useState(negativeIngredients.join(', '))
 
-  const request = useMemo(
-    () => ({ evidence: { answers, positiveIngredients, negativeIngredients }, attempt }),
-    [answers, positiveIngredients, negativeIngredients, attempt],
+  const evidence = useMemo(
+    () => ({ answers, positiveIngredients, negativeIngredients }),
+    [answers, positiveIngredients, negativeIngredients],
   )
-  const firstRequest = useRef(request)
+  const request = useMemo(() => ({ evidence, attempt, diet }), [evidence, attempt, diet])
+  const [reviewed, setReviewed] = useState({ evidence, diet })
+  if (reviewed.diet !== diet) {
+    setReviewed({ evidence, diet })
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -83,7 +88,7 @@ export function QuizScreen({
   )
 
   useEffect(() => {
-    if (!paused && done && loaded.request !== firstRequest.current) {
+    if (!paused && done && evidence !== reviewed.evidence) {
       onShowMe(positiveIngredients, negativeIngredients)
     }
   })
@@ -140,7 +145,6 @@ export function QuizScreen({
     <div className="quiz">
       <div className="quiz-meter">
         <div className="top-row">
-          <span>{getProgressLabel(shown.progress)}</span>
           <button type="button" className="text-button" onClick={showMe}>
             Skip to results <Icon name="arrowRight" />
           </button>
