@@ -47,9 +47,7 @@ the settings).
 
 1. **Quiz.** One question at a time. Every question is answered **Yes / No / I don't know**, whether it's about a trait
    ("Something warm?") or a single option ("Indian?", "Lentils?"). A meter shaped like a fork fills up as the quiz
-   gets further ("getting warmer"). **No** is on the left, **Yes** on the right, and the left and right arrow keys answer them.
-   - With a diet set, the first question carries the **diet notice**: "Recipes come from the web and aren't checked
-     against your diet. Always look at the ingredients."
+   gets further. **No** is on the left, **Yes** on the right, and the left and right arrow keys answer them.
    - **Skip to results** sits above the fork from the first question on and ends the quiz (with no answers it acts as
      "surprise me"). If even the first question can't be loaded, the button is called **Just show me**.
    - **Ingredients in mind?** is a tab at the bottom edge. It opens a panel with the optional free-text **wanted** and
@@ -100,8 +98,9 @@ An undone swipe takes its feedback, its like and its "seen" mark with it.
 
 **Settings** are a separate screen, opened from the menu: a side bar that the menu button opens on any screen but the
 settings themselves. Closing them returns to the same question, card or picks; a search that was running goes on.
-- **Diet:** No diet (default), Pescatarian, Vegetarian or Vegan, with the diet notice under it. Saving another diet
-  during the quiz loads the question again and keeps the answers.
+- **Diet:** No diet (default), Pescatarian, Vegetarian or Vegan, with the **diet notice** under it: "Recipes come from
+  the web and aren't checked against your diet. Always look at the ingredients." Saving another diet during the quiz
+  loads the question again and keeps the answers.
 - **Base search terms:** one comma-separated field. New terms apply from the next search; cards already shown stay.
 - **Mealie:** URL, **Allow untrusted certificates** (off by default), API token and **Test connection**, which tries the
   typed values without saving them. An empty URL removes the connection.
@@ -173,8 +172,7 @@ evidence**: they shift probabilities toward concrete options and never put their
   questions (26 with a vegan diet).
 - The meter shows how far the quiz has got: `progress` is the average over relevance dimensions of `0.5 × asked / options`
   before the first yes, `0.5 + 0.5 × asked after it / QuestionsAfterYes` after it, and 1 once settled. It only moves forward,
-  stays at 0.95 or less until the quiz ends, then shows 1. Its text is "Still guessing" below 0.25, "Getting warmer" below
-  0.75, then "Almost there".
+  stays at 0.95 or less until the quiz ends, then shows 1. It has no text next to it.
 
 ### 4.5 Other evidence
 

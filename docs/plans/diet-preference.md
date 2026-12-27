@@ -19,7 +19,7 @@ option groups, the big option list.
 | 2 | An option lists the diets it doesn't fit: `"notFor": ["vegan", "vegetarian"]` | A short list, and most options need none |
 | 3 | The diet's id is also its search word. It comes before your own base terms, which stay. A word in both appears once | No extra setting or mapping |
 | 4 | One diet in the shared settings: pescatarian, vegetarian or vegan, none by default | Simplest |
-| 5 | The notice is on the first question when a diet is set, and always in the settings | Open about the limits, without getting in the way |
+| 5 | The notice is always in the settings, not in the quiz; a first setup screen will show it later | Open about the limits, without getting in the way |
 | 6 | The three diet ids are one fixed list in the Domain. The settings request refuses any other value, like its other fields | They rarely change |
 | 7 | Avoided ingredients keep working as they do now | The user's choice |
 
@@ -63,7 +63,7 @@ var evidence = request.ToEvidence() with { Diet = settings.Diet };
 ### Phase 3: screens, catalog, docs and rebuild · checkpoint ✓
 
 - **Settings:** a Diet choice above the base search terms ("No diet" first), in the existing form styling, with the notice.
-- **Quiz:** the notice on the first question when a diet is set. Saving a new diet during a quiz loads the question again.
+- **Quiz:** saving a new diet during a quiz loads the question again.
 - **Notice:** "Recipes come from the web and aren't checked against your diet. Always look at the ingredients."
 - **Catalog:** new mains in `catalog/main/`, one file per group, with synonyms and traits:
 
@@ -83,7 +83,7 @@ var evidence = request.ToEvidence() with { Diet = settings.Diet };
 - [ ] Vegan, with "no" to everything: the quiz never names meat, fish, eggs or cheese.
 - [ ] The debug panel shows "vegan" first in every search.
 - [ ] Without a diet, beef and chicken are asked about.
-- [ ] The notice shows on the first question when a diet is set, and in the settings.
+- [ ] The notice shows in the settings and not in the quiz.
 
 ## Concerns
 

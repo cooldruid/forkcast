@@ -5,13 +5,11 @@ import type { QuizStep } from '../api/QuizStep'
 import { fetchNextQuestion } from '../api/client'
 import { getIngredientsLabel } from '../session/getIngredientsLabel'
 import { parseIngredients } from '../session/parseIngredients'
-import { DIET_NOTICE } from '../settings/dietNotice'
 import { ForkMeter } from './ForkMeter'
 import { Icon } from './Icon'
 import { IngredientsPanel } from './IngredientsPanel'
 import { LoadingScreen } from './LoadingScreen'
 import { MessageScreen } from './MessageScreen'
-import { getProgressLabel } from './progressLabel'
 import { useArrowKeys } from './useArrowKeys'
 
 const LONG_QUESTION = 24
@@ -147,7 +145,6 @@ export function QuizScreen({
     <div className="quiz">
       <div className="quiz-meter">
         <div className="top-row">
-          <span>{getProgressLabel(shown.progress)}</span>
           <button type="button" className="text-button" onClick={showMe}>
             Skip to results <Icon name="arrowRight" />
           </button>
@@ -156,7 +153,6 @@ export function QuizScreen({
       </div>
       <div className="quiz-question" aria-live="polite">
         <h1 className={title.length > LONG_QUESTION ? 'long' : undefined}>{title}</h1>
-        {diet && answers.length === 0 && <p>{DIET_NOTICE}</p>}
       </div>
       <div className="answers">
         {failed ? (

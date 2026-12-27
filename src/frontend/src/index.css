@@ -337,6 +337,10 @@ main:has(> .quiz) {
   font-weight: 650;
 }
 
+.quiz-meter .top-row {
+  justify-content: flex-end;
+}
+
 .text-button {
   display: inline-flex;
   align-items: center;
@@ -373,10 +377,6 @@ main:has(> .quiz) {
 .quiz-question h1.long {
   font-size: min(11cqi, 3rem);
   line-height: 1.02;
-}
-
-.quiz-question p {
-  margin-top: 0.875rem;
 }
 
 .answers {
