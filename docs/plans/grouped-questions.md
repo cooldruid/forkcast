@@ -25,6 +25,7 @@ This makes room for hundreds of options. **Out of scope:** adding those options 
 | 3 | A group with one option left (because of its size, the diet or avoided ingredients) is asked as that option. With none left it isn't asked | "Soy?" and then a screen with only Tofu is a wasted step; a vegan never sees "Meat?" |
 | 4 | What you tap counts as a yes (×3), what you leave untapped as a no (0) | Same rules as today, only faster |
 | 5 | The tile screen looks like a yes/no question, with the tiles under the question. **None** (all count as a no) is where No is, **Done** where Yes is, and **Any of these** (all count as a yes) where "I don't know" is. Changed on 2026-12-28 after the user tried it | The first version had its own layout, which made the flow feel weird |
+| 5a | The options are rounded cards in equal columns, green with a check mark and a dark outline when tapped. On a wide screen the question is smaller and higher up. From the user's own edit of the mock-up, 2026-12-28 | Easier to tap, more room for the options, and pictures can be added later |
 | 6 | A no to a group, or leaving a tile untapped, means it isn't searched. Recipes that mention it are **not** thrown out. A no to a single option still does that, as today | Tapping lentils but not chickpeas shouldn't remove a lentil and chickpea soup |
 | 7 | A group question counts as one question in the existing rules (5 more after the first yes, 40 at most). The tile screen counts towards the 40 but not the 5 | No new settings to tune |
 | 8 | The tile screen shows the whole group and scrolls if needed: the whole page on a phone, only the tiles on a wide screen. The buttons and the ingredients tab stay in place. The README advises about 10 to 25 options per group | No paging to build |
@@ -127,7 +128,7 @@ A question gains `options` only when it is a tile screen, and an answer may carr
 ```
 
 - **Skip to results** on a tile screen counts what is tapped. With nothing tapped, the group's yes counts for everything in it.
-- Tiles are toggle buttons in the current style, usable by keyboard and screen reader. The left and right arrow keys are None and Done.
+- Tiles are toggle buttons shown as cards (decision 5a), usable by keyboard and screen reader. The left and right arrow keys are None and Done.
 - The buttons don't change or move. Done is off until something is tapped; None and Any of these are off once something is.
 - The API limits the number and length of picks, like its other lists. Unknown ids are ignored.
 - Rebuild with `docker compose up -d --build`, check `/api/health`, and play whole quizzes through the API with and without a diet.
@@ -140,7 +141,7 @@ A question gains `options` only when it is a tile screen, and an answer may carr
 - [ ] Back from the next question returns to the tiles, and Back again to the group question.
 - [ ] No to a group: nothing from it is asked or searched (debug panel).
 - [ ] Any of these and None both move on.
-- [ ] Going from a yes/no question to its tiles, the fork, the question and the buttons stay in place.
+- [ ] Going from a yes/no question to its tiles, the fork and the buttons stay in place, and on a phone the question too.
 - [ ] Vegan: no "Meat?" and no "Seafood?"; eggs and cheese don't appear.
 - [ ] The tiles look right on a phone.
 

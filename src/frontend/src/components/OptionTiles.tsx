@@ -22,8 +22,8 @@ export function OptionTiles({ options, tappedIds, labelledBy, disabled, onToggle
             disabled={disabled}
             onClick={() => onToggle(option.id)}
           >
-            <Icon name={tapped ? 'check' : 'plus'} />
             <span>{option.label}</span>
+            {tapped && <Icon name="check" />}
           </button>
         )
       })}
