@@ -115,7 +115,7 @@ var isYes = tiles is null
 **Tests:** a no leaves the whole group unasked and unsearched; picks count as yes and the rest as no; any and none; one option left is asked directly; a vegan isn't asked about a group with nothing for them; the tile screen comes right after the yes; recipes naming an untapped option stay; dimensions without groups behave as before.
 **Done when:** all tests pass.
 
-### Phase 3: API, screen, docs and rebuild · checkpoint
+### Phase 3: API, screen, docs and rebuild · checkpoint ✓
 
 **Files:** `Api/Quiz/*` (requests and responses); `api/*.ts`, new `components/OptionTiles.tsx`, `QuizScreen.tsx`, the session's answer action, `index.css`, the debug panel's labels; `docs/DESIGN.md` §4.3, §4.4 and §9; tests next to the existing ones.
 
@@ -126,6 +126,7 @@ A question gains `options` only when it is a tile screen, and an answer may carr
   "options": [{ "id": "lentils", "label": "Lentils" }] }
 ```
 
+- **Skip to results** on a tile screen counts what is tapped. With nothing tapped, the group's yes counts for everything in it.
 - Tiles are toggle buttons in the current style, usable by keyboard and screen reader. The left and right arrow keys don't answer this screen.
 - The button at the bottom says **Any of these**, or **Done** once something is tapped. **None of these** sits under it.
 - The API limits the number and length of picks, like its other lists. Unknown ids are ignored.

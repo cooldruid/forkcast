@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
 import type { AnswerValue } from '../api/AnswerValue'
+import type { QuizAnswer } from '../api/QuizAnswer'
 import { fetchBatch } from '../api/client'
 import { toMessage } from '../errors/toMessage'
 import type { Session } from './Session'
@@ -51,8 +52,8 @@ export function useSession() {
     session,
     raiseError,
     dismissError,
-    answer(questionId: string, value: AnswerValue) {
-      dispatch({ type: 'answer', answer: { questionId, value } })
+    answer(questionId: string, value: AnswerValue, picks?: string[]) {
+      dispatch({ type: 'answer', answer: { questionId, value, picks } })
     },
     back() {
       request.current?.abort()
@@ -61,9 +62,10 @@ export function useSession() {
     changeIngredients(positiveIngredients: string[], negativeIngredients: string[]) {
       dispatch({ type: 'ingredientsChanged', positiveIngredients, negativeIngredients })
     },
-    showMe(positiveIngredients: string[], negativeIngredients: string[]) {
-      dispatch({ type: 'showMe', positiveIngredients, negativeIngredients })
-      void load({ ...session, positiveIngredients, negativeIngredients })
+    showMe(positiveIngredients: string[], negativeIngredients: string[], tilesAnswer?: QuizAnswer) {
+      const action = { type: 'showMe', positiveIngredients, negativeIngredients, tilesAnswer } as const
+      dispatch(action)
+      void load(sessionReducer(session, action))
     },
     fetchMore() {
       dispatch({ type: 'fetchMore' })

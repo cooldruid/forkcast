@@ -11,7 +11,7 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
 ## 2. Goals / Non-goals
 
 **Goals**
-- Simple decision flow: one-tap answers (about 28 with today's options, at most 40) → several queries → a short deck of real recipes.
+- Simple decision flow: short answers, mostly one tap (about 25 with today's options, at most 40) → several queries → a short deck of real recipes.
 - Adaptive questions: the quiz asks about each part of a meal until something there gets a yes, then asks a few more.
 - "Skip to results" at any point, including before the first question.
 - Swipes teach the app within the session: "More like this" follows what was liked.
@@ -45,11 +45,17 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
 Every screen has the same header: **Back** (hidden on the first question), the logo and name, and the menu button (hidden in
 the settings).
 
-1. **Quiz.** One question at a time. Every question is answered **Yes / No / I don't know**, whether it's about a trait
-   ("Something warm?") or a single option ("Indian?", "Lentils?"). A meter shaped like a fork fills up as the quiz
+1. **Quiz.** One question at a time. A question about a trait ("Something warm?"), a group ("Legumes?") or a single
+   option ("Indian?", "Tofu?") is answered **Yes / No / I don't know**. A meter shaped like a fork fills up as the quiz
    gets further. **No** is on the left, **Yes** on the right, and the left and right arrow keys answer them.
+   - A yes to a group is followed by its **tile screen**, "Which ones sound good?": the group's options as toggle
+     buttons. The button at the bottom says **Any of these**, or **Done** once something is tapped, and **None of these**
+     sits under it, hidden while something is tapped. There is no "I don't know", the arrow keys don't answer, and the
+     page scrolls if the group is long, with both buttons staying in view. Going back to an answered tile screen shows it
+     with nothing tapped; Back pressed before the next question has loaded keeps the taps.
    - **Skip to results** sits above the fork from the first question on and ends the quiz (with no answers it acts as
-     "surprise me"). If even the first question can't be loaded, the button is called **Just show me**.
+     "surprise me"). If even the first question can't be loaded, the button is called **Just show me**. On a tile screen
+     with something tapped it answers the screen as **Done** would, unless the screen is loading or failed to load.
    - **Ingredients in mind?** is a tab at the bottom edge. It opens a panel with the optional free-text **wanted** and
      **avoided** ingredient fields, which apply when the panel closes, however it is closed. Not a question; doesn't
      count. The tab then says how many ingredients are set.
@@ -111,7 +117,7 @@ settings themselves. Closing them returns to the same question, card or picks; a
 ingredients panel is open, they wait until it closes.
 
 The arrow keys do nothing with a key held down or with a modifier, in a text field, while the menu, the ingredients
-panel or the settings are open, or while a question is loading.
+panel or the settings are open, while a question is loading, or on a tile screen.
 
 ## 4. Questions and the belief model
 
@@ -138,10 +144,32 @@ evidence**: they shift probabilities toward concrete options and never put their
   in every list is multiplied by `P(yes | v) = ε + (1 − 2ε) · trait(v)` for yes, or `1 − P(yes | v)` for no.
   **I don't know** changes nothing.
 
-### 4.3 Option questions
+### 4.3 Option and group questions
 
-- Every option of every dimension can be asked on its own as a yes/no question ("Indian?", "Lentils?", "In a hurry?"),
-  with the option's `text` (default: its label plus "?"). The question id is `<dimension>:<option>`.
+- An option can be asked on its own as a yes/no question ("Indian?", "Tofu?", "In a hurry?"), with the option's `text`
+  (default: its label plus "?"). The question id is `<dimension>:<option>`.
+- The options of a dimension can be split into **groups** (legumes, seafood, Asian). A group is asked first
+  (`<dimension>/<group>`, "Legumes?"), and after a yes its **tile screen** (`<dimension>/<group>/options`) offers all
+  its options at once. A group with only one option left to ask, because of the diet or avoided ingredients or because
+  it only has one, is asked as that option; with none left it isn't asked.
+- The two steps are two ordinary answers, so Back undoes one at a time. The answers about a group count as one yes or no
+  per option:
+
+  | Answers | Means |
+  |---|---|
+  | group **yes**, tiles `yes` with `picks` | a yes to each picked option, a no to the others |
+  | group **yes**, tiles `yes` without `picks` (**Any of these**) | a yes to every option |
+  | group **yes**, no tile answer yet (**Skip to results** with nothing tapped) | a yes to every option |
+  | group **yes**, tiles `no` (**None of these**) | a no to every option |
+  | group **no** | a no to every option |
+  | group **I don't know** | nothing |
+
+  Picked ids the group doesn't have are ignored; if none of the picks is left, nothing in the group gets a yes.
+- A no to a group, or an option left untapped, drops it to 0 like any no, so it isn't searched, but recipes that mention
+  it are **not** rejected (§5.3): picking lentils but not chickpeas shouldn't remove a lentil and chickpea soup.
+- In `/api/quiz/next`, a question has `options` (`{ id, label }` each) only if it is a tile screen. An answer is
+  `{ questionId, value }`, where a tile screen's may also carry `picks`, a list of option ids (at most 200 of 100
+  characters). `/api/batch` takes the same answers.
 - A **yes** raises only the chosen option: it is multiplied by `Quiz:OptionYesBoost` (3) and the other values of its
   dimension keep their weight, because liking chickpeas says nothing about tofu. With 16 ingredients and "any", one yes moves
   that ingredient from 1/17 to 3/19 and each other value to 1/19. A **no** is hard (`Quiz:OptionNoNoise`, 0): the option
@@ -151,27 +179,31 @@ evidence**: they shift probabilities toward concrete options and never put their
 
 ### 4.4 Picking the next question and stopping
 
-- A relevance dimension is **settled** when it has had a yes and then `Quiz:QuestionsAfterYes` (5) more option questions,
-  whatever their answers, or it has no option left to ask (asked already, or at 0). Before its first yes it is asked about
-  until it gets one or runs out. "I don't know" counts as a question.
+- A relevance dimension is **settled** when it has had a yes and then `Quiz:QuestionsAfterYes` (5) more option or group
+  questions, whatever their answers, or it has nothing left to ask (asked already, or at 0). Before its first yes it is
+  asked about until it gets one or runs out. "I don't know" counts as a question.
+- A group question counts as one question. Its yes is the dimension's yes only once something on the tile screen gets
+  one, so **None of these** doesn't. The tile screen counts towards `MaxQuestions` but not towards the 5.
+- A group answered yes gets its tile screen next, before any other rule, the question limit included.
 - While a dimension is unsettled and fewer than `Quiz:MaxTraitQuestions` (3) trait questions were asked, ask a **trait
   question**. Its score is the expected entropy drop summed over the unsettled dimensions; traits scoring below `Quiz:MinGain`
   (0.05) are skipped. If none is left, ask an option question instead.
-- Otherwise ask an **option question** for the unsettled dimension whose `Quiz:ShortlistSize` (3) likeliest values hold the
+- Otherwise ask an **option or group question** for the unsettled dimension whose `Quiz:ShortlistSize` (3) likeliest values hold the
   least probability (its shortlist mass), avoiding the dimension asked last if another is unsettled. Ties go to the dimension
-  asked about least, then to config order. An option's score is its probability. Asked options are not asked again.
+  asked about least, then to config order. An option's score is its probability, and a group's the average probability of
+  the options it would offer, so a big group doesn't win by its size. Nothing is asked twice.
 - The question is drawn at random, weighted by score, from those scoring at least `1 − Quiz:QuestionSpread` (0.7) of the
   best, using the client's session `seed` and the answer count. The same seed and answers give the same question, so Back
   is stable. Without a seed the best question is always picked.
 - Order of checks before each question:
   1. An unasked `alwaysAsk` dimension is asked now if only enough room is left for it within `Quiz:MaxQuestions`.
   2. `MaxQuestions` (40) answers given → stop (`maxQuestions`). It is a safety net: today's options never reach it.
-  3. A dimension is unsettled → trait or option question as above.
+  3. A dimension is unsettled → trait, group or option question as above.
   4. Otherwise ask an unasked `alwaysAsk` dimension, else stop (`settled`).
-- With today's options, a simulated user who likes 2 or 3 things in each relevance dimension answers about 28
-  questions (26 with a vegan diet).
-- The meter shows how far the quiz has got: `progress` is the average over relevance dimensions of `0.5 × asked / options`
-  before the first yes, `0.5 + 0.5 × asked after it / QuestionsAfterYes` after it, and 1 once settled. It only moves forward,
+- With today's options, a simulated user who likes 2 or 3 things in each relevance dimension, and answers "I don't
+  know" to the mood questions, gives about 25 answers, tile screens included (about 22 with a vegan diet).
+- The meter shows how far the quiz has got: `progress` is the average over relevance dimensions of
+  `0.5 × asked / (asked + still askable)`, counted in option and group questions, before the first yes, `0.5 + 0.5 × asked after it / QuestionsAfterYes` after it, and 1 once settled. It only moves forward,
   stays at 0.95 or less until the quiz ends, then shows 1. It has no text next to it.
 
 ### 4.5 Other evidence
@@ -276,7 +308,7 @@ mexican or beans, not to every query of the batch. A candidate must pass all app
 1. **Has schema.org `Recipe` data** (web only). No markup → reject. Filters out listicles, forums, SEO pages.
 2. **Mentions a key term:** title fuzzy-matches at least one key query term, or `recipeCuisine` / `recipeCategory` / `keywords` contain it. Key terms are all terms of the query's selected options plus the wanted ingredients, without the base terms (§5.1) and time terms; a wanted ingredient may also match `ingredients`. Matching ignores case, accents and plurals and allows word prefixes ("stew" matches "stewed"). No key terms → allow.
 3. **Time:** if `total_time` is present and the query includes a time option, it must not exceed the option's `maxMinutes`. Missing time → allow.
-4. **Rejected options:** reject if the title, `recipeCuisine`, `recipeCategory` or `keywords` match any term of an option answered no (time options excluded), so an option lists its synonyms ("chowder", "ramen" for soup).
+4. **Rejected options:** reject if the title, `recipeCuisine`, `recipeCategory` or `keywords` match any term of an option answered no on its own (time options excluded; a no to a group or an untapped tile doesn't count, §4.3), so an option lists its synonyms ("chowder", "ramen" for soup).
 5. **Negative ingredients:** reject if any negative term substring-matches the title or `ingredients`. Missing ingredients → check the title only (and accept the risk). This is a *preference* filter, not an allergy-safety guarantee — the UI should not imply otherwise.
 6. **Dedupe** (after ranking, so the best-ranked copy wins) by URL (ignoring scheme, `www.`, fragment, trailing slash, `utm_*`) and normalized title; exclude URLs already seen this session.
 
@@ -321,7 +353,7 @@ sends them back as swipe feedback (§4.5), so liking a tofu dish found by a bean
 ### 6.1 Session
 
 Only in the browser's memory (the server keeps no session):
-- Quiz answers (in order, so Back can undo), wanted / avoided ingredients
+- Quiz answers (in order, so Back can undo; a tile screen's with its picks), wanted / avoided ingredients
 - Session `seed` (random per session) and `round` (batches fetched so far; going back from a batch to the quiz
   lowers it again)
 - Swipe feedback (the options on the card + liked)
@@ -516,8 +548,8 @@ use cases (next question, get a batch) and the `IRecipeSource` port are still in
 - Trait list and trait values: draft them once (an LLM may help offline), then tune by playing.
   Check that every trait question splits the options roughly in half; a trait almost everything has is a wasted question.
 - Default `Quiz:*` values, especially `QuestionsAfterYes` (higher finds more of what you like but asks more).
-- Group questions ("Beans or lentils?" before "Chickpeas?"), needed before there can be 300 ingredients: asking one by one,
-  a simulated user who likes 15 of 300 gets no ingredient yes in about 3 of 10 quizzes, which end at `MaxQuestions`.
+- Many more options per group (the README advises about 10 to 25). With today's small groups the tile screens look sparse.
+  Is a no to a broad group too strong, since it also hides the one thing in it you like?
 - The best-scoring combination is always searched first, even when it includes something without a yes. Is that wanted?
 - Odd combinations ("japanese lasagna") may search badly: add a small incompatible-pairs list if they lead to bad cards.
 - Words with two meanings ("rice" in "rice noodles") can match the wrong option in the relevance score; fix the option's `terms` if it shows up.

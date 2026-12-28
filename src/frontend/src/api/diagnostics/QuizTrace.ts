@@ -9,7 +9,7 @@ export interface QuizTrace {
   questionsAfterYes: number
   minGain: number
   stopReason: 'maxQuestions' | 'settled' | null
-  questionKind: 'trait' | 'option' | 'alwaysAsk' | null
+  questionKind: 'trait' | 'option' | 'alwaysAsk' | 'tiles' | null
   dimension: string | null
   belief: BeliefTrace
   questions: QuestionTrace[]

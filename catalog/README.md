@@ -51,8 +51,8 @@ the group's question and its options:
 | `options` | yes | The options in the group, see below |
 
 Aim for about 10 to 25 options per group. A dimension in a single file is a plain list of options and has no groups.
-The quiz asks about a group first and, after a yes, shows its options to pick from. A group
-with only one option left to ask is asked as that option.
+The quiz asks about a group first and, after a yes, shows its options to pick from. A group with only one option left
+to ask is asked as that option.
 
 ## Option fields
 

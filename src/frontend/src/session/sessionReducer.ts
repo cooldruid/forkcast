@@ -73,6 +73,7 @@ export function sessionReducer(session: Session, action: SessionAction): Session
         ...session,
         phase: 'fetching',
         fetchingFrom: 'quiz',
+        answers: action.tilesAnswer ? [...session.answers, action.tilesAnswer] : session.answers,
         positiveIngredients: action.positiveIngredients,
         negativeIngredients: action.negativeIngredients,
         error: null,

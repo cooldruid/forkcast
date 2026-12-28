@@ -40,6 +40,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         ]
         """;
 
+    private const string Legumes = """
+        {
+          "label": "Legumes",
+          "options": [
+            { "id": "lentils", "label": "Lentils", "terms": ["lentils"] },
+            { "id": "chickpeas", "label": "Chickpeas", "terms": ["chickpeas"] }
+          ]
+        }
+        """;
+
     private const string Times = """
         [{ "id": "quick", "label": "Quick", "terms": ["quick"], "maxMinutes": 30 }]
         """;
@@ -60,6 +70,20 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public string SettingsPath => Path.Combine(_directory.FullName, "settings.json");
 
     private string CatalogPath => Path.Combine(_directory.FullName, "catalog");
+
+    public WebApplicationFactory<Program> WithGroupedMains(Action<IWebHostBuilder> configure)
+    {
+        var path = Path.Combine(_directory.FullName, $"grouped-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(Path.Combine(path, "main"));
+        foreach (var file in Directory.GetFiles(CatalogPath).Where(f => Path.GetFileName(f) != "main.json"))
+        {
+            File.Copy(file, Path.Combine(path, Path.GetFileName(file)));
+        }
+
+        File.WriteAllText(Path.Combine(path, "main", "legumes.json"), Legumes);
+
+        return WithWebHostBuilder(host => configure(host.UseSetting("CatalogPath", path)));
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) => builder
         .UseSetting("Settings:Path", SettingsPath)

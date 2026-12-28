@@ -5,6 +5,7 @@ namespace Forkcast.Api.Quiz;
 public record QuizRequest
 {
     public const int MaxAnswers = 50;
+    public const int MaxPicks = 200;
     public const int MaxIdLength = 100;
     public const int MaxIngredients = 20;
     public const int MaxIngredientLength = 50;
@@ -26,6 +27,10 @@ public record QuizRequest
         {
             errors["answers"] = [$"Every answer needs a questionId and a value of at most {MaxIdLength} characters."];
         }
+        else if (Answers?.Any(a => a?.Picks is { } picks && !ArePicks(picks)) == true)
+        {
+            errors["answers"] = [$"Every answer may have at most {MaxPicks} picks with ids of at most {MaxIdLength} characters."];
+        }
 
         AddIngredientErrors(errors, "positiveIngredients", PositiveIngredients);
         AddIngredientErrors(errors, "negativeIngredients", NegativeIngredients);
@@ -35,12 +40,17 @@ public record QuizRequest
 
     public virtual Evidence ToEvidence() => new()
     {
-        Answers = [.. (Answers ?? []).OfType<QuizAnswerRequest>().Select(a => new QuizAnswer(a.QuestionId!, a.Value!))],
+        Answers = [.. (Answers ?? []).OfType<QuizAnswerRequest>().Select(a => new QuizAnswer(a.QuestionId!, a.Value!)
+        {
+            Picks = [.. (a.Picks ?? []).OfType<string>()],
+        })],
         PositiveIngredients = [.. (PositiveIngredients ?? []).OfType<string>()],
         NegativeIngredients = [.. (NegativeIngredients ?? []).OfType<string>()],
     };
 
     protected static bool IsId(string? value) => value is { Length: > 0 and <= MaxIdLength };
+
+    private static bool ArePicks(List<string?> picks) => picks.Count <= MaxPicks && picks.All(IsId);
 
     private static void AddIngredientErrors(
         Dictionary<string, string[]> errors, string name, List<string?>? ingredients)

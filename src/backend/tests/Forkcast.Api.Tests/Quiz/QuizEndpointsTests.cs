@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 using Forkcast.Api.Quiz;
 using Forkcast.Domain.Quiz;
 using Microsoft.AspNetCore.Http;
@@ -14,6 +15,84 @@ public class QuizEndpointsTests(ApiFactory factory)
 {
     private HttpClient CreateClient(bool debugMode) =>
         factory.WithWebHostBuilder(host => host.UseSetting("DebugMode", debugMode.ToString())).CreateClient();
+
+    private HttpClient CreateGroupedClient() =>
+        factory.WithGroupedMains(host => host.UseSetting("DebugMode", "true")).CreateClient();
+
+    [Fact]
+    public async Task PostNext_GroupAnsweredYes_ReturnsItsOptions()
+    {
+        // Arrange
+        using var client = CreateGroupedClient();
+        var request = new QuizRequest { Answers = [new QuizAnswerRequest("main/legumes", AnswerValues.Yes)] };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/quiz/next", request);
+
+        // Assert
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(
+            """[{"id":"lentils","label":"Lentils"},{"id":"chickpeas","label":"Chickpeas"}]""",
+            json.GetProperty("question").GetProperty("options").GetRawText());
+    }
+
+    [Fact]
+    public async Task PostNext_NotATileScreen_OmitsOptions()
+    {
+        // Arrange
+        using var client = CreateGroupedClient();
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/quiz/next", new QuizRequest());
+
+        // Assert
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(json.GetProperty("question").TryGetProperty("options", out _));
+    }
+
+    [Fact]
+    public async Task PostNext_PicksWithAnUnknownId_CountsOnlyTheKnownPicks()
+    {
+        // Arrange
+        using var client = CreateGroupedClient();
+        var request = new QuizRequest
+        {
+            Answers =
+            [
+                new QuizAnswerRequest("main/legumes", AnswerValues.Yes),
+                new QuizAnswerRequest("main/legumes/options", AnswerValues.Yes, ["chickpeas", "unknown"]),
+            ],
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/quiz/next", request);
+
+        // Assert
+        var step = await response.Content.ReadFromJsonAsync<QuizStepResponse>();
+        var mains = step!.Debug!.Belief.Marginals.Single(m => m.Dimension == "main").Options;
+        Assert.Equal(0, mains.Single(o => o.OptionId == "lentils").Probability);
+        Assert.True(mains.Single(o => o.OptionId == "chickpeas").Probability > 0);
+    }
+
+    [Theory]
+    [InlineData(QuizRequest.MaxPicks + 1, 1)]
+    [InlineData(1, QuizRequest.MaxIdLength + 1)]
+    [InlineData(1, 0)]
+    public async Task PostNext_PicksOverTheLimits_ReturnsBadRequest(int count, int length)
+    {
+        // Arrange
+        using var client = factory.CreateClient();
+        var request = new QuizRequest
+        {
+            Answers = [new QuizAnswerRequest("warm", AnswerValues.Yes, [.. Enumerable.Repeat(new string('x', length), count)])],
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/quiz/next", request);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 
     [Fact]
     public async Task PostNext_NoAnswers_ReturnsQuestion()
