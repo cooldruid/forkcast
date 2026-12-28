@@ -49,7 +49,7 @@ the settings).
    option ("Indian?", "Tofu?") is answered **Yes / No / I don't know**. A meter shaped like a fork fills up as the quiz
    gets further. **No** is on the left, **Yes** on the right, and the left and right arrow keys answer them.
    - A yes to a group is followed by its **tile screen**, "Which ones sound good?": the group's options as rounded
-     cards under the question, in equal columns; a tapped card turns green with a check mark and a dark outline. On a
+     cards under the question, in equal columns (about 3 on a computer, 2 on a phone); a tapped card turns green with a check mark and a dark outline. On a
      wide screen the question is smaller and higher up, to leave room for them. The rest is laid out as on a yes/no
      question: **None** is where No is, **Done**
      (once something is tapped) where Yes is, with the same arrow keys, and **Any of these** where "I don't know" is.

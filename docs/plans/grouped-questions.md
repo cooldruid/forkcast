@@ -2,6 +2,7 @@
 
 - **Status:** approved (2026-12-28)
 - **Branch:** `dev/grouped-questions`, off `main`
+- **Mock-up:** [Forkcast designs](https://claude.ai/artifact/JwNevZz9zwiSEKJK4QCzPj), page "Grouped questions" (private to the user)
 
 ## Summary
 
@@ -25,7 +26,7 @@ This makes room for hundreds of options. **Out of scope:** adding those options 
 | 3 | A group with one option left (because of its size, the diet or avoided ingredients) is asked as that option. With none left it isn't asked | "Soy?" and then a screen with only Tofu is a wasted step; a vegan never sees "Meat?" |
 | 4 | What you tap counts as a yes (×3), what you leave untapped as a no (0) | Same rules as today, only faster |
 | 5 | The tile screen looks like a yes/no question, with the tiles under the question. **None** (all count as a no) is where No is, **Done** where Yes is, and **Any of these** (all count as a yes) where "I don't know" is. Changed on 2026-12-28 after the user tried it | The first version had its own layout, which made the flow feel weird |
-| 5a | The options are rounded cards in equal columns, green with a check mark and a dark outline when tapped. On a wide screen the question is smaller and higher up. From the user's own edit of the mock-up, 2026-12-28 | Easier to tap, more room for the options, and pictures can be added later |
+| 5a | The options are rounded cards of equal width, in about 3 columns on a computer and 2 on a phone, green with a check mark and a dark outline when tapped. On a wide screen the question is smaller and higher up. From the user's own edit of the mock-up, 2026-12-28 | Easier to tap, more room for the options, and pictures can be added later |
 | 6 | A no to a group, or leaving a tile untapped, means it isn't searched. Recipes that mention it are **not** thrown out. A no to a single option still does that, as today | Tapping lentils but not chickpeas shouldn't remove a lentil and chickpea soup |
 | 7 | A group question counts as one question in the existing rules (5 more after the first yes, 40 at most). The tile screen counts towards the 40 but not the 5 | No new settings to tune |
 | 8 | The tile screen shows the whole group and scrolls if needed: the whole page on a phone, only the tiles on a wide screen. The buttons and the ingredients tab stay in place. The README advises about 10 to 25 options per group | No paging to build |
