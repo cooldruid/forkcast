@@ -8,6 +8,9 @@ public sealed record QuestionCatalog
     public IEnumerable<OptionQuestion> GetOptionQuestions() =>
         Questions.SelectMany(q => q.Options.Select(o => new OptionQuestion(q, o)));
 
+    public IEnumerable<GroupQuestion> GetGroupQuestions() =>
+        Questions.SelectMany(q => q.Groups.Select(g => new GroupQuestion(q, g, g.Options)));
+
     public IReadOnlyList<string> GetErrors()
     {
         var errors = new List<string>();

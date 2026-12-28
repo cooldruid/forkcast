@@ -83,7 +83,7 @@ public sealed record OptionGroup
 **Tests:** a folder gives groups named after its files; a single file gives none; a group without a label stops the app.
 **Done when:** all tests pass and the quiz behaves as before. Cuisines now load in file order, so ties and random picks between them can turn out differently, with the same odds.
 
-### Phase 2: asking and answering (Domain)
+### Phase 2: asking and answering (Domain) ✓
 
 **Files:** new `Quiz/AnswerExpander.cs`; `QuizAnswer`, `AskedQuestion`, `TasteCalculator`, `QuizStatusCalculator`, `DimensionStatus`, `QuestionPicker`, `Queries/QueryPlanner`; tests in `Forkcast.Domain.Tests`.
 

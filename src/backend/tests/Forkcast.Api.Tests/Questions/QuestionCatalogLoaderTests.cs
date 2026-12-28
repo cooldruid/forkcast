@@ -76,10 +76,11 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
     }
 
     [Theory]
-    [InlineData("\"label\": \"G\", ", "", "label")]
-    [InlineData("\"label\": \"G\"", "\"label\": null", "label")]
-    [InlineData("\"label\": \"G\"", "\"label\": \" \"", "main/a")]
-    public void Load_GroupWithoutLabel_ThrowsNamingTheGroup(string original, string replacement, string detail)
+    [InlineData("\"label\": \"G\", ", "", "label", "a.json")]
+    [InlineData("\"label\": \"G\"", "\"label\": null", "label", "a.json")]
+    [InlineData("\"label\": \"G\"", "\"label\": \" \"", "blank label", "main/a")]
+    public void Load_GroupWithoutLabel_ThrowsNamingTheGroup(
+        string original, string replacement, string detail, string name)
     {
         // Arrange
         WriteCatalog();
@@ -90,6 +91,7 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
 
         // Assert
         Assert.Contains(detail, error);
+        Assert.Contains(name, error);
     }
 
     [Fact]

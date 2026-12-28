@@ -824,4 +824,54 @@ public class QueryPlannerTests
         // Assert
         Assert.All(plan.Queries, q => Assert.Contains(q.Selections.Keys, k => k != "time"));
     }
+
+    [Fact]
+    public void Plan_NoToGroup_SearchesNoneOfItsOptions()
+    {
+        // Arrange
+        var evidence = GroupedQuiz.Answered(GroupedQuiz.No("main/legumes"));
+
+        // Act
+        var searched = SearchedMains(evidence);
+
+        // Assert
+        Assert.NotEmpty(searched);
+        Assert.DoesNotContain(searched, id => id is "chickpeas" or "lentils" or "beans");
+    }
+
+    [Fact]
+    public void Plan_PicksOnTiles_SearchesEveryPickedOptionInOnePlanAndNotTheRest()
+    {
+        // Arrange
+        var options = new QuizOptions { ShortlistSize = 1 };
+        var evidence = GroupedQuiz.Answered(
+            GroupedQuiz.Yes("main/legumes"), GroupedQuiz.Yes("main/legumes/options", "lentils", "beans"));
+        var belief = new TasteCalculator(GroupedQuiz.Catalog, options).Calculate(evidence);
+        var planner = CreatePlanner(options, GroupedQuiz.Catalog);
+
+        // Act
+        var plan = planner.Plan(belief, evidence, [], 1, 0);
+        var searched = plan.Queries
+            .Where(q => q.Selections.ContainsKey("main"))
+            .Select(q => q.Selections["main"].Id)
+            .ToList();
+
+        // Assert
+        Assert.Contains("lentils", searched);
+        Assert.Contains("beans", searched);
+        Assert.DoesNotContain("chickpeas", searched);
+    }
+
+    private static List<string> SearchedMains(Evidence evidence)
+    {
+        var options = new QuizOptions();
+        var belief = new TasteCalculator(GroupedQuiz.Catalog, options).Calculate(evidence);
+        var planner = CreatePlanner(options, GroupedQuiz.Catalog);
+
+        return [.. Enumerable.Range(0, 20)
+            .SelectMany(seed => planner.Plan(belief, evidence, [], seed, 0).Queries)
+            .Where(q => q.Selections.ContainsKey("main"))
+            .Select(q => q.Selections["main"].Id)
+            .Distinct()];
+    }
 }
