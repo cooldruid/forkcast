@@ -49,10 +49,12 @@ the settings).
    option ("Indian?", "Tofu?") is answered **Yes / No / I don't know**. A meter shaped like a fork fills up as the quiz
    gets further. **No** is on the left, **Yes** on the right, and the left and right arrow keys answer them.
    - A yes to a group is followed by its **tile screen**, "Which ones sound good?": the group's options as toggle
-     buttons. The button at the bottom says **Any of these**, or **Done** once something is tapped, and **None of these**
-     sits under it, hidden while something is tapped. There is no "I don't know", the arrow keys don't answer, and the
-     page scrolls if the group is long, with both buttons staying in view. Going back to an answered tile screen shows it
-     with nothing tapped; Back pressed before the next question has loaded keeps the taps.
+     buttons under the question. Everything else is laid out as on a yes/no question: **None** is where No is, **Done**
+     (once something is tapped) where Yes is, with the same arrow keys, and **Any of these** where "I don't know" is.
+     None and Any of these are off while something is tapped. The buttons and the ingredients tab stay in place
+     however long the group is: on a phone the page scrolls behind them, on a wide screen only the tiles scroll. Going
+     back to an answered tile screen shows it with nothing tapped; Back pressed before the next question has loaded keeps
+     the taps.
    - **Skip to results** sits above the fork from the first question on and ends the quiz (with no answers it acts as
      "surprise me"). If even the first question can't be loaded, the button is called **Just show me**. On a tile screen
      with something tapped it answers the screen as **Done** would, unless the screen is loading or failed to load.
@@ -117,7 +119,7 @@ settings themselves. Closing them returns to the same question, card or picks; a
 ingredients panel is open, they wait until it closes.
 
 The arrow keys do nothing with a key held down or with a modifier, in a text field, while the menu, the ingredients
-panel or the settings are open, while a question is loading, or on a tile screen.
+panel or the settings are open, or while a question is loading.
 
 ## 4. Questions and the belief model
 
@@ -160,7 +162,7 @@ evidence**: they shift probabilities toward concrete options and never put their
   | group **yes**, tiles `yes` with `picks` | a yes to each picked option, a no to the others |
   | group **yes**, tiles `yes` without `picks` (**Any of these**) | a yes to every option |
   | group **yes**, no tile answer yet (**Skip to results** with nothing tapped) | a yes to every option |
-  | group **yes**, tiles `no` (**None of these**) | a no to every option |
+  | group **yes**, tiles `no` (**None**) | a no to every option |
   | group **no** | a no to every option |
   | group **I don't know** | nothing |
 
@@ -183,7 +185,7 @@ evidence**: they shift probabilities toward concrete options and never put their
   questions, whatever their answers, or it has nothing left to ask (asked already, or at 0). Before its first yes it is
   asked about until it gets one or runs out. "I don't know" counts as a question.
 - A group question counts as one question. Its yes is the dimension's yes only once something on the tile screen gets
-  one, so **None of these** doesn't. The tile screen counts towards `MaxQuestions` but not towards the 5.
+  one, so **None** doesn't. The tile screen counts towards `MaxQuestions` but not towards the 5.
 - A group answered yes gets its tile screen next, before any other rule, the question limit included.
 - While a dimension is unsettled and fewer than `Quiz:MaxTraitQuestions` (3) trait questions were asked, ask a **trait
   question**. Its score is the expected entropy drop summed over the unsettled dimensions; traits scoring below `Quiz:MinGain`

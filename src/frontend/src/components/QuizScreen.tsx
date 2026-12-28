@@ -4,7 +4,7 @@ import type { QuizAnswer } from '../api/QuizAnswer'
 import type { QuizStep } from '../api/QuizStep'
 import { fetchNextQuestion } from '../api/client'
 import { getIngredientsLabel } from '../session/getIngredientsLabel'
-import { getTilesAnswer } from '../session/getTilesAnswer'
+import { getPicks } from '../session/getPicks'
 import { parseIngredients } from '../session/parseIngredients'
 import { ForkMeter } from './ForkMeter'
 import { Icon } from './Icon'
@@ -87,13 +87,13 @@ export function QuizScreen({
   if (tapped.questionId !== question?.id) {
     setTapped({ questionId: question?.id, ids: [] })
   }
-  const tiles = options && getTilesAnswer(options, tapped.ids)
+  const picks = getPicks(options ?? [], tapped.ids)
   const titleId = useId()
 
   useArrowKeys(
-    !paused && !loading && !failed && question !== null && !options,
-    () => answerWith('no'),
-    () => answerWith('yes'),
+    !paused && !loading && !failed && question !== null,
+    () => (options ? answerNone() : answerWith('no')),
+    () => (options ? answerDone() : answerWith('yes')),
   )
 
   useEffect(() => {
@@ -116,6 +116,18 @@ export function QuizScreen({
     }
   }
 
+  function answerNone() {
+    if (picks.length === 0) {
+      answerWith('no')
+    }
+  }
+
+  function answerDone() {
+    if (picks.length > 0) {
+      answerWith('yes', picks)
+    }
+  }
+
   function toggle(id: string) {
     setTapped(({ questionId, ids }) => ({
       questionId,
@@ -135,8 +147,8 @@ export function QuizScreen({
 
   function showMe() {
     const tilesAnswer: QuizAnswer | undefined =
-      !loading && !failed && question && tiles?.picks
-        ? { questionId: question.id, value: 'yes', picks: tiles.picks }
+      !loading && question && picks.length > 0
+        ? { questionId: question.id, value: 'yes', picks }
         : undefined
     onShowMe(parseIngredients(positive), parseIngredients(negative), tilesAnswer)
   }
@@ -173,7 +185,7 @@ export function QuizScreen({
       </div>
       <div className="quiz-question">
         <div aria-live="polite">
-          <h1 id={titleId} className={options || title.length > LONG_QUESTION ? 'long' : undefined}>
+          <h1 id={titleId} className={title.length > LONG_QUESTION ? 'long' : undefined}>
             {title}
           </h1>
         </div>
@@ -192,23 +204,33 @@ export function QuizScreen({
           <button type="button" className="primary big" onClick={retry}>
             Try again
           </button>
-        ) : tiles ? (
+        ) : options ? (
           <>
+            <div className="answer-pair">
+              <button
+                type="button"
+                className="paper big"
+                disabled={loading || picks.length > 0}
+                onClick={answerNone}
+              >
+                None
+              </button>
+              <button
+                type="button"
+                className="primary big"
+                disabled={loading || picks.length === 0}
+                onClick={answerDone}
+              >
+                Done
+              </button>
+            </div>
             <button
               type="button"
-              className="primary big"
-              disabled={loading}
-              onClick={() => answerWith('yes', tiles.picks)}
+              className="secondary"
+              disabled={loading || picks.length > 0}
+              onClick={() => answerWith('yes')}
             >
-              {tiles.label}
-            </button>
-            <button
-              type="button"
-              className={tiles.picks ? 'secondary unavailable' : 'secondary'}
-              disabled={loading}
-              onClick={() => answerWith('no')}
-            >
-              None of these
+              Any of these
             </button>
           </>
         ) : question ? (

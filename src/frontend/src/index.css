@@ -399,14 +399,12 @@ main:has(> .quiz) {
 
 .answers button:disabled {
   opacity: 0.6;
-  cursor: progress;
-}
-
-.answers .unavailable {
-  visibility: hidden;
+  cursor: default;
 }
 
 .tiles {
+  grid-row: 3;
+  align-self: start;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -529,36 +527,63 @@ main:has(> .quiz) {
   }
 }
 
-.quiz.picking {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  max-width: 40rem;
-  margin: 0 auto;
+@container app (min-width: 50rem) {
+  .picking .quiz-question {
+    align-self: stretch;
+    contain: size;
+    min-height: 22rem;
+    display: grid;
+    grid-template: minmax(0, 1fr) auto minmax(5rem, 1fr) / minmax(0, 1fr);
+  }
+
+  .picking .quiz-question > :first-child {
+    grid-row: 2;
+  }
+
+  .tiles {
+    max-height: 100%;
+    margin: 0 -0.5rem;
+    padding: 1.25rem 0.5rem 0.5rem;
+    overflow-y: auto;
+    scroll-padding: 0.5rem;
+  }
 }
 
-.quiz.picking > * {
-  align-self: stretch;
-  max-width: none;
-}
+@container app (width < 50rem) {
+  .picking {
+    --tab-space: calc(5.875rem + env(safe-area-inset-bottom));
+  }
 
-.quiz.picking .quiz-question {
-  flex: 1;
-  padding-top: 0.5rem;
-}
+  .picking .quiz-question,
+  .picking .answers,
+  .picking .ingredients-tab {
+    grid-row: question-start / tab-end;
+  }
 
-.quiz.picking .answers {
-  position: sticky;
-  z-index: 1;
-  bottom: 0;
-  width: auto;
-  margin: 0 calc(-1 * var(--gutter));
-  padding: 0.625rem var(--gutter) calc(0.625rem + env(safe-area-inset-bottom));
-  background: var(--ground);
+  .picking .quiz-question {
+    padding-bottom: calc(9.5rem + var(--tab-space));
+  }
+
+  .picking .answers {
+    align-self: end;
+    position: sticky;
+    z-index: 1;
+    bottom: var(--tab-space);
+    margin-bottom: var(--tab-space);
+    background: var(--ground);
+    box-shadow: 0 var(--tab-space) 0 var(--ground);
+  }
+
+  .picking .ingredients-tab {
+    align-self: end;
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+  }
 }
 
 :root:has(.quiz.picking) {
-  scroll-padding-bottom: calc(11rem + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(15.5rem + env(safe-area-inset-bottom));
 }
 
 .ingredients-panel {
