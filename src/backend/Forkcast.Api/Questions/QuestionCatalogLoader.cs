@@ -27,33 +27,55 @@ public static class QuestionCatalogLoader
             : throw new InvalidDataException($"Invalid catalog in '{directory}': {string.Join(' ', errors)}");
     }
 
-    private static Question ToQuestion(string directory, CatalogDimension dimension) => new()
+    private static Question ToQuestion(string directory, CatalogDimension dimension)
     {
-        Id = dimension.Id,
-        QueryPosition = dimension.QueryPosition,
-        DropOrder = dimension.DropOrder,
-        AnyPrior = dimension.AnyPrior,
-        AlwaysAsk = dimension.AlwaysAsk,
-        MatchIngredients = dimension.MatchIngredients,
-        Options = [.. GetOptionFiles(directory, dimension.Id).SelectMany(ReadList<AnswerOption>)],
-    };
+        var folder = Path.Combine(directory, dimension.Id);
+        var isGrouped = Directory.Exists(folder);
+        List<OptionGroup> groups = isGrouped ? ReadGroups(folder) : [];
 
-    private static IEnumerable<string> GetOptionFiles(string directory, string dimensionId)
-    {
-        var folder = Path.Combine(directory, dimensionId);
-
-        return Directory.Exists(folder)
-            ? Directory.EnumerateFiles(folder, "*.json", new EnumerationOptions()).Order(StringComparer.Ordinal)
-            : [Path.Combine(directory, $"{dimensionId}.json")];
+        return new Question
+        {
+            Id = dimension.Id,
+            QueryPosition = dimension.QueryPosition,
+            DropOrder = dimension.DropOrder,
+            AnyPrior = dimension.AnyPrior,
+            AlwaysAsk = dimension.AlwaysAsk,
+            MatchIngredients = dimension.MatchIngredients,
+            Groups = groups,
+            Options = isGrouped
+                ? [.. groups.SelectMany(g => g.Options)]
+                : ReadList<AnswerOption>(Path.Combine(directory, $"{dimension.Id}.json")),
+        };
     }
 
-    private static List<T> ReadList<T>(string path)
+    private static List<OptionGroup> ReadGroups(string folder) =>
+        [.. Directory.EnumerateFiles(folder, "*.json", new EnumerationOptions())
+            .Order(StringComparer.Ordinal)
+            .Select(ReadGroup)];
+
+    private static OptionGroup ReadGroup(string path)
+    {
+        var group = Read<CatalogGroup>(path);
+
+        return new OptionGroup
+        {
+            Id = Path.GetFileNameWithoutExtension(path),
+            Label = group.Label,
+            Text = group.Text,
+            Options = group.Options,
+        };
+    }
+
+    private static List<T> ReadList<T>(string path) => Read<List<T>>(path);
+
+    private static T Read<T>(string path)
+        where T : class
     {
         using var stream = File.OpenRead(path);
 
         try
         {
-            return JsonSerializer.Deserialize<List<T>>(stream, JsonOptions)
+            return JsonSerializer.Deserialize<T>(stream, JsonOptions)
                 ?? throw new InvalidDataException($"Invalid catalog file '{path}': it is null.");
         }
         catch (JsonException exception)

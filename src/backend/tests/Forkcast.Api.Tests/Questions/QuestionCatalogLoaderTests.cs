@@ -13,6 +13,10 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
         [{ "id": "x", "label": "X", "terms": ["x"] }]
         """;
 
+    private const string Group = $$"""
+        { "label": "G", "options": {{Options}} }
+        """;
+
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("forkcast-catalog-tests-");
 
     public void Dispose() => _directory.Delete(recursive: true);
@@ -45,7 +49,47 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
         var catalog = QuestionCatalogLoader.Load(_directory.FullName);
 
         // Assert
-        Assert.Equal(["x"], Assert.Single(Assert.Single(catalog.Questions).Options).Terms);
+        var question = Assert.Single(catalog.Questions);
+        Assert.Equal(["x"], Assert.Single(question.Options).Terms);
+        Assert.Empty(question.Groups);
+    }
+
+    [Fact]
+    public void Load_DimensionFolder_ReturnsGroupsNamedAfterItsFiles()
+    {
+        // Arrange
+        WriteCatalog();
+        Write("main/legumes.json", """
+            { "label": "Legumes", "text": "Any legumes?", "options": [{ "id": "x", "label": "X", "terms": ["x"] }] }
+            """);
+        Write("main/soy.json", Group.Replace("\"x\"", "\"y\""));
+
+        // Act
+        var catalog = QuestionCatalogLoader.Load(_directory.FullName);
+
+        // Assert
+        var groups = Assert.Single(catalog.Questions).Groups;
+        Assert.Equal(["legumes", "soy"], groups.Select(g => g.Id));
+        Assert.Equal(["Legumes", "G"], groups.Select(g => g.Label));
+        Assert.Equal(["Any legumes?", null], groups.Select(g => g.Text));
+        Assert.Equal(["x", "y"], groups.SelectMany(g => g.Options).Select(o => o.Id));
+    }
+
+    [Theory]
+    [InlineData("\"label\": \"G\", ", "", "label")]
+    [InlineData("\"label\": \"G\"", "\"label\": null", "label")]
+    [InlineData("\"label\": \"G\"", "\"label\": \" \"", "main/a")]
+    public void Load_GroupWithoutLabel_ThrowsNamingTheGroup(string original, string replacement, string detail)
+    {
+        // Arrange
+        WriteCatalog();
+        Write("main/a.json", Group.Replace(original, replacement));
+
+        // Act
+        var error = LoadError();
+
+        // Assert
+        Assert.Contains(detail, error);
     }
 
     [Fact]
@@ -53,9 +97,9 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
     {
         // Arrange
         WriteCatalog();
-        Write("main/c.json", Options.Replace("\"x\"", "\"third\""));
-        Write("main/a.json", Options.Replace("\"x\"", "\"first\""));
-        Write("main/b.json", Options.Replace("\"x\"", "\"second\""));
+        Write("main/c.json", Group.Replace("\"x\"", "\"third\""));
+        Write("main/a.json", Group.Replace("\"x\"", "\"first\""));
+        Write("main/b.json", Group.Replace("\"x\"", "\"second\""));
 
         // Act
         var catalog = QuestionCatalogLoader.Load(_directory.FullName);
@@ -109,7 +153,7 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
     {
         // Arrange
         WriteCatalog();
-        Write("main/a.json", Options);
+        Write("main/a.json", Group);
         Write("main.json", "not json");
         Write("extra.json", "not json");
         Write("mian/a.json", "not json");
@@ -196,8 +240,8 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
     {
         // Arrange
         WriteCatalog();
-        Write("main/a.json", Options);
-        Write("main/b.json", Options);
+        Write("main/a.json", Group);
+        Write("main/b.json", Group);
 
         // Act
         var error = LoadError();

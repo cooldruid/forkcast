@@ -6,6 +6,7 @@ public sealed record Question
     public required int QueryPosition { get; init; }
     public required int DropOrder { get; init; }
     public required IReadOnlyList<AnswerOption> Options { get; init; }
+    public IReadOnlyList<OptionGroup> Groups { get; init; } = [];
     public double? AnyPrior { get; init; }
     public bool AlwaysAsk { get; init; }
     public bool MatchIngredients { get; init; }

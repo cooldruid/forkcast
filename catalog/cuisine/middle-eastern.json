@@ -1,0 +1,13 @@
+{
+  "label": "Middle Eastern",
+  "text": "Middle Eastern?",
+  "options": [
+    {
+      "id": "middleeastern",
+      "label": "Middle Eastern",
+      "text": "Middle Eastern?",
+      "terms": ["middle eastern"],
+      "traits": { "spicy": 0.4, "handheld": 0.7, "fresh": 0.8 }
+    }
+  ]
+}

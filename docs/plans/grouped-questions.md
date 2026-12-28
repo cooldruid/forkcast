@@ -26,7 +26,7 @@ This makes room for hundreds of options. **Out of scope:** adding those options 
 | 4 | What you tap counts as a yes (×3), what you leave untapped as a no (0) | Same rules as today, only faster |
 | 5 | With nothing tapped, the screen offers **Any of these** (all count as a yes) and **None of these** (all count as a no) | You don't have to choose |
 | 6 | A no to a group, or leaving a tile untapped, means it isn't searched. Recipes that mention it are **not** thrown out. A no to a single option still does that, as today | Tapping lentils but not chickpeas shouldn't remove a lentil and chickpea soup |
-| 7 | A group question counts as one question in the existing rules (5 more after the first yes, 40 at most). The tile screen doesn't count towards the 5 | No new settings to tune |
+| 7 | A group question counts as one question in the existing rules (5 more after the first yes, 40 at most). The tile screen counts towards the 40 but not the 5 | No new settings to tune |
 | 8 | The tile screen shows the whole group and scrolls if needed. The README advises about 10 to 25 options per group | No paging to build |
 
 ## Does it save questions?
@@ -46,7 +46,7 @@ So with today's options the quiz isn't shorter, but it finds more. It stays abou
 
 Backend tests: `dotnet test` in `src/backend`. Frontend: `npm run lint`, `npm test` and `npm run build` in `src/frontend`. Tests use their own catalogs. Keep validation and tests proportionate. No new packages.
 
-### Phase 1: groups in the catalog
+### Phase 1: groups in the catalog ✓
 
 **Files:** new `Questions/OptionGroup.cs`, `Questions/Question.cs`, `Questions/QuestionCatalog.cs` (Domain); new `Questions/CatalogGroup.cs`, `Questions/QuestionCatalogLoader.cs` (Api); `catalog/main/*.json`; `catalog/cuisine.json` becomes `catalog/cuisine/`; `catalog/README.md`; tests next to the existing ones.
 
@@ -81,7 +81,7 @@ public sealed record OptionGroup
 
 **Migration:** none, nothing is stored.
 **Tests:** a folder gives groups named after its files; a single file gives none; a group without a label stops the app.
-**Done when:** all tests pass and the quiz behaves exactly as before.
+**Done when:** all tests pass and the quiz behaves as before. Cuisines now load in file order, so ties and random picks between them can turn out differently, with the same odds.
 
 ### Phase 2: asking and answering (Domain)
 
@@ -109,6 +109,7 @@ var isYes = tiles is null
 - **Order:** a group with a yes and no tile answer yet gets its tile screen next, before any other rule.
 - **Which group:** the average probability of its askable options, so a big group doesn't win by size.
 - **Progress:** before the first yes, `0.5 × asked / (asked + still askable)`, counted in questions instead of options.
+- A group waiting for its tile screen counts as asked but not yet as a yes, so the fork never moves back after **None of these**. The 40 limit doesn't cut off that tile screen.
 - Picks that are all unknown or no longer askable count as nothing tapped from the group (no yes), not as "any of these".
 
 **Tests:** a no leaves the whole group unasked and unsearched; picks count as yes and the rest as no; any and none; one option left is asked directly; a vegan isn't asked about a group with nothing for them; the tile screen comes right after the yes; recipes naming an untapped option stay; dimensions without groups behave as before.

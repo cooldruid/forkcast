@@ -499,7 +499,7 @@ use cases (next question, get a batch) and the `IRecipeSource` port are still in
 
 - `CatalogPath`: the catalog directory, relative to the built app's directory. Default `catalog`, where the build copies the
   repo's `catalog/` to. It holds the dimensions (`anyPrior`, `alwaysAsk`, `matchIngredients`, `queryPosition`, `dropOrder`),
-  their options (terms, priors, traits, `notFor`) and the trait questions; see [catalog/README.md](../catalog/README.md)
+  their options (terms, priors, traits, `notFor`) and option groups, and the trait questions; see [catalog/README.md](../catalog/README.md)
 - User settings (diet, base search terms, Mealie connection) are not configuration: they are changed in the app (§6.2)
 - `Settings:Path`: the settings file. Default `data/settings.json` under the content root; `/data/settings.json` in the
   Docker image
