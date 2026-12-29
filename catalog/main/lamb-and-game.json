@@ -26,7 +26,7 @@
     {
       "id": "goat",
       "label": "Goat",
-      "terms": ["goat curry", "goat stew", "goat meat"],
+      "terms": ["goat meat", "goat curry", "goat stew"],
       "traits": { "creamy": 0.3, "comfort": 0.8, "light": 0.2, "crispy": 0.1, "smoky": 0.5, "adventurous": 1 },
       "notFor": ["pescatarian", "vegetarian", "vegan"]
     }

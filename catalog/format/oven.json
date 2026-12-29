@@ -40,7 +40,8 @@
       "label": "Quiche or tart",
       "terms": ["quiche", "savory tart", "galette"],
       "traits": { "warm": 0.7, "light": 0.4, "handheld": 0.6, "fresh": 0.2, "creamy": 0.7, "comfort": 0.7, "crispy": 0.7, "saucy": 0.1 },
-      "goesWith": ["mediterranean", "western-european", "north-american"]
+      "goesWith": ["mediterranean", "western-european", "north-american"],
+      "notFor": ["vegan"]
     },
     {
       "id": "stuffed",

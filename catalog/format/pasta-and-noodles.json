@@ -28,7 +28,8 @@
       "label": "Mac and cheese",
       "terms": ["mac and cheese"],
       "traits": { "warm": 1, "light": 0.0, "handheld": 0.0, "fresh": 0.0, "creamy": 1, "comfort": 1, "crispy": 0.4, "saucy": 0.8 },
-      "goesWith": ["north-american", "western-european"]
+      "goesWith": ["north-american", "western-european"],
+      "notFor": ["vegan"]
     },
     {
       "id": "noodles",

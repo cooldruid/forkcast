@@ -35,7 +35,7 @@
       "id": "chili",
       "label": "Chili",
       "text": "A bowl of chili?",
-      "terms": ["chili con carne", "chili sin carne", "bean chili"],
+      "terms": ["chili", "chili con carne", "chili sin carne", "bean chili"],
       "traits": { "warm": 1, "light": 0.2, "handheld": 0.0, "fresh": 0.1, "creamy": 0.3, "comfort": 0.9, "spicy": 0.8, "crispy": 0.0, "saucy": 0.8, "smoky": 0.6 },
       "goesWith": ["latin-american", "north-american"]
     }

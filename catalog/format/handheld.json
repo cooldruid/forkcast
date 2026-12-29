@@ -41,7 +41,8 @@
       "label": "Quesadilla",
       "terms": ["quesadilla"],
       "traits": { "warm": 0.9, "light": 0.2, "handheld": 1, "fresh": 0.2, "creamy": 0.8, "comfort": 0.8, "spicy": 0.4, "crispy": 0.8, "saucy": 0.2 },
-      "goesWith": ["latin-american", "north-american"]
+      "goesWith": ["latin-american", "north-american"],
+      "notFor": ["vegan"]
     },
     {
       "id": "flatbread",
