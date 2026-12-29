@@ -113,9 +113,26 @@ The mood questions.
 | `text` | yes | The question to ask |
 | `trait` | yes | The trait it asks about. At least one option must have it |
 
+## avoid.json
+
+Lets someone avoid a whole kind of ingredient. Each entry is a word someone may type under the avoided ingredients and
+the other words it also covers, which don't have to be options:
+
+```json
+"poultry": ["chicken", "turkey", "duck"]
+```
+
+The typed word is looked up ignoring case and singular or plural, and still matches as it does without an entry. The
+covered words match whole words, singular or plural (words of 4 letters or more also match longer words that start with
+them), in option terms and in a recipe's title and ingredients. A covered word that is part of a wanted ingredient is left out, so wanting salmon and avoiding fish keeps salmon. An entry doesn't pull in another entry, so `meat` lists
+all its words itself.
+
+This is no guarantee and not meant for allergies: only the listed words are covered, and a recipe can contain an
+ingredient without naming it.
+
 ## Which files are read
 
-- `dimensions.json` and `traits.json`.
+- `dimensions.json`, `traits.json` and `avoid.json`.
 - A dimension's options come from every `.json` file directly in the folder `<id>/` if that folder exists, each file a
   group, otherwise from the list in `<id>.json`.
 - A missing file, invalid JSON or a missing required field stops the app, and the error names the file.

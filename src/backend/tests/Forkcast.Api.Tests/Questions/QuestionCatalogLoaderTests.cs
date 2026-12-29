@@ -32,6 +32,7 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
     {
         Write("dimensions.json", dimensions);
         Write("traits.json", traits);
+        Write("avoid.json", "{}");
     }
 
     private string LoadError() =>
@@ -52,6 +53,23 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
         var question = Assert.Single(catalog.Questions);
         Assert.Equal(["x"], Assert.Single(question.Options).Terms);
         Assert.Empty(question.Groups);
+    }
+
+    [Fact]
+    public void Load_AvoidFile_ReturnsCoveredWordsByTypedWord()
+    {
+        // Arrange
+        WriteCatalog();
+        Write("main.json", Options);
+        Write("avoid.json", """{ "fish": ["salmon", "tuna"] }""");
+
+        // Act
+        var catalog = QuestionCatalogLoader.Load(_directory.FullName);
+
+        // Assert
+        var kind = Assert.Single(catalog.AlsoAvoided);
+        Assert.Equal("fish", kind.Key);
+        Assert.Equal(["salmon", "tuna"], kind.Value);
     }
 
     [Fact]

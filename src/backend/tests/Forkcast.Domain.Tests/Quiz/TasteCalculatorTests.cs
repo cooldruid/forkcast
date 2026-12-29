@@ -233,6 +233,64 @@ public class TasteCalculatorTests
         AssertWeights(Normalized(0, 1, 1), belief["main"].Weights);
     }
 
+    [Theory]
+    [InlineData("fish")]
+    [InlineData("Fishes")]
+    public void Calculate_AvoidedKind_ZeroesCoveredOptions(string typed)
+    {
+        // Arrange
+        var catalog = new QuestionCatalog
+        {
+            Questions =
+            [
+                new Question
+                {
+                    Id = "main",
+                    QueryPosition = 1,
+                    DropOrder = 1,
+                    Options = [TestQuiz.Option("salmon"), TestQuiz.Option("lentils")],
+                },
+            ],
+            AlsoAvoided = new Dictionary<string, IReadOnlyList<string>> { ["fish"] = ["salmon"] },
+        };
+        var calculator = TestQuiz.CreateTasteCalculator(catalog: catalog);
+        var evidence = new Evidence { NegativeIngredients = [typed] };
+
+        // Act
+        var belief = calculator.Calculate(evidence);
+
+        // Assert
+        AssertWeights([0, 1], belief["main"].Weights);
+    }
+
+    [Fact]
+    public void Calculate_WantedIngredientOfAvoidedKind_BoostsItAndZeroesTheRest()
+    {
+        // Arrange
+        var catalog = new QuestionCatalog
+        {
+            Questions =
+            [
+                new Question
+                {
+                    Id = "main",
+                    QueryPosition = 1,
+                    DropOrder = 1,
+                    Options = [TestQuiz.Option("salmon"), TestQuiz.Option("tuna"), TestQuiz.Option("lentils")],
+                },
+            ],
+            AlsoAvoided = new Dictionary<string, IReadOnlyList<string>> { ["fish"] = ["salmon", "tuna"] },
+        };
+        var calculator = TestQuiz.CreateTasteCalculator(catalog: catalog);
+        var evidence = new Evidence { PositiveIngredients = ["smoked salmon"], NegativeIngredients = ["fish"] };
+
+        // Act
+        var belief = calculator.Calculate(evidence);
+
+        // Assert
+        AssertWeights(Normalized(3, 0, 1), belief["main"].Weights);
+    }
+
     [Fact]
     public void Calculate_WantedIngredient_BoostsMatchingOptions()
     {

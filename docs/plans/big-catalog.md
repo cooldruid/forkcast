@@ -62,7 +62,7 @@ eligible = fitting.Count > 0 ? fitting : eligible;
 **Tests:** a format with `goesWith` isn't paired with another group's cuisine; without the field it pairs with anything; if nothing fits, searches are still made; an unknown name is ignored; a liked option that fits no other like is still searched, without the one it clashes with; the loader reads the field.
 **Done when:** all tests pass, and a quiz with likes from several cuisines gives six searches without mismatched pairs.
 
-### Phase 3: avoiding a whole kind
+### Phase 3: avoiding a whole kind ✓
 
 **Files:** new `catalog/avoid.json`; the catalog and its loader; one new type in the Domain, used by `TasteCalculator` and `CandidateValidator`; `catalog/README.md`; `docs/DESIGN.md` §4.5 and §5.3; tests next to the existing ones.
 
@@ -77,10 +77,11 @@ eligible = fitting.Count > 0 ? fitting : eligible;
 
 - The typed word is looked up ignoring case and singular or plural.
 - What the user typed keeps matching exactly as today. The covered words match as whole words, singular or plural, so avoiding pork doesn't throw out a hamburger because of "ham".
+- A specific wish wins over an avoided kind (added after the first review): wanting salmon and avoiding fish keeps salmon and leaves out the rest. Without this, no recipes were found at all.
 - The file is read like the other catalog files: missing or broken stops the app, and nothing else is checked.
 - The docs say that this is no guarantee and not meant for allergies.
 
-**Tests:** avoiding fish leaves out a salmon option and a recipe with salmon in its ingredients; "ham" from pork doesn't match "hamburger"; singular and plural both work; a word that isn't in the file behaves as today.
+**Tests:** avoiding fish leaves out a salmon option and a recipe with salmon in its ingredients; "ham" from pork doesn't match "hamburger"; singular and plural both work; a wanted salmon survives avoiding fish, in the questions and in the recipes; a word that isn't in the file behaves as today.
 **Done when:** all tests pass.
 
 ### Phase 4: phone tiles, docs and rebuild · checkpoint

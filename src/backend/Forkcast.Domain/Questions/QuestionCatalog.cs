@@ -4,6 +4,8 @@ public sealed record QuestionCatalog
 {
     public required IReadOnlyList<Question> Questions { get; init; }
     public IReadOnlyList<TraitQuestion> TraitQuestions { get; init; } = [];
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> AlsoAvoided { get; init; } =
+        new Dictionary<string, IReadOnlyList<string>>();
 
     public IEnumerable<OptionQuestion> GetOptionQuestions() =>
         Questions.SelectMany(q => q.Options.Select(o => new OptionQuestion(q, o)));

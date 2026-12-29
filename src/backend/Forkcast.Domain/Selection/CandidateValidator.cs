@@ -31,12 +31,7 @@ public sealed class CandidateValidator(QuestionCatalog catalog)
             return $"Is a \"{rejected.Label}\" recipe, which was answered no.";
         }
 
-        if (GetUnwantedIngredient(candidate, answers) is { } unwanted)
-        {
-            return $"Mentions avoided ingredient \"{unwanted}\".";
-        }
-
-        return null;
+        return GetAvoidedReason(candidate, answers);
     }
 
     private static List<string>? GetMissingTerms(
@@ -74,11 +69,7 @@ public sealed class CandidateValidator(QuestionCatalog catalog)
             .FirstOrDefault(o => o.Terms.Any(candidate.Describes));
     }
 
-    private static string? GetUnwantedIngredient(Candidate candidate, Answers answers)
-    {
-        string[] texts = [candidate.Title, .. candidate.Ingredients ?? []];
-
-        return answers.NegativeIngredients.FirstOrDefault(unwanted =>
-            texts.Any(text => TextMatcher.ContainsSubstring(text, unwanted)));
-    }
+    private string? GetAvoidedReason(Candidate candidate, Answers answers) =>
+        new AvoidedIngredients(catalog, answers.NegativeIngredients, answers.GetWantedIngredients())
+            .FindReason([candidate.Title, .. candidate.Ingredients ?? []]);
 }

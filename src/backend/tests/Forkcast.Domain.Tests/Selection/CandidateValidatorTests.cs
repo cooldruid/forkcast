@@ -336,6 +336,57 @@ public class CandidateValidatorTests
     }
 
     [Theory]
+    [InlineData("fish", "2 salmon fillets", "Mentions \"salmon\", covered by avoided ingredient \"fish\".")]
+    [InlineData("Pork", "100 g diced ham", "Mentions \"ham\", covered by avoided ingredient \"Pork\".")]
+    [InlineData("pork", "4 sausages", "Mentions \"sausage\", covered by avoided ingredient \"pork\".")]
+    [InlineData("nut", "a handful of cashews", "Mentions \"cashew\", covered by avoided ingredient \"nut\".")]
+    [InlineData("pork", "2 hamburger buns", null)]
+    [InlineData("lentil", "2 salmon fillets", null)]
+    public void GetRejection_AvoidedKind_RejectsCoveredWholeWords(string typed, string ingredient, string? expected)
+    {
+        // Arrange
+        var validator = new CandidateValidator(new QuestionCatalog
+        {
+            Questions = [],
+            AlsoAvoided = new Dictionary<string, IReadOnlyList<string>>
+            {
+                ["fish"] = ["salmon"],
+                ["pork"] = ["ham", "sausage"],
+                ["nuts"] = ["cashew"],
+            },
+        });
+        var candidate = Candidates.Create("Dinner") with { Ingredients = [ingredient] };
+        var answers = new Answers { NegativeIngredients = [typed] };
+
+        // Act
+        var rejection = validator.GetRejection(candidate, answers);
+
+        // Assert
+        Assert.Equal(expected, rejection);
+    }
+
+    [Theory]
+    [InlineData("2 salmon fillets", null)]
+    [InlineData("1 tin of tuna", "Mentions \"tuna\", covered by avoided ingredient \"fish\".")]
+    public void GetRejection_WantedIngredientOfAvoidedKind_RejectsOnlyTheRest(string ingredient, string? expected)
+    {
+        // Arrange
+        var validator = new CandidateValidator(new QuestionCatalog
+        {
+            Questions = [],
+            AlsoAvoided = new Dictionary<string, IReadOnlyList<string>> { ["fish"] = ["salmon", "tuna"] },
+        });
+        var candidate = Candidates.Create("Salmon Dinner") with { Ingredients = [ingredient] };
+        var answers = new Answers { PositiveIngredients = ["salmon"], NegativeIngredients = ["fish"] };
+
+        // Act
+        var rejection = validator.GetRejection(candidate, answers);
+
+        // Assert
+        Assert.Equal(expected, rejection);
+    }
+
+    [Theory]
     [InlineData("Chickpea and lentils stew")]
     [InlineData("Lentil stew with chickpeas and shrimp")]
     public void IsValid_RecipeNamingAnUntappedOptionOrRefusedGroup_Stays(string title)

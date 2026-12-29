@@ -10,8 +10,9 @@ public sealed class TasteCalculator(QuestionCatalog catalog, QuizOptions options
     {
         ArgumentNullException.ThrowIfNull(evidence);
 
-        var unwanted = TextNormalizer.NormalizeAll(evidence.NegativeIngredients);
         var wanted = evidence.GetWantedIngredients();
+        var unwanted = new AvoidedIngredients(
+            catalog, TextNormalizer.NormalizeAll(evidence.NegativeIngredients), wanted);
         var answers = AnswerExpander.Expand(catalog, evidence.Answers);
         var dimensions = new Dictionary<string, DimensionBelief>();
 
@@ -27,7 +28,7 @@ public sealed class TasteCalculator(QuestionCatalog catalog, QuizOptions options
         Question question,
         Evidence evidence,
         IReadOnlyList<QuizAnswer> answers,
-        IReadOnlyList<string> unwanted,
+        AvoidedIngredients unwanted,
         IReadOnlyList<string> wanted)
     {
         var values = GetValues(question);
@@ -40,7 +41,7 @@ public sealed class TasteCalculator(QuestionCatalog catalog, QuizOptions options
                 continue;
             }
 
-            if (option.MatchesAny(unwanted) || (evidence.Diet is { } diet && option.NotFor.Contains(diet)))
+            if (unwanted.Excludes(option) || (evidence.Diet is { } diet && option.NotFor.Contains(diet)))
             {
                 weights[i] = 0;
             }

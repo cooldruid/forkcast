@@ -214,7 +214,9 @@ evidence**: they shift probabilities toward concrete options and never put their
 
 - **Diet:** options that list the saved diet in `notFor` get weight 0, so they are never asked about or searched.
   Recipes themselves are **not** checked against the diet (§5.3).
-- **Avoided ingredients:** options whose term matches an avoided ingredient get weight 0.
+- **Avoided ingredients:** options whose term matches an avoided ingredient get weight 0. An avoided kind, such as
+  "fish" or "nuts", also covers the words listed for it in `catalog/avoid.json`, except those in a wanted ingredient;
+  this is no guarantee and not meant for allergies.
 - **Wanted ingredients:** options whose term matches a wanted ingredient are multiplied by `Quiz:IngredientBoost`.
   Wanted ingredients are also added to queries (≤2 per query).
 - **Swipe feedback:** a card carries the options its recipe names (§5.4). For each, its weight in its own list is
@@ -313,7 +315,7 @@ mexican or beans, not to every query of the batch. A candidate must pass all app
 2. **Mentions a key term:** title fuzzy-matches at least one key query term, or `recipeCuisine` / `recipeCategory` / `keywords` contain it. Key terms are all terms of the query's selected options plus the wanted ingredients, without the base terms (§5.1) and time terms; a wanted ingredient may also match `ingredients`. Matching ignores case, accents and plurals and allows word prefixes ("stew" matches "stewed"). No key terms → allow.
 3. **Time:** if `total_time` is present and the query includes a time option, it must not exceed the option's `maxMinutes`. Missing time → allow.
 4. **Rejected options:** reject if the title, `recipeCuisine`, `recipeCategory` or `keywords` match any term of an option answered no on its own (time options excluded; a no to a group or an untapped tile doesn't count, §4.3), so an option lists its synonyms ("chowder", "ramen" for soup).
-5. **Negative ingredients:** reject if any negative term substring-matches the title or `ingredients`. Missing ingredients → check the title only (and accept the risk). This is a *preference* filter, not an allergy-safety guarantee — the UI should not imply otherwise.
+5. **Negative ingredients:** reject if any negative term substring-matches the title or `ingredients`. Missing ingredients → check the title only (and accept the risk). The words `catalog/avoid.json` lists for an avoided kind (§4.5) are rejected too, matched as whole words, singular or plural; the list is incomplete by nature, so it is no guarantee. This is a *preference* filter, not an allergy-safety guarantee — the UI should not imply otherwise.
 6. **Dedupe** (after ranking, so the best-ranked copy wins) by URL (ignoring scheme, `www.`, fragment, trailing slash, `utm_*`) and normalized title; exclude URLs already seen this session.
 
 A candidate without a `query` (a future non-web source) is checked against the answers of the best planned query.
