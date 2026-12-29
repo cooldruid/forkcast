@@ -4,42 +4,81 @@ Don't know what to cook? Answer a few quick questions, swipe through real recipe
 
 ## Run it with Docker
 
-You need [Docker](https://docs.docker.com/get-docker/) with Compose.
+You need [Docker](https://docs.docker.com/get-docker/) with Compose 2.23.1 or newer, on a 64-bit Intel or AMD machine. You
+don't need this repository.
 
-```sh
-git clone https://github.com/cooldruid/forkcast.git
-cd forkcast
-docker compose up -d --build
-```
+1. Create an empty folder with a file called `docker-compose.yml`:
 
-Then open <http://localhost:8090>. The first build takes a few minutes.
+   ```yaml
+   services:
+     forkcast:
+       image: cooldruid12/forkcast:edge
+       environment:
+         Search__BaseUrl: http://searxng:8080/
+       volumes:
+         - forkcast-data:/data
+       ports:
+         - "8090:8080"
+       depends_on:
+         - searxng
+       restart: unless-stopped
+
+     searxng:
+       image: searxng/searxng:2026.12.1-21ec6283b
+       environment:
+         SEARXNG_SECRET: change-me
+       configs:
+         - source: searxng
+           target: /etc/searxng/settings.yml
+       restart: unless-stopped
+
+   volumes:
+     forkcast-data:
+
+   configs:
+     searxng:
+       content: |
+         use_default_settings: true
+         server:
+           limiter: false
+         search:
+           formats: [html, json]
+         engines:
+           - name: yahoo
+             disabled: false
+           - name: mwmbl
+             disabled: false
+   ```
+
+2. Replace `change-me` with a random text of your own, for example from `openssl rand -hex 32`.
+3. Run `docker compose up -d` in that folder and open <http://localhost:8090>.
 
 This starts two containers: Forkcast itself, and [SearXNG](https://docs.searxng.org/), the search engine it uses to find
 recipes.
 
 | Task | Command |
 |---|---|
-| Update | `git pull && docker compose up -d --build` |
+| Update | `docker compose pull && docker compose up -d` |
 | See the logs | `docker compose logs -f forkcast` |
 | Stop | `docker compose down` |
 
+The `edge` image is the latest version of the `main` branch. To stay on one version, use a `sha-…` tag from
+[Docker Hub](https://hub.docker.com/r/cooldruid12/forkcast/tags).
+
 Your settings are kept in a Docker volume. `docker compose down -v` deletes them.
 
-## Configuration
+## Settings
 
-Optional. Put these in a `.env` file next to `docker-compose.yml`:
-
-| Variable | Default | What it does |
-|---|---|---|
-| `FORKCAST_PORT` | `8090` | The port of the app |
-| `SEARXNG_PORT` | `8091` | The port of SearXNG, only reachable from the same computer |
-| `SEARXNG_SECRET` | a fixed value | SearXNG's secret key. Set your own, for example with `openssl rand -hex 32` |
-
-To hide the debug panel, set `DebugMode` to `"false"` in `docker-compose.yml`.
-
-Your diet, words to add to every search and the connection to [Mealie](https://mealie.io/) are set in the app's own
-settings. If Mealie runs in Docker on the same machine, see
+Your diet, words to add to every search and the connection to [Mealie](https://mealie.io/) are set in the app itself. If
+Mealie runs in Docker on the same machine, see
 [how to connect the two](docs/DESIGN.md#7-tech-stack--deployment).
+
+To use another port, change `8090` in `docker-compose.yml`. To see how the app picks its questions and searches, add
+`DebugMode: "true"` under `environment` of `forkcast`.
+
+## Build it from the source
+
+Clone this repository and run `docker compose up -d --build` in it.
 
 ## Good to know
 
