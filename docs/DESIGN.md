@@ -11,7 +11,7 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
 ## 2. Goals / Non-goals
 
 **Goals**
-- Simple decision flow: short answers, mostly one tap (about 25 with today's options, at most 40) → several queries → a short deck of real recipes.
+- Simple decision flow: short answers, mostly one tap (about 32 to 36 on average, at most 41) → several queries → a short deck of real recipes.
 - Adaptive questions: the quiz asks about each part of a meal until something there gets a yes, then asks a few more.
 - "Skip to results" at any point, including before the first question.
 - Swipes teach the app within the session: "More like this" follows what was liked.
@@ -152,7 +152,7 @@ evidence**: they shift probabilities toward concrete options and never put their
 
 - An option can be asked on its own as a yes/no question ("Indian?", "Tofu?", "In a hurry?"), with the option's `text`
   (default: its label plus "?"). The question id is `<dimension>:<option>`.
-- The options of a dimension can be split into **groups** (legumes, seafood, Asian). A group is asked first
+- The options of a dimension can be split into **groups** (Legumes, Fish, East Asian). A group is asked first
   (`<dimension>/<group>`, "Legumes?"), and after a yes its **tile screen** (`<dimension>/<group>/options`) offers all
   its options at once. A group with only one option left to ask, because of the diet or avoided ingredients or because
   it only has one, is asked as that option; with none left it isn't asked.
@@ -175,8 +175,8 @@ evidence**: they shift probabilities toward concrete options and never put their
   `{ questionId, value }`, where a tile screen's may also carry `picks`, a list of option ids (at most 200 of 100
   characters). `/api/batch` takes the same answers.
 - A **yes** raises only the chosen option: it is multiplied by `Quiz:OptionYesBoost` (3) and the other values of its
-  dimension keep their weight, because liking chickpeas says nothing about tofu. With 16 ingredients and "any", one yes moves
-  that ingredient from 1/17 to 3/19 and each other value to 1/19. A **no** is hard (`Quiz:OptionNoNoise`, 0): the option
+  dimension keep their weight, because liking chickpeas says nothing about tofu. With 102 ingredients and "any", one yes moves
+  that ingredient from 1/103 to 3/105 and each other value to 1/105. A **no** is hard (`Quiz:OptionNoNoise`, 0): the option
   drops to 0, and recipes whose title or metadata match its terms are rejected (§5.3).
 - Time options are filters: yes and no are both strict, and no does not reject recipes.
 - A dimension marked `alwaysAsk` (time) is asked once before the quiz ends, even if it would otherwise stop.
@@ -201,11 +201,12 @@ evidence**: they shift probabilities toward concrete options and never put their
   is stable. Without a seed the best question is always picked.
 - Order of checks before each question:
   1. An unasked `alwaysAsk` dimension is asked now if only enough room is left for it within `Quiz:MaxQuestions`.
-  2. `MaxQuestions` (40) answers given → stop (`maxQuestions`). It is a safety net: today's options never reach it.
+  2. `MaxQuestions` (40) answers given → stop (`maxQuestions`). It is a safety net that some quizzes reach, see below. If the
+     40th answer is a tile screen, an unasked `alwaysAsk` dimension is still asked, as the 41st.
   3. A dimension is unsettled → trait, group or option question as above.
   4. Otherwise ask an unasked `alwaysAsk` dimension, else stop (`settled`).
-- With today's options, a simulated user who likes 2 or 3 things in each relevance dimension, and answers "I don't
-  know" to the mood questions, gives about 25 answers, tile screens included (about 22 with a vegan diet).
+- Simulated quizzes average about 32 to 36 answers, tile screens included, with and without a diet. Up to about 1 in 7
+  stops at `MaxQuestions`; the time question is still asked.
 - The meter shows how far the quiz has got: `progress` is the average over relevance dimensions of
   `0.5 × asked / (asked + still askable)`, counted in option and group questions, before the first yes, `0.5 + 0.5 × asked after it / QuestionsAfterYes` after it, and 1 once settled. It only moves forward,
   stays at 0.95 or less until the quiz ends, then shows 1. It has no text next to it.
@@ -251,6 +252,10 @@ evidence ──► Belief ──► QueryPlanner ──► [planned query, ...]
   with zero probability are left out and ties are broken with the seed, never config order.
 - Combine them: at most 6 × 6 × 6 = **216** combinations, however large the catalog is. Drop combinations naming fewer than
   `Quiz:MinTerms` (2) options, unless that leaves none.
+- An option may name the groups it goes with (`goesWith`, see [catalog/README.md](../catalog/README.md)), so a format
+  isn't paired with a cuisine it doesn't belong to. Only combinations that go together are kept, unless none does.
+- A liked option on the shortlist that is in none of the kept combinations is also searched without the options it
+  clashes with. These shorter searches are picked right after the best one.
 - Time is not combined: the likeliest time value joins every query; if it is "any", none does.
 - Score each combination as the product of its values' probabilities before trait answers, times each trait answer applied
   to the *mean* of the trait values its options define (0.5 if none defines the trait). A handheld Mexican sandwich then beats a handheld soup.
@@ -259,8 +264,8 @@ evidence ──► Belief ──► QueryPlanner ──► [planned query, ...]
   takes the first combination in that order after applying these preferences:
   1. It puts the fewest options over their limit. An option is in at most `Quiz:MaxQueriesPerOption` (3) of the searches,
      and "any" in one fewer per dimension. The limit gives way when nothing else is left.
-  2. While fewer than `Quiz:LikedQueries` (3) searches are picked, the best included, it combines only options you said yes
-     to, in every dimension that has a yes.
+  2. While fewer than `Quiz:LikedQueries` (3) searches are picked, the best included and the shorter ones not counted,
+     it combines only options you said yes to, in every dimension that has a yes.
   3. It names the most options with a yes that no search has yet.
 - The RNG is seeded from the client's `seed` and `round`, so a request is reproducible while each "More like this" round
   explores new combinations. With no answers this is "surprise me": varied random combinations.
@@ -554,10 +559,10 @@ use cases (next question, get a batch) and the `IRecipeSource` port are still in
 - Trait list and trait values: draft them once (an LLM may help offline), then tune by playing.
   Check that every trait question splits the options roughly in half; a trait almost everything has is a wasted question.
 - Default `Quiz:*` values, especially `QuestionsAfterYes` (higher finds more of what you like but asks more).
-- Many more options per group (the README advises about 10 to 25). With today's small groups the tile screens look sparse.
-  Is a no to a broad group too strong, since it also hides the one thing in it you like?
+- Is a no to a broad group too strong, since it also hides the one thing in it you like?
 - The best-scoring combination is always searched first, even when it includes something without a yes. Is that wanted?
-- Odd combinations ("japanese lasagna") may search badly: add a small incompatible-pairs list if they lead to bad cards.
+- `goesWith` only keeps odd format and cuisine pairs apart. Odd pairs with a main ("mussels jamaican slaw") are still
+  possible: extend it to mains if they lead to bad cards.
 - Words with two meanings ("rice" in "rice noodles") can match the wrong option in the relevance score; fix the option's `terms` if it shows up.
 - PWA / mobile-friendliness level.
 - Persist likes/history across sessions?

@@ -84,7 +84,7 @@ eligible = fitting.Count > 0 ? fitting : eligible;
 **Tests:** avoiding fish leaves out a salmon option and a recipe with salmon in its ingredients; "ham" from pork doesn't match "hamburger"; singular and plural both work; a wanted salmon survives avoiding fish, in the questions and in the recipes; a word that isn't in the file behaves as today.
 **Done when:** all tests pass.
 
-### Phase 4: phone tiles, docs and rebuild · checkpoint
+### Phase 4: phone tiles, docs and rebuild ✓ · checkpoint
 
 **Files:** `src/frontend/src/index.css`; `docs/DESIGN.md` §4 and §5.1.
 
