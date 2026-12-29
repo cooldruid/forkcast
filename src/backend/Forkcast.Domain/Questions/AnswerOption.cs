@@ -7,6 +7,7 @@ public sealed record AnswerOption
     public string? Text { get; init; }
     public required IReadOnlyList<string> Terms { get; init; }
     public IReadOnlyList<string> NotFor { get; init; } = [];
+    public IReadOnlyList<string> GoesWith { get; init; } = [];
     public int? MaxMinutes { get; init; }
     public double Prior { get; init; } = 1;
     public IReadOnlyDictionary<string, double> Traits { get; init; } = new Dictionary<string, double>();

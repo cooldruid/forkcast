@@ -65,6 +65,21 @@ pick from. A group with only one option left to ask is asked as that option.
 | `prior` | no | How likely the option is before any answer, compared with the others. A positive number, default 1 |
 | `maxMinutes` | no | Only for `time`: the longest a recipe may take. A positive whole number |
 | `notFor` | no | The diets the option doesn't fit: `pescatarian`, `vegetarian`, `vegan`. With one of them picked in the settings, the option is never asked about or searched. Any other value is ignored without an error. Default: fits every diet |
+| `goesWith` | no | Group ids the option goes with, see below. Default: goes with everything |
+
+### Goes with
+
+`goesWith` keeps odd pairs out of the searches. Gnocchi, for example, lists cuisine groups:
+
+```json
+"goesWith": ["mediterranean", "western-european", "north-american"]
+```
+
+The names are group ids, so file names in another dimension's folder. An option from that dimension is then only
+searched together with this one if its group is listed. A dimension none of the names belong to is not affected, and a
+name that matches no group is ignored without an error. A liked option that fits nothing else is still searched, without
+the words it clashes with. If no combination fits at all, they are searched together anyway. This only affects which words
+are searched together, not which questions are asked.
 
 ### Traits
 

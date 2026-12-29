@@ -1,0 +1,40 @@
+{
+  "label": "Salads",
+  "text": "A salad?",
+  "options": [
+    {
+      "id": "salad",
+      "label": "Green salad",
+      "text": "A leafy salad?",
+      "terms": ["salad"],
+      "traits": { "warm": 0.1, "light": 0.9, "handheld": 0.1, "fresh": 1, "creamy": 0.2, "comfort": 0.1, "crispy": 0.7, "saucy": 0.3 }
+    },
+    {
+      "id": "pasta-salad",
+      "label": "Pasta salad",
+      "terms": ["pasta salad"],
+      "traits": { "warm": 0.1, "light": 0.5, "handheld": 0.0, "fresh": 0.8, "creamy": 0.4, "comfort": 0.5, "crispy": 0.3, "saucy": 0.4 },
+      "goesWith": ["mediterranean", "western-european", "north-american"]
+    },
+    {
+      "id": "potato-salad",
+      "label": "Potato salad",
+      "terms": ["potato salad"],
+      "traits": { "warm": 0.2, "light": 0.3, "handheld": 0.0, "fresh": 0.5, "creamy": 0.8, "comfort": 0.7, "crispy": 0.2, "saucy": 0.5 },
+      "goesWith": ["western-european", "eastern-european", "north-american", "mediterranean"]
+    },
+    {
+      "id": "grain-salad",
+      "label": "Grain salad",
+      "terms": ["quinoa salad", "couscous salad", "bulgur salad", "tabbouleh"],
+      "traits": { "warm": 0.2, "light": 0.8, "handheld": 0.0, "fresh": 0.9, "creamy": 0.1, "comfort": 0.2, "crispy": 0.4, "saucy": 0.2 },
+      "goesWith": ["middle-eastern", "mediterranean", "african", "latin-american"]
+    },
+    {
+      "id": "slaw",
+      "label": "Slaw",
+      "terms": ["slaw", "coleslaw"],
+      "traits": { "warm": 0.0, "light": 0.8, "handheld": 0.1, "fresh": 1, "creamy": 0.4, "comfort": 0.2, "crispy": 1, "saucy": 0.4 }
+    }
+  ]
+}

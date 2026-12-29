@@ -118,7 +118,7 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
             """[{ "id": "main", "queryPosition": 1, "dropOrder": 1, "anyPrior": 2, "alwaysAsk": true, "matchIngredients": true }]""",
             """[{ "id": "warm", "text": "Warm?", "trait": "warm" }]""");
         Write("main.json", """
-            [{ "id": "x", "label": "X", "text": "Ex?", "terms": ["x"], "prior": 0.5, "maxMinutes": 20, "traits": { "warm": 0.9 } }]
+            [{ "id": "x", "label": "X", "text": "Ex?", "terms": ["x"], "prior": 0.5, "maxMinutes": 20, "traits": { "warm": 0.9 }, "goesWith": ["g"] }]
             """);
 
         // Act
@@ -134,6 +134,7 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
         Assert.Equal(0.5, option.Prior);
         Assert.Equal(20, option.MaxMinutes);
         Assert.Equal(0.9, option.Traits["warm"]);
+        Assert.Equal(["g"], option.GoesWith);
         Assert.Equal("warm", Assert.Single(catalog.TraitQuestions).Trait);
     }
 

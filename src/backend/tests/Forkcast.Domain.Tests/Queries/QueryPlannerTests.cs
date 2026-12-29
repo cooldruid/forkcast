@@ -140,6 +140,44 @@ public class QueryPlannerTests
         ],
     };
 
+    private static Question GroupedDimension(string id, int position, params (string Id, AnswerOption[] Options)[] groups) => new()
+    {
+        Id = id,
+        QueryPosition = position,
+        DropOrder = position,
+        Groups = [.. groups.Select(g => new OptionGroup { Id = g.Id, Label = g.Id, Options = g.Options })],
+        Options = [.. groups.SelectMany(g => g.Options)],
+    };
+
+    private static QuestionCatalog PairingCatalog() => new()
+    {
+        Questions =
+        [
+            GroupedDimension("format", 3, ("dishes",
+            [
+                TestQuiz.Option("gnocchi") with { GoesWith = ["europe"] },
+                TestQuiz.Option("salad"),
+                TestQuiz.Option("pie") with { GoesWith = ["atlantis"] },
+            ])),
+            GroupedDimension("cuisine", 2,
+                ("europe", [TestQuiz.Option("italian"), TestQuiz.Option("french")]),
+                ("asia", [TestQuiz.Option("thai"), TestQuiz.Option("japanese")])),
+            GroupedDimension("main", 1, ("legumes", [TestQuiz.Option("tofu")])),
+        ],
+    };
+
+    private static List<string> PlanEveryPairing()
+    {
+        var catalog = PairingCatalog();
+        var options = new QuizOptions { ShortlistSize = 10, MaxShortlistSize = 10, QueriesPerBatch = 100 };
+        var plan = CreatePlanner(options, catalog).Plan(Uniform(catalog), new Evidence(), [], 1, 0);
+
+        return [.. plan.Queries.Select(q => q.Text)];
+    }
+
+    private static string[] PairedWithEveryCuisine(string format) =>
+        [.. new[] { "italian", "french", "thai", "japanese" }.Select(cuisine => $"tofu {cuisine} {format} recipe")];
+
     private static List<BatchPlan> PlanForEverySeed(params QuizAnswer[] answers) =>
         PlanForEverySeed(DinnerCatalog(), new Evidence { Answers = answers });
 
@@ -388,6 +426,95 @@ public class QueryPlannerTests
 
     private static Dictionary<string, double[]> Peaked(params string[] ids) =>
         ids.ToDictionary(id => id, _ => new double[] { 10, 9, 8, 1, 1, 1 });
+
+    [Fact]
+    public void Plan_OptionWithGoesWith_IsOnlyPairedWithTheNamedGroups()
+    {
+        // Arrange
+        string[] expected = ["tofu french gnocchi recipe", "tofu italian gnocchi recipe"];
+
+        // Act
+        var texts = PlanEveryPairing();
+
+        // Assert
+        Assert.Equal(expected, texts.Where(text => text.Contains("gnocchi")).Order());
+    }
+
+    [Theory]
+    [InlineData("salad")]
+    [InlineData("pie")]
+    public void Plan_NoGoesWithOrOnlyUnknownNames_PairsWithEveryOption(string format)
+    {
+        // Arrange
+        var expected = PairedWithEveryCuisine(format);
+
+        // Act
+        var texts = PlanEveryPairing();
+
+        // Assert
+        Assert.Equal(expected.Order(), texts.Where(text => text.Contains(format)).Order());
+    }
+
+    [Fact]
+    public void Plan_NothingGoesTogether_StillSearchesThemTogether()
+    {
+        // Arrange
+        var catalog = PairingCatalog();
+        var belief = TestBeliefs.Create(catalog, new()
+        {
+            ["format"] = [1, 0, 0],
+            ["cuisine"] = [0, 0, 1, 0],
+        });
+
+        // Act
+        var plan = CreatePlanner(catalog: catalog).Plan(belief, new Evidence(), [], 1, 0);
+
+        // Assert
+        Assert.Equal("tofu thai gnocchi recipe", Assert.Single(plan.Queries).Text);
+    }
+
+    [Theory]
+    [InlineData("format:salad", "cuisine:italian", "tofu thai recipe")]
+    [InlineData("cuisine:italian", "format:salad", "tofu gnocchi recipe")]
+    public void Plan_LikedOptionFittingNoOtherLike_IsSearchedWithoutTheOneItClashesWith(
+        string ruledOut, string alsoLiked, string expected)
+    {
+        // Arrange
+        var catalog = new QuestionCatalog
+        {
+            Questions =
+            [
+                GroupedDimension("format", 3, ("dishes",
+                [
+                    TestQuiz.Option("gnocchi") with { GoesWith = ["europe"] },
+                    TestQuiz.Option("salad"),
+                ])),
+                GroupedDimension("cuisine", 2,
+                    ("europe", [TestQuiz.Option("italian")]),
+                    ("asia", [TestQuiz.Option("thai")])),
+                GroupedDimension("main", 1, ("legumes", [TestQuiz.Option("tofu")])),
+            ],
+        };
+        var evidence = new Evidence
+        {
+            Answers =
+            [
+                .. Yes("format:gnocchi", "cuisine:thai", "main:tofu", alsoLiked),
+                new QuizAnswer(ruledOut, AnswerValues.No),
+            ],
+        };
+
+        // Act
+        var plans = PlanForEverySeed(catalog, evidence);
+
+        // Assert
+        Assert.All(plans, plan =>
+        {
+            var texts = plan.Queries.Select(q => q.Text).ToList();
+            Assert.Contains(expected, texts);
+            Assert.DoesNotContain("tofu thai gnocchi recipe", texts);
+        });
+    }
 
     [Fact]
     public void Plan_SameSeedAndRound_ReturnsSameQueries()
