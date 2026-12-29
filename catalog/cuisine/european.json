@@ -1,0 +1,20 @@
+{
+  "label": "European",
+  "text": "European?",
+  "options": [
+    {
+      "id": "italian",
+      "label": "Italian",
+      "text": "Italian?",
+      "terms": ["italian"],
+      "traits": { "spicy": 0.15, "handheld": 0.2, "fresh": 0.5 }
+    },
+    {
+      "id": "mediterranean",
+      "label": "Mediterranean",
+      "text": "Mediterranean?",
+      "terms": ["mediterranean"],
+      "traits": { "spicy": 0.1, "fresh": 0.9 }
+    }
+  ]
+}

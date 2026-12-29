@@ -1,5 +1,6 @@
 using Forkcast.Domain.Questions;
 using Forkcast.Domain.Selection;
+using Forkcast.Domain.Tests.Quiz;
 
 namespace Forkcast.Domain.Tests.Selection;
 
@@ -332,5 +333,28 @@ public class CandidateValidatorTests
 
         // Assert
         Assert.Equal("Mentions avoided ingredient \"celery\".", rejection);
+    }
+
+    [Theory]
+    [InlineData("Chickpea and lentils stew")]
+    [InlineData("Lentil stew with chickpeas and shrimp")]
+    public void IsValid_RecipeNamingAnUntappedOptionOrRefusedGroup_Stays(string title)
+    {
+        // Arrange
+        var validator = new CandidateValidator(GroupedQuiz.Catalog);
+        var evidence = GroupedQuiz.Answered(
+            GroupedQuiz.Yes("main/legumes"),
+            GroupedQuiz.Yes("main/legumes/options", "lentils"),
+            GroupedQuiz.No("main/seafood"));
+        var selections = GroupedQuiz.Catalog.GetOptionQuestions()
+            .Where(q => q.Id == "main:lentils")
+            .ToDictionary(q => q.Dimension.Id, q => q.Option);
+        var candidate = Candidates.Create(title) with { Ingredients = ["chickpeas", "lentils"] };
+
+        // Act
+        var rejection = validator.GetRejection(candidate, evidence.ToAnswers(selections));
+
+        // Assert
+        Assert.Null(rejection);
     }
 }

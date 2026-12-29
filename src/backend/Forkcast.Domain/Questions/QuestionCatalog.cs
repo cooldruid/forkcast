@@ -8,6 +8,9 @@ public sealed record QuestionCatalog
     public IEnumerable<OptionQuestion> GetOptionQuestions() =>
         Questions.SelectMany(q => q.Options.Select(o => new OptionQuestion(q, o)));
 
+    public IEnumerable<GroupQuestion> GetGroupQuestions() =>
+        Questions.SelectMany(q => q.Groups.Select(g => new GroupQuestion(q, g, g.Options)));
+
     public IReadOnlyList<string> GetErrors()
     {
         var errors = new List<string>();
@@ -39,6 +42,19 @@ public sealed record QuestionCatalog
             }
 
             AddDuplicateErrors(errors, $"option id in question '{question.Id}'", question.Options.Select(o => o.Id));
+
+            foreach (var group in question.Groups)
+            {
+                if (string.IsNullOrWhiteSpace(group.Label))
+                {
+                    errors.Add($"Group '{question.Id}/{group.Id}' has a blank label.");
+                }
+
+                if (group.Text is not null && string.IsNullOrWhiteSpace(group.Text))
+                {
+                    errors.Add($"Group '{question.Id}/{group.Id}' has a blank text.");
+                }
+            }
 
             foreach (var option in question.Options)
             {

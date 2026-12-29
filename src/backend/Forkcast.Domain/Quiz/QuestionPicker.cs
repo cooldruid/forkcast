@@ -52,8 +52,13 @@ public sealed class QuestionPicker(
 
     private QuestionDecision Decide(Evidence evidence, TasteBelief belief, QuizStatus status, Random? random)
     {
+        if (status.Dimensions.Select(d => d.PendingTiles).FirstOrDefault(t => t is not null) is { } tiles)
+        {
+            return AskTiles(tiles, belief);
+        }
+
         var pending = status.Dimensions
-            .Where(d => d.Dimension.AlwaysAsk && d.QuestionsAsked == 0 && d.AskableOptions.Count > 0)
+            .Where(d => d.Dimension.AlwaysAsk && d.QuestionsAsked == 0 && d.AskableCount > 0)
             .ToList();
         var unsettled = status.Dimensions.Where(d => !d.IsSettled).ToList();
 
@@ -124,6 +129,17 @@ public sealed class QuestionPicker(
         return new QuestionDecision(QuestionKinds.AlwaysAsk, dimension.Dimension.Id, candidates, chosen, [], null);
     }
 
+    private static QuestionDecision AskTiles(GroupQuestion tiles, TasteBelief belief)
+    {
+        var question = new AskedQuestion(tiles.TilesId, GroupQuestion.TilesText) { Options = tiles.Options };
+        var candidate = new QuestionCandidate(question, GetAverageProbability(tiles, belief), true);
+
+        return new QuestionDecision(QuestionKinds.Tiles, tiles.Dimension.Id, [candidate], candidate, [], null);
+    }
+
+    private static double GetAverageProbability(GroupQuestion group, TasteBelief belief) =>
+        group.Options.Average(o => belief[group.Dimension.Id].Probability(o.Id));
+
     private static DimensionStatus GetLeastSettled(List<DimensionStatus> dimensions)
     {
         var least = dimensions[0];
@@ -142,8 +158,12 @@ public sealed class QuestionPicker(
     private static QuestionDecision Stop(string reason) => new(null, null, [], null, [], reason);
 
     private static List<QuestionCandidate> GetOptionCandidates(DimensionStatus dimension, TasteBelief belief) =>
-        [.. dimension.AskableOptions.Select(o =>
-            new QuestionCandidate(new AskedQuestion(o.Id, o.Text), belief[o.Dimension.Id].Probability(o.Option.Id), true))];
+        [
+            .. dimension.AskableGroups.Select(g =>
+                new QuestionCandidate(new AskedQuestion(g.Id, g.Text), GetAverageProbability(g, belief), true)),
+            .. dimension.AskableOptions.Select(o =>
+                new QuestionCandidate(new AskedQuestion(o.Id, o.Text), belief[o.Dimension.Id].Probability(o.Option.Id), true)),
+        ];
 
     private (QuestionCandidate? Chosen, IReadOnlyList<QuestionCandidate> Pool) Choose(
         List<QuestionCandidate> candidates,
@@ -199,7 +219,8 @@ public sealed class QuestionPicker(
     {
         var lastId = evidence.Answers.LastOrDefault()?.QuestionId;
 
-        return catalog.GetOptionQuestions().FirstOrDefault(q => q.Id == lastId)?.Dimension.Id;
+        return catalog.GetOptionQuestions().FirstOrDefault(q => q.Id == lastId)?.Dimension.Id
+            ?? catalog.GetGroupQuestions().FirstOrDefault(g => g.Id == lastId || g.TilesId == lastId)?.Dimension.Id;
     }
 
     private double GetProgress(QuizStatus status, bool isDone)
@@ -227,6 +248,6 @@ public sealed class QuestionPicker(
 
         return dimension.HasYes
             ? 0.5 + 0.5 * dimension.QuestionsAskedAfterYes / options.QuestionsAfterYes
-            : 0.5 * dimension.QuestionsAsked / dimension.Dimension.Options.Count;
+            : 0.5 * dimension.QuestionsAsked / (dimension.QuestionsAsked + dimension.AskableCount);
     }
 }

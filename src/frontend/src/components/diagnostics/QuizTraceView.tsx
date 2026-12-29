@@ -7,8 +7,9 @@ const COLLAPSED_QUESTIONS = 8
 
 const QUESTION_KINDS: Record<NonNullable<QuizTrace['questionKind']>, string> = {
   trait: 'Choosing a trait question, by expected entropy drop across unsettled dimensions',
-  option: 'Choosing an option question, by probability',
+  option: 'Choosing an option or group question, by probability (a group: average of its options)',
   alwaysAsk: 'Choosing an always-ask question, by probability',
+  tiles: 'Showing the options of the group just answered yes',
 }
 
 const STOP_REASONS: Record<NonNullable<QuizTrace['stopReason']>, string> = {

@@ -12,11 +12,12 @@ public sealed class TasteCalculator(QuestionCatalog catalog, QuizOptions options
 
         var unwanted = TextNormalizer.NormalizeAll(evidence.NegativeIngredients);
         var wanted = evidence.GetWantedIngredients();
+        var answers = AnswerExpander.Expand(catalog, evidence.Answers);
         var dimensions = new Dictionary<string, DimensionBelief>();
 
         foreach (var question in catalog.Questions)
         {
-            dimensions[question.Id] = CalculateDimension(question, evidence, unwanted, wanted);
+            dimensions[question.Id] = CalculateDimension(question, evidence, answers, unwanted, wanted);
         }
 
         return new TasteBelief(dimensions);
@@ -25,6 +26,7 @@ public sealed class TasteCalculator(QuestionCatalog catalog, QuizOptions options
     private DimensionBelief CalculateDimension(
         Question question,
         Evidence evidence,
+        IReadOnlyList<QuizAnswer> answers,
         IReadOnlyList<string> unwanted,
         IReadOnlyList<string> wanted)
     {
@@ -48,7 +50,7 @@ public sealed class TasteCalculator(QuestionCatalog catalog, QuizOptions options
             }
         }
 
-        foreach (var answer in evidence.Answers)
+        foreach (var answer in answers)
         {
             ApplyOptionAnswer(question, values, weights, answer);
         }

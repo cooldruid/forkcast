@@ -78,6 +78,25 @@ describe('sessionReducer', () => {
     expect(next).toEqual({ ...session, phase: 'fetching', positiveIngredients: ['spinach'], error: null })
   })
 
+  test('sessionReducer_ShowMeWithTilesAnswer_AppendsItAndBackRemovesIt', () => {
+    // Arrange
+    const session: Session = { ...initialSession, answers: [{ questionId: 'main/legumes', value: 'yes' }] }
+    const tilesAnswer = { questionId: 'main/legumes/options', value: 'yes' as const, picks: ['lentils'] }
+
+    // Act
+    const shown = sessionReducer(session, {
+      type: 'showMe',
+      positiveIngredients: [],
+      negativeIngredients: [],
+      tilesAnswer,
+    })
+    const returned = sessionReducer(sessionReducer(shown, { type: 'back' }), { type: 'back' })
+
+    // Assert
+    expect(shown.answers).toEqual([...session.answers, tilesAnswer])
+    expect(returned.answers).toEqual(session.answers)
+  })
+
   test('sessionReducer_FetchMore_KeepsAnswersSeenAndLikedAndClearsError', () => {
     // Arrange
     const session: Session = { ...initialSession, phase: 'results', liked: [card(1)], seenUrls: [card(1).url], error: 'Oops' }

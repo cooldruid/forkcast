@@ -1,0 +1,13 @@
+{
+  "label": "Latin American",
+  "text": "Latin American?",
+  "options": [
+    {
+      "id": "mexican",
+      "label": "Mexican",
+      "text": "Mexican?",
+      "terms": ["mexican"],
+      "traits": { "spicy": 0.75, "handheld": 0.8, "fresh": 0.6 }
+    }
+  ]
+}

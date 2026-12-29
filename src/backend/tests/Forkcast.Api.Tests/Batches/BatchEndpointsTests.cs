@@ -47,6 +47,34 @@ public class BatchEndpointsTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task PostBatch_PickedTiles_RulesOutTheUnpicked()
+    {
+        // Arrange
+        using var client = factory
+            .WithGroupedMains(host => host
+                .UseSetting("DebugMode", "true")
+                .ConfigureTestServices(services => services.AddSingleton<IRecipeSource>(new StubRecipeSource())))
+            .CreateClient();
+        var request = new BatchRequest
+        {
+            Answers =
+            [
+                new("main/legumes", AnswerValues.Yes),
+                new("main/legumes/options", AnswerValues.Yes, ["chickpeas"]),
+            ],
+        };
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/batch", request);
+
+        // Assert
+        var batch = await response.Content.ReadFromJsonAsync<BatchResponse>();
+        var mains = batch!.Debug!.Belief.Marginals.Single(m => m.Dimension == "main").Options;
+        Assert.Equal(0, mains.Single(o => o.OptionId == "lentils").Probability);
+        Assert.True(mains.Single(o => o.OptionId == "chickpeas").Probability > 0);
+    }
+
+    [Fact]
     public async Task PostBatch_SeenUrl_LeavesItOut()
     {
         // Arrange

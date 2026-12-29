@@ -1,15 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import type { AnswerValue } from '../api/AnswerValue'
 import type { QuizAnswer } from '../api/QuizAnswer'
 import type { QuizStep } from '../api/QuizStep'
 import { fetchNextQuestion } from '../api/client'
 import { getIngredientsLabel } from '../session/getIngredientsLabel'
+import { getPicks } from '../session/getPicks'
 import { parseIngredients } from '../session/parseIngredients'
 import { ForkMeter } from './ForkMeter'
 import { Icon } from './Icon'
 import { IngredientsPanel } from './IngredientsPanel'
 import { LoadingScreen } from './LoadingScreen'
 import { MessageScreen } from './MessageScreen'
+import { OptionTiles } from './OptionTiles'
 import { useArrowKeys } from './useArrowKeys'
 
 const LONG_QUESTION = 24
@@ -23,9 +25,9 @@ interface QuizScreenProps {
   paused: boolean
   ingredientsOpen: boolean
   onIngredientsOpenChange: (open: boolean) => void
-  onAnswer: (questionId: string, value: AnswerValue) => void
+  onAnswer: (questionId: string, value: AnswerValue, picks?: string[]) => void
   onIngredientsChanged: (positiveIngredients: string[], negativeIngredients: string[]) => void
-  onShowMe: (positiveIngredients: string[], negativeIngredients: string[]) => void
+  onShowMe: (positiveIngredients: string[], negativeIngredients: string[], tilesAnswer?: QuizAnswer) => void
   onError: (error: unknown) => void
 }
 
@@ -80,11 +82,18 @@ export function QuizScreen({
   const done = !loading && loaded.step !== null && loaded.step.question === null
 
   const question = shown?.question ?? null
+  const options = failed ? undefined : question?.options
+  const [tapped, setTapped] = useState<{ questionId?: string; ids: string[] }>({ ids: [] })
+  if (tapped.questionId !== question?.id) {
+    setTapped({ questionId: question?.id, ids: [] })
+  }
+  const picks = getPicks(options ?? [], tapped.ids)
+  const titleId = useId()
 
   useArrowKeys(
     !paused && !loading && !failed && question !== null,
-    () => answerWith('no'),
-    () => answerWith('yes'),
+    () => (options ? answerNone() : answerWith('no')),
+    () => (options ? answerDone() : answerWith('yes')),
   )
 
   useEffect(() => {
@@ -101,10 +110,29 @@ export function QuizScreen({
     }
   }
 
-  function answerWith(value: AnswerValue) {
+  function answerWith(value: AnswerValue, picks?: string[]) {
     if (question) {
-      onAnswer(question.id, value)
+      onAnswer(question.id, value, picks)
     }
+  }
+
+  function answerNone() {
+    if (picks.length === 0) {
+      answerWith('no')
+    }
+  }
+
+  function answerDone() {
+    if (picks.length > 0) {
+      answerWith('yes', picks)
+    }
+  }
+
+  function toggle(id: string) {
+    setTapped(({ questionId, ids }) => ({
+      questionId,
+      ids: ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id],
+    }))
   }
 
   function openIngredients(tab: HTMLButtonElement) {
@@ -118,7 +146,11 @@ export function QuizScreen({
   }
 
   function showMe() {
-    onShowMe(parseIngredients(positive), parseIngredients(negative))
+    const tilesAnswer: QuizAnswer | undefined =
+      !loading && question && picks.length > 0
+        ? { questionId: question.id, value: 'yes', picks }
+        : undefined
+    onShowMe(parseIngredients(positive), parseIngredients(negative), tilesAnswer)
   }
 
   const retry = () => setAttempt(attempt + 1)
@@ -142,7 +174,7 @@ export function QuizScreen({
   const title = failed ? 'The next question could not be loaded.' : (question?.text ?? "That's enough to go on")
 
   return (
-    <div className="quiz">
+    <div className={options ? 'quiz picking' : 'quiz'}>
       <div className="quiz-meter">
         <div className="top-row">
           <button type="button" className="text-button" onClick={showMe}>
@@ -151,14 +183,56 @@ export function QuizScreen({
         </div>
         <ForkMeter progress={shown.progress} />
       </div>
-      <div className="quiz-question" aria-live="polite">
-        <h1 className={title.length > LONG_QUESTION ? 'long' : undefined}>{title}</h1>
+      <div className="quiz-question">
+        <div aria-live="polite">
+          <h1 id={titleId} className={title.length > LONG_QUESTION ? 'long' : undefined}>
+            {title}
+          </h1>
+        </div>
+        {options && (
+          <OptionTiles
+            options={options}
+            tappedIds={tapped.ids}
+            labelledBy={titleId}
+            disabled={loading}
+            onToggle={toggle}
+          />
+        )}
       </div>
       <div className="answers">
         {failed ? (
           <button type="button" className="primary big" onClick={retry}>
             Try again
           </button>
+        ) : options ? (
+          <>
+            <div className="answer-pair">
+              <button
+                type="button"
+                className="paper big"
+                disabled={loading || picks.length > 0}
+                onClick={answerNone}
+              >
+                None
+              </button>
+              <button
+                type="button"
+                className="primary big"
+                disabled={loading || picks.length === 0}
+                onClick={answerDone}
+              >
+                Done
+              </button>
+            </div>
+            <button
+              type="button"
+              className="secondary"
+              disabled={loading || picks.length > 0}
+              onClick={() => answerWith('yes')}
+            >
+              Any of these
+            </button>
+          </>
         ) : question ? (
           <>
             <div className="answer-pair">

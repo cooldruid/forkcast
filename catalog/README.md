@@ -5,8 +5,8 @@ The app reads these files at startup.
 
 ## Add an option
 
-Add an entry to the list in the file it belongs to, with a comma between entries. For example, in
-[main/vegetables.json](main/vegetables.json):
+Add an entry to the list of options in the file it belongs to, with a comma between entries. For example, in the
+`options` of [main/vegetables.json](main/vegetables.json):
 
 ```json
 {
@@ -24,6 +24,35 @@ Then rebuild the app: `docker compose up -d --build`. No test needs to change.
 
 The app checks the files when it starts. If a file is missing or broken, or a required field is missing or has a bad
 value, it doesn't start, and its log (`docker compose logs`) says what is wrong.
+
+## Groups
+
+A dimension whose options are in a folder has one group per file. The file name is the group's id, and the file holds
+the group's question and its options:
+
+```json
+{
+  "label": "Legumes",
+  "text": "Legumes?",
+  "options": [
+    {
+      "id": "chickpeas",
+      "label": "Chickpeas",
+      "terms": ["chickpeas"]
+    }
+  ]
+}
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `label` | yes | The group's readable name |
+| `text` | no | The question to ask about the group. Default: the label followed by `?` |
+| `options` | yes | The options in the group, see below |
+
+Aim for about 10 to 25 options per group. A dimension in a single file is a plain list of options and has no groups.
+The quiz asks about a group first and, after a yes, shows its options to pick from. A group with only one option left
+to ask is asked as that option.
 
 ## Option fields
 
@@ -73,9 +102,8 @@ The mood questions.
 ## Which files are read
 
 - `dimensions.json` and `traits.json`.
-- A dimension's options come from every `.json` file directly in the folder `<id>/` if that folder exists, otherwise
-  from `<id>.json`.
-- The file names in `main/` are only for readers for now.
+- A dimension's options come from every `.json` file directly in the folder `<id>/` if that folder exists, each file a
+  group, otherwise from the list in `<id>.json`.
 - A missing file, invalid JSON or a missing required field stops the app, and the error names the file.
 - Everything else is ignored without an error: other files and folders, hidden files (names starting with a dot), and
   fields the app doesn't know.

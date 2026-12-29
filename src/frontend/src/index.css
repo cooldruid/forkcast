@@ -27,6 +27,7 @@
   --line: rgb(59 22 71 / 18%);
   --meter: #d2301c;
   --danger: #8f1a0d;
+  --chosen: #71ae67;
   --shadow: 0 8px 24px rgb(59 22 71 / 16%);
   --ground: #ffd877;
   --header-height: 3.8rem;
@@ -399,6 +400,46 @@ main:has(> .quiz) {
 
 .answers button:disabled {
   opacity: 0.6;
+  cursor: default;
+}
+
+.tiles {
+  grid-row: 3;
+  align-self: start;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.625rem;
+  padding-top: 1.25rem;
+}
+
+.tiles button {
+  position: relative;
+  min-width: 0;
+  min-height: 4.75rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid transparent;
+  border-radius: 1.5rem;
+  background: var(--tint) border-box;
+  font-weight: 650;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.tiles button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--chosen);
+}
+
+.tiles .icon {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.6rem;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.tiles button:disabled {
+  opacity: 0.6;
   cursor: progress;
 }
 
@@ -492,6 +533,69 @@ main:has(> .quiz) {
     padding: 0.75rem 1.25rem;
     border-radius: 1.5rem;
   }
+}
+
+@container app (min-width: 50rem) {
+  .picking .quiz-question {
+    align-self: stretch;
+    contain: size;
+    min-height: 22rem;
+    display: grid;
+    grid-template: minmax(0, 1fr) auto minmax(6.75rem, 3fr) / minmax(0, 1fr);
+  }
+
+  .picking .quiz-question h1 {
+    font-size: clamp(2.5rem, 6cqi, 4.5rem);
+  }
+
+  .picking .quiz-question > :first-child {
+    grid-row: 2;
+  }
+
+  .tiles {
+    max-height: 100%;
+    margin: 0 -0.5rem;
+    padding: 1.25rem 0.5rem 0.5rem;
+    overflow-y: auto;
+    scroll-padding: 0.5rem;
+  }
+}
+
+@container app (width < 50rem) {
+  .picking {
+    --tab-space: calc(5.875rem + env(safe-area-inset-bottom));
+  }
+
+  .picking .quiz-question,
+  .picking .answers,
+  .picking .ingredients-tab {
+    grid-row: question-start / tab-end;
+  }
+
+  .picking .quiz-question {
+    padding-bottom: calc(9.5rem + var(--tab-space));
+  }
+
+  .picking .answers {
+    align-self: end;
+    position: sticky;
+    z-index: 1;
+    bottom: var(--tab-space);
+    margin-bottom: var(--tab-space);
+    background: var(--ground);
+    box-shadow: 0 var(--tab-space) 0 var(--ground);
+  }
+
+  .picking .ingredients-tab {
+    align-self: end;
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+  }
+}
+
+:root:has(.quiz.picking) {
+  scroll-padding-bottom: calc(15.5rem + env(safe-area-inset-bottom));
 }
 
 .ingredients-panel {

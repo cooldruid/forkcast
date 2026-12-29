@@ -44,7 +44,7 @@ public sealed class QueryPlanner(QuestionCatalog catalog, QueryBuilder queryBuil
 
     private Dictionary<string, HashSet<string>> GetLikedOptions(TasteBelief belief, Evidence evidence)
     {
-        var yes = evidence.Answers
+        var yes = AnswerExpander.Expand(catalog, evidence.Answers)
             .Where(a => a.Value == AnswerValues.Yes)
             .Select(a => a.QuestionId)
             .ToHashSet();

@@ -10,4 +10,9 @@ public sealed record DimensionStatus(
     double ShortlistMass,
     bool IsRelevance,
     bool IsSettled,
-    IReadOnlyList<OptionQuestion> AskableOptions);
+    IReadOnlyList<OptionQuestion> AskableOptions,
+    IReadOnlyList<GroupQuestion> AskableGroups,
+    GroupQuestion? PendingTiles)
+{
+    public int AskableCount => AskableOptions.Count + AskableGroups.Count;
+}

@@ -1,9 +1,13 @@
-[
-  {
-    "id": "tofu",
-    "label": "Tofu",
-    "text": "Tofu?",
-    "terms": ["tofu"],
-    "traits": { "creamy": 0.2, "comfort": 0.3 }
-  }
-]
+{
+  "label": "Soy",
+  "text": "Soy?",
+  "options": [
+    {
+      "id": "tofu",
+      "label": "Tofu",
+      "text": "Tofu?",
+      "terms": ["tofu"],
+      "traits": { "creamy": 0.2, "comfort": 0.3 }
+    }
+  ]
+}
