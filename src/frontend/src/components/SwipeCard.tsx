@@ -93,16 +93,10 @@ export function SwipeCard({ card, next, paused, onSwipe }: SwipeCardProps) {
       <div className="answers">
         <div className="answer-pair">
           <button type="button" className="paper big" onClick={() => void leave(false)}>
-            <span className="key-hint" aria-hidden="true">
-              ←
-            </span>
             Skip
           </button>
           <button type="button" className="primary big" onClick={() => void leave(true)}>
             Like
-            <span className="key-hint" aria-hidden="true">
-              →
-            </span>
           </button>
         </div>
       </div>
