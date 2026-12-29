@@ -443,12 +443,6 @@ main:has(> .quiz) {
   cursor: progress;
 }
 
-.key-hint {
-  display: none;
-  opacity: 0.75;
-  font-size: 1.125rem;
-}
-
 .ingredients-tab {
   grid-area: tab;
   display: flex;
@@ -521,11 +515,6 @@ main:has(> .quiz) {
     font-size: clamp(2.5rem, 6cqi, 4.5rem);
   }
 
-  .key-hint {
-    display: inline;
-    margin: 0 0.4rem;
-  }
-
   .ingredients-tab {
     align-self: start;
     min-height: 4.75rem;
@@ -574,6 +563,25 @@ main:has(> .quiz) {
 
   .picking .quiz-question {
     padding-bottom: calc(9.5rem + var(--tab-space));
+  }
+
+  .picking .quiz-question h1 {
+    font-size: min(calc(10cqi - 7px), 2.1875rem);
+  }
+
+  .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(9.375rem, 1fr));
+  }
+
+  .tiles button {
+    min-height: 3.5rem;
+    padding: 0.375rem 1.25rem 0.375rem 0.75rem;
+    border-radius: 1.25rem;
+    line-height: 1.15;
+  }
+
+  .tiles .icon {
+    right: 0.125rem;
   }
 
   .picking .answers {

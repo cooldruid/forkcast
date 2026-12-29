@@ -1,0 +1,11 @@
+{
+  "fish": ["salmon", "tuna", "cod", "haddock", "tilapia", "halibut", "trout", "mackerel", "sardines", "sea bass", "sea bream", "anchovies"],
+  "shellfish": ["shrimp", "prawns", "crab", "lobster", "mussels", "clams", "scallops", "squid", "calamari", "octopus"],
+  "seafood": ["salmon", "tuna", "cod", "haddock", "tilapia", "halibut", "trout", "mackerel", "sardines", "sea bass", "sea bream", "anchovies", "shrimp", "prawns", "crab", "lobster", "mussels", "clams", "scallops", "squid", "calamari", "octopus", "fish", "shellfish"],
+  "poultry": ["chicken", "turkey", "duck"],
+  "beef": ["steak", "sirloin", "brisket", "short ribs", "veal"],
+  "pork": ["bacon", "pancetta", "guanciale", "ham", "prosciutto", "sausage", "bratwurst", "chorizo", "salami", "pepperoni", "mortadella", "lardons", "speck"],
+  "meat": ["chicken", "turkey", "duck", "steak", "sirloin", "brisket", "short ribs", "veal", "bacon", "pancetta", "guanciale", "ham", "prosciutto", "sausage", "bratwurst", "chorizo", "beef", "pork", "lamb", "mutton", "venison", "rabbit", "salami", "pepperoni", "mortadella", "lardons", "speck"],
+  "cheese": ["feta", "halloumi", "mozzarella", "burrata", "cheddar", "gruyere", "parmesan", "paneer", "ricotta", "gorgonzola", "brie", "camembert", "gouda", "mascarpone", "pecorino", "emmental"],
+  "nuts": ["peanut", "cashew", "walnut", "almond", "pecan", "pistachio", "hazelnut", "macadamia", "pine nut", "brazil nut"]
+}

@@ -1,0 +1,43 @@
+{
+  "label": "Soups and stews",
+  "text": "A soup, stew or curry?",
+  "options": [
+    {
+      "id": "soup",
+      "label": "Soup",
+      "text": "A bowl of soup?",
+      "terms": ["soup", "chowder", "bisque", "minestrone", "gazpacho"],
+      "traits": { "warm": 0.9, "light": 0.7, "handheld": 0.0, "fresh": 0.1, "creamy": 0.5, "comfort": 0.8, "crispy": 0.0, "saucy": 0.5, "smoky": 0.2 }
+    },
+    {
+      "id": "noodle-soup",
+      "label": "Noodle soup",
+      "terms": ["noodle soup", "ramen", "pho", "laksa", "udon"],
+      "traits": { "warm": 0.9, "light": 0.5, "handheld": 0.0, "fresh": 0.3, "creamy": 0.3, "comfort": 0.8, "spicy": 0.5, "crispy": 0.1, "saucy": 0.5, "adventurous": 0.5 },
+      "goesWith": ["east-asian", "southeast-asian"]
+    },
+    {
+      "id": "stew",
+      "label": "Stew",
+      "text": "A hearty stew?",
+      "terms": ["stew", "goulash", "ragout", "tagine"],
+      "traits": { "warm": 1, "light": 0.2, "handheld": 0.0, "fresh": 0.0, "creamy": 0.4, "comfort": 0.9, "crispy": 0.0, "saucy": 0.8, "smoky": 0.3 }
+    },
+    {
+      "id": "curry",
+      "label": "Curry",
+      "text": "A curry?",
+      "terms": ["curry", "masala", "korma", "dal"],
+      "traits": { "warm": 1, "light": 0.3, "handheld": 0.0, "fresh": 0.2, "creamy": 0.7, "comfort": 0.8, "spicy": 0.8, "crispy": 0.0, "saucy": 1 },
+      "goesWith": ["east-asian", "southeast-asian", "south-asian", "north-american", "african"]
+    },
+    {
+      "id": "chili",
+      "label": "Chili",
+      "text": "A bowl of chili?",
+      "terms": ["bean chili", "chili con carne", "chili sin carne"],
+      "traits": { "warm": 1, "light": 0.2, "handheld": 0.0, "fresh": 0.1, "creamy": 0.3, "comfort": 0.9, "spicy": 0.8, "crispy": 0.0, "saucy": 0.8, "smoky": 0.6 },
+      "goesWith": ["latin-american", "north-american"]
+    }
+  ]
+}

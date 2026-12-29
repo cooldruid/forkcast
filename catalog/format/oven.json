@@ -1,0 +1,53 @@
+{
+  "label": "From the oven",
+  "text": "From the oven?",
+  "options": [
+    {
+      "id": "bake",
+      "label": "Bake",
+      "text": "A cozy oven bake?",
+      "terms": ["bake", "casserole"],
+      "traits": { "warm": 0.9, "light": 0.1, "handheld": 0.1, "fresh": 0.0, "creamy": 0.7, "comfort": 0.9, "crispy": 0.4, "saucy": 0.6 }
+    },
+    {
+      "id": "gratin",
+      "label": "Gratin",
+      "terms": ["gratin"],
+      "traits": { "warm": 1, "light": 0.1, "handheld": 0.0, "fresh": 0.0, "creamy": 1, "comfort": 0.9, "crispy": 0.6, "saucy": 0.5 },
+      "goesWith": ["mediterranean", "western-european", "north-american"]
+    },
+    {
+      "id": "sheet-pan",
+      "label": "Sheet pan dinner",
+      "terms": ["sheet pan", "tray bake", "traybake"],
+      "traits": { "warm": 0.9, "light": 0.5, "handheld": 0.1, "fresh": 0.3, "creamy": 0.1, "comfort": 0.7, "crispy": 0.7, "saucy": 0.2, "smoky": 0.4 }
+    },
+    {
+      "id": "roast",
+      "label": "Roast",
+      "terms": ["roast"],
+      "traits": { "warm": 1, "light": 0.2, "handheld": 0.0, "fresh": 0.1, "creamy": 0.2, "comfort": 0.9, "crispy": 0.6, "saucy": 0.3, "smoky": 0.4 }
+    },
+    {
+      "id": "pie",
+      "label": "Pot pie",
+      "terms": ["pot pie", "shepherds pie", "cottage pie"],
+      "traits": { "warm": 1, "light": 0.0, "handheld": 0.1, "fresh": 0.0, "creamy": 0.7, "comfort": 1, "crispy": 0.6, "saucy": 0.7 },
+      "goesWith": ["western-european", "north-american"]
+    },
+    {
+      "id": "quiche",
+      "label": "Quiche or tart",
+      "terms": ["quiche", "savory tart", "galette"],
+      "traits": { "warm": 0.7, "light": 0.4, "handheld": 0.6, "fresh": 0.2, "creamy": 0.7, "comfort": 0.7, "crispy": 0.7, "saucy": 0.1 },
+      "goesWith": ["mediterranean", "western-european", "north-american"],
+      "notFor": ["vegan"]
+    },
+    {
+      "id": "stuffed",
+      "label": "Stuffed vegetables",
+      "terms": ["stuffed peppers", "stuffed zucchini", "stuffed eggplant", "stuffed cabbage"],
+      "traits": { "warm": 0.9, "light": 0.5, "handheld": 0.1, "fresh": 0.3, "creamy": 0.4, "comfort": 0.7, "crispy": 0.2, "saucy": 0.5 }
+    }
+  ]
+}

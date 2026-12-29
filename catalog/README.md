@@ -6,15 +6,14 @@ The app reads these files at startup.
 ## Add an option
 
 Add an entry to the list of options in the file it belongs to, with a comma between entries. For example, in the
-`options` of [main/vegetables.json](main/vegetables.json):
+`options` of [main/grains.json](main/grains.json):
 
 ```json
 {
-  "id": "spinach",
-  "label": "Spinach",
-  "text": "Spinach?",
-  "terms": ["spinach"],
-  "traits": { "creamy": 0.5, "comfort": 0.4 }
+  "id": "millet",
+  "label": "Millet",
+  "terms": ["millet"],
+  "traits": { "creamy": 0.3, "comfort": 0.5 }
 }
 ```
 
@@ -50,9 +49,9 @@ the group's question and its options:
 | `text` | no | The question to ask about the group. Default: the label followed by `?` |
 | `options` | yes | The options in the group, see below |
 
-Aim for about 10 to 25 options per group. A dimension in a single file is a plain list of options and has no groups.
-The quiz asks about a group first and, after a yes, shows its options to pick from. A group with only one option left
-to ask is asked as that option.
+Keep a group to at most about 10 options; the vegetables are the deliberate exception. A dimension in a single file
+is a plain list of options and has no groups. The quiz asks about a group first and, after a yes, shows its options to
+pick from. A group with only one option left to ask is asked as that option.
 
 ## Option fields
 
@@ -66,6 +65,21 @@ to ask is asked as that option.
 | `prior` | no | How likely the option is before any answer, compared with the others. A positive number, default 1 |
 | `maxMinutes` | no | Only for `time`: the longest a recipe may take. A positive whole number |
 | `notFor` | no | The diets the option doesn't fit: `pescatarian`, `vegetarian`, `vegan`. With one of them picked in the settings, the option is never asked about or searched. Any other value is ignored without an error. Default: fits every diet |
+| `goesWith` | no | Group ids the option goes with, see below. Default: goes with everything |
+
+### Goes with
+
+`goesWith` keeps odd pairs out of the searches. Gnocchi, for example, lists cuisine groups:
+
+```json
+"goesWith": ["mediterranean", "western-european", "north-american"]
+```
+
+The names are group ids, so file names in another dimension's folder. An option from that dimension is then only
+searched together with this one if its group is listed. A dimension none of the names belong to is not affected, and a
+name that matches no group is ignored without an error. A liked option that fits nothing else is still searched, without
+the words it clashes with. If no combination fits at all, they are searched together anyway. This only affects which words
+are searched together, not which questions are asked.
 
 ### Traits
 
@@ -99,9 +113,27 @@ The mood questions.
 | `text` | yes | The question to ask |
 | `trait` | yes | The trait it asks about. At least one option must have it |
 
+## avoid.json
+
+Lets someone avoid a whole kind of ingredient. Each entry is a word someone may type under the avoided ingredients and
+the other words it also covers, which don't have to be options:
+
+```json
+"poultry": ["chicken", "turkey", "duck"]
+```
+
+The typed word is looked up ignoring case and singular or plural, and still matches as it does without an entry. The
+covered words match whole words, singular or plural (words of 4 letters or more also match longer words that start with
+them), in option terms and in a recipe's title and ingredients. A covered word that is part of a wanted ingredient is
+left out, so wanting salmon and avoiding fish keeps salmon. An entry doesn't pull in another entry, so `meat` lists all
+its words itself.
+
+This is no guarantee and not meant for allergies: only the listed words are covered, and a recipe can contain an
+ingredient without naming it.
+
 ## Which files are read
 
-- `dimensions.json` and `traits.json`.
+- `dimensions.json`, `traits.json` and `avoid.json`.
 - A dimension's options come from every `.json` file directly in the folder `<id>/` if that folder exists, each file a
   group, otherwise from the list in `<id>.json`.
 - A missing file, invalid JSON or a missing required field stops the app, and the error names the file.

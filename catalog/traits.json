@@ -33,5 +33,25 @@
     "id": "comfort",
     "text": "Comfort food?",
     "trait": "comfort"
+  },
+  {
+    "id": "crispy",
+    "text": "Something crispy?",
+    "trait": "crispy"
+  },
+  {
+    "id": "saucy",
+    "text": "Lots of sauce?",
+    "trait": "saucy"
+  },
+  {
+    "id": "smoky",
+    "text": "Smoky or grilled?",
+    "trait": "smoky"
+  },
+  {
+    "id": "adventurous",
+    "text": "Something you rarely eat?",
+    "trait": "adventurous"
   }
 ]

@@ -61,6 +61,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Directory.CreateDirectory(CatalogPath);
         WriteCatalogFile("dimensions.json", Dimensions);
         WriteCatalogFile("traits.json", Traits);
+        WriteCatalogFile("avoid.json", "{}");
         WriteCatalogFile("format.json", Formats);
         WriteCatalogFile("cuisine.json", Cuisines);
         WriteCatalogFile("main.json", Mains);

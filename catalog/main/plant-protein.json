@@ -1,0 +1,36 @@
+{
+  "label": "Tofu and meat substitutes",
+  "text": "Tofu or meat substitutes?",
+  "options": [
+    {
+      "id": "tofu",
+      "label": "Tofu",
+      "terms": ["tofu"],
+      "traits": { "creamy": 0.2, "comfort": 0.3, "light": 0.8, "crispy": 0.6, "smoky": 0.3, "adventurous": 0.2 }
+    },
+    {
+      "id": "tempeh",
+      "label": "Tempeh",
+      "terms": ["tempeh"],
+      "traits": { "creamy": 0.1, "comfort": 0.4, "light": 0.7, "crispy": 0.7, "smoky": 0.5, "adventurous": 0.7 }
+    },
+    {
+      "id": "seitan",
+      "label": "Seitan",
+      "terms": ["seitan"],
+      "traits": { "creamy": 0.2, "comfort": 0.7, "light": 0.5, "crispy": 0.5, "smoky": 0.7, "adventurous": 0.8 }
+    },
+    {
+      "id": "plant-mince",
+      "label": "Plant-based mince",
+      "terms": ["vegan mince", "plant based ground", "textured vegetable protein"],
+      "traits": { "creamy": 0.3, "comfort": 0.9, "light": 0.4, "crispy": 0.3, "smoky": 0.4, "adventurous": 0.4 }
+    },
+    {
+      "id": "jackfruit",
+      "label": "Jackfruit",
+      "terms": ["jackfruit"],
+      "traits": { "creamy": 0.2, "comfort": 0.6, "light": 0.7, "crispy": 0.4, "smoky": 0.8, "adventurous": 0.9 }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "label": "Pasta and noodles",
+  "text": "Pasta or noodles?",
+  "options": [
+    {
+      "id": "pasta",
+      "label": "Pasta",
+      "terms": ["pasta", "spaghetti", "penne", "linguine", "fettuccine", "macaroni", "tagliatelle", "orzo"],
+      "traits": { "warm": 0.8, "light": 0.2, "handheld": 0.0, "fresh": 0.2, "creamy": 0.6, "comfort": 0.9, "crispy": 0.1, "saucy": 0.8 },
+      "goesWith": ["mediterranean", "western-european", "north-american", "eastern-european", "middle-eastern"]
+    },
+    {
+      "id": "lasagna",
+      "label": "Lasagna",
+      "terms": ["lasagna", "lasagne"],
+      "traits": { "warm": 1, "light": 0.0, "handheld": 0.0, "fresh": 0.0, "creamy": 0.8, "comfort": 1, "crispy": 0.3, "saucy": 0.8 },
+      "goesWith": ["mediterranean", "western-european", "north-american"]
+    },
+    {
+      "id": "gnocchi",
+      "label": "Gnocchi",
+      "terms": ["gnocchi"],
+      "traits": { "warm": 0.9, "light": 0.1, "handheld": 0.0, "fresh": 0.1, "creamy": 0.7, "comfort": 0.9, "crispy": 0.2, "saucy": 0.7 },
+      "goesWith": ["mediterranean", "western-european", "north-american"]
+    },
+    {
+      "id": "mac-and-cheese",
+      "label": "Mac and cheese",
+      "terms": ["mac and cheese"],
+      "traits": { "warm": 1, "light": 0.0, "handheld": 0.0, "fresh": 0.0, "creamy": 1, "comfort": 1, "crispy": 0.4, "saucy": 0.8 },
+      "goesWith": ["north-american", "western-european"],
+      "notFor": ["vegan"]
+    },
+    {
+      "id": "noodles",
+      "label": "Noodles",
+      "terms": ["noodles", "lo mein", "chow mein", "pad thai", "yakisoba"],
+      "traits": { "warm": 0.8, "light": 0.4, "handheld": 0.0, "fresh": 0.4, "creamy": 0.2, "comfort": 0.6, "spicy": 0.6, "crispy": 0.2, "saucy": 0.7 },
+      "goesWith": ["east-asian", "southeast-asian"]
+    },
+    {
+      "id": "dumplings",
+      "label": "Dumplings",
+      "terms": ["dumplings", "gyoza", "pierogi", "ravioli", "tortellini"],
+      "traits": { "warm": 0.9, "light": 0.3, "handheld": 0.5, "fresh": 0.1, "creamy": 0.3, "comfort": 0.8, "crispy": 0.4, "saucy": 0.3, "adventurous": 0.5 },
+      "goesWith": ["east-asian", "southeast-asian", "south-asian", "eastern-european", "mediterranean"]
+    }
+  ]
+}

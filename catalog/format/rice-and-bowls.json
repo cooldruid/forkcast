@@ -1,0 +1,48 @@
+{
+  "label": "Rice and bowls",
+  "text": "Rice or a bowl?",
+  "options": [
+    {
+      "id": "rice",
+      "label": "Rice dish",
+      "text": "Something with rice?",
+      "terms": ["rice", "pilaf"],
+      "traits": { "warm": 0.8, "light": 0.4, "handheld": 0.0, "fresh": 0.2, "comfort": 0.6, "crispy": 0.1, "saucy": 0.4 }
+    },
+    {
+      "id": "fried-rice",
+      "label": "Fried rice",
+      "terms": ["fried rice", "nasi goreng"],
+      "traits": { "warm": 0.9, "light": 0.3, "handheld": 0.0, "fresh": 0.3, "creamy": 0.1, "comfort": 0.7, "spicy": 0.5, "crispy": 0.4, "saucy": 0.3, "smoky": 0.3 },
+      "goesWith": ["east-asian", "southeast-asian", "south-asian"]
+    },
+    {
+      "id": "risotto",
+      "label": "Risotto",
+      "terms": ["risotto"],
+      "traits": { "warm": 1, "light": 0.2, "handheld": 0.0, "fresh": 0.1, "creamy": 1, "comfort": 0.9, "crispy": 0.0, "saucy": 0.6 },
+      "goesWith": ["mediterranean", "western-european", "north-american"]
+    },
+    {
+      "id": "paella",
+      "label": "Paella",
+      "terms": ["paella"],
+      "traits": { "warm": 0.9, "light": 0.4, "handheld": 0.0, "fresh": 0.3, "creamy": 0.2, "comfort": 0.6, "crispy": 0.3, "saucy": 0.3, "smoky": 0.4, "adventurous": 0.5 },
+      "goesWith": ["mediterranean", "latin-american"]
+    },
+    {
+      "id": "biryani",
+      "label": "Biryani",
+      "terms": ["biryani"],
+      "traits": { "warm": 0.9, "light": 0.3, "handheld": 0.0, "fresh": 0.2, "creamy": 0.2, "comfort": 0.7, "spicy": 0.8, "crispy": 0.1, "saucy": 0.2, "adventurous": 0.5 },
+      "goesWith": ["south-asian", "middle-eastern"]
+    },
+    {
+      "id": "bowl",
+      "label": "Bowl",
+      "text": "A colorful bowl?",
+      "terms": ["buddha bowl", "poke bowl", "grain bowl", "rice bowl"],
+      "traits": { "warm": 0.4, "light": 0.7, "handheld": 0.0, "fresh": 0.9, "creamy": 0.3, "comfort": 0.4, "crispy": 0.5, "saucy": 0.5 }
+    }
+  ]
+}

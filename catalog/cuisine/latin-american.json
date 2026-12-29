@@ -5,9 +5,38 @@
     {
       "id": "mexican",
       "label": "Mexican",
-      "text": "Mexican?",
       "terms": ["mexican"],
-      "traits": { "spicy": 0.75, "handheld": 0.8, "fresh": 0.6 }
+      "traits": { "spicy": 0.8, "handheld": 0.8, "fresh": 0.6, "creamy": 0.4, "crispy": 0.6, "saucy": 0.6, "smoky": 0.6, "adventurous": 0.2 }
+    },
+    {
+      "id": "tex-mex",
+      "label": "Tex-Mex",
+      "terms": ["tex mex"],
+      "traits": { "spicy": 0.7, "handheld": 0.8, "fresh": 0.4, "creamy": 0.7, "crispy": 0.7, "saucy": 0.6, "smoky": 0.6, "adventurous": 0.1 }
+    },
+    {
+      "id": "peruvian",
+      "label": "Peruvian",
+      "terms": ["peruvian"],
+      "traits": { "spicy": 0.6, "handheld": 0.2, "fresh": 0.8, "creamy": 0.5, "crispy": 0.5, "saucy": 0.6, "smoky": 0.5, "adventurous": 0.8 }
+    },
+    {
+      "id": "brazilian",
+      "label": "Brazilian",
+      "terms": ["brazilian"],
+      "traits": { "spicy": 0.3, "handheld": 0.3, "fresh": 0.5, "creamy": 0.5, "crispy": 0.5, "saucy": 0.6, "smoky": 0.8, "adventurous": 0.7 }
+    },
+    {
+      "id": "argentinian",
+      "label": "Argentinian",
+      "terms": ["argentinian", "argentine"],
+      "traits": { "spicy": 0.2, "handheld": 0.5, "fresh": 0.5, "creamy": 0.2, "crispy": 0.5, "saucy": 0.4, "smoky": 1, "adventurous": 0.6 }
+    },
+    {
+      "id": "cuban",
+      "label": "Cuban",
+      "terms": ["cuban"],
+      "traits": { "spicy": 0.2, "handheld": 0.6, "fresh": 0.4, "creamy": 0.2, "crispy": 0.6, "saucy": 0.5, "smoky": 0.6, "adventurous": 0.6 }
     }
   ]
 }

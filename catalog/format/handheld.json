@@ -1,0 +1,61 @@
+{
+  "label": "Bread and wraps",
+  "text": "Something in bread or a wrap?",
+  "options": [
+    {
+      "id": "sandwich",
+      "label": "Sandwich",
+      "terms": ["sandwich", "toastie", "panini", "baguette"],
+      "traits": { "warm": 0.4, "light": 0.5, "handheld": 1, "fresh": 0.6, "creamy": 0.3, "comfort": 0.5, "crispy": 0.5, "saucy": 0.3 }
+    },
+    {
+      "id": "wrap",
+      "label": "Wrap",
+      "terms": ["wrap", "burrito", "shawarma", "gyros"],
+      "traits": { "warm": 0.5, "light": 0.5, "handheld": 1, "fresh": 0.7, "creamy": 0.4, "comfort": 0.5, "crispy": 0.2, "saucy": 0.5 }
+    },
+    {
+      "id": "burger",
+      "label": "Burger",
+      "text": "A burger?",
+      "terms": ["burger"],
+      "traits": { "warm": 0.8, "light": 0.1, "handheld": 1, "fresh": 0.3, "creamy": 0.2, "comfort": 0.9, "crispy": 0.5, "saucy": 0.5, "smoky": 0.6 },
+      "goesWith": ["mediterranean", "western-european", "north-american", "latin-american"]
+    },
+    {
+      "id": "pizza",
+      "label": "Pizza",
+      "terms": ["pizza", "calzone"],
+      "traits": { "warm": 1, "light": 0.1, "handheld": 0.9, "fresh": 0.2, "creamy": 0.6, "comfort": 1, "crispy": 0.7, "saucy": 0.5, "smoky": 0.3 },
+      "goesWith": ["mediterranean", "western-european", "north-american"]
+    },
+    {
+      "id": "tacos",
+      "label": "Tacos",
+      "terms": ["tacos", "fajitas"],
+      "traits": { "warm": 0.7, "light": 0.5, "handheld": 1, "fresh": 0.7, "creamy": 0.3, "comfort": 0.6, "spicy": 0.7, "crispy": 0.6, "saucy": 0.5, "smoky": 0.5 },
+      "goesWith": ["latin-american", "north-american"]
+    },
+    {
+      "id": "quesadilla",
+      "label": "Quesadilla",
+      "terms": ["quesadilla"],
+      "traits": { "warm": 0.9, "light": 0.2, "handheld": 1, "fresh": 0.2, "creamy": 0.8, "comfort": 0.8, "spicy": 0.4, "crispy": 0.8, "saucy": 0.2 },
+      "goesWith": ["latin-american", "north-american"],
+      "notFor": ["vegan"]
+    },
+    {
+      "id": "flatbread",
+      "label": "Flatbread",
+      "terms": ["flatbread", "naan", "focaccia", "pide"],
+      "traits": { "warm": 0.7, "light": 0.4, "handheld": 0.9, "fresh": 0.4, "creamy": 0.3, "comfort": 0.6, "crispy": 0.6, "saucy": 0.2 }
+    },
+    {
+      "id": "toast",
+      "label": "Toast",
+      "terms": ["toast", "bruschetta", "crostini"],
+      "traits": { "warm": 0.5, "light": 0.6, "handheld": 1, "fresh": 0.6, "creamy": 0.4, "comfort": 0.5, "crispy": 0.9, "saucy": 0.1 },
+      "goesWith": ["mediterranean", "western-european", "north-american"]
+    }
+  ]
+}

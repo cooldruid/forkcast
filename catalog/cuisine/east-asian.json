@@ -1,0 +1,42 @@
+{
+  "label": "East Asian",
+  "text": "East Asian?",
+  "options": [
+    {
+      "id": "chinese",
+      "label": "Chinese",
+      "terms": ["chinese"],
+      "traits": { "spicy": 0.6, "fresh": 0.4, "crispy": 0.6, "saucy": 0.7, "smoky": 0.4, "adventurous": 0.3 }
+    },
+    {
+      "id": "sichuan",
+      "label": "Sichuan",
+      "terms": ["sichuan", "szechuan"],
+      "traits": { "spicy": 1, "fresh": 0.3, "crispy": 0.5, "saucy": 0.7, "smoky": 0.5, "adventurous": 0.8 }
+    },
+    {
+      "id": "cantonese",
+      "label": "Cantonese",
+      "terms": ["cantonese"],
+      "traits": { "spicy": 0.1, "fresh": 0.5, "crispy": 0.5, "saucy": 0.6, "smoky": 0.3, "adventurous": 0.5 }
+    },
+    {
+      "id": "japanese",
+      "label": "Japanese",
+      "terms": ["japanese"],
+      "traits": { "spicy": 0.2, "handheld": 0.4, "fresh": 0.7, "crispy": 0.5, "saucy": 0.5, "smoky": 0.3, "adventurous": 0.4 }
+    },
+    {
+      "id": "korean",
+      "label": "Korean",
+      "terms": ["korean"],
+      "traits": { "spicy": 0.9, "handheld": 0.3, "fresh": 0.6, "crispy": 0.6, "saucy": 0.7, "smoky": 0.7, "adventurous": 0.6 }
+    },
+    {
+      "id": "taiwanese",
+      "label": "Taiwanese",
+      "terms": ["taiwanese"],
+      "traits": { "spicy": 0.4, "fresh": 0.4, "crispy": 0.6, "saucy": 0.6, "smoky": 0.3, "adventurous": 0.8 }
+    }
+  ]
+}

@@ -19,6 +19,7 @@ public static class QuestionCatalogLoader
             Questions = [.. ReadList<CatalogDimension>(Path.Combine(directory, "dimensions.json"))
                 .Select(d => ToQuestion(directory, d))],
             TraitQuestions = ReadList<TraitQuestion>(Path.Combine(directory, "traits.json")),
+            AlsoAvoided = Read<Dictionary<string, IReadOnlyList<string>>>(Path.Combine(directory, "avoid.json")),
         };
 
         var errors = catalog.GetErrors();

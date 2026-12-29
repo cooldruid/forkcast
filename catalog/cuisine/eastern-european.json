@@ -1,0 +1,48 @@
+{
+  "label": "Eastern European",
+  "text": "Eastern European?",
+  "options": [
+    {
+      "id": "polish",
+      "label": "Polish",
+      "terms": ["polish"],
+      "traits": { "spicy": 0.1, "handheld": 0.4, "fresh": 0.2, "creamy": 0.6, "crispy": 0.4, "saucy": 0.5, "smoky": 0.7, "adventurous": 0.6 }
+    },
+    {
+      "id": "hungarian",
+      "label": "Hungarian",
+      "terms": ["hungarian"],
+      "traits": { "spicy": 0.5, "handheld": 0.1, "fresh": 0.1, "creamy": 0.6, "crispy": 0.2, "saucy": 0.9, "smoky": 0.7, "adventurous": 0.6 }
+    },
+    {
+      "id": "ukrainian",
+      "label": "Ukrainian",
+      "terms": ["ukrainian"],
+      "traits": { "spicy": 0.1, "handheld": 0.3, "fresh": 0.3, "creamy": 0.6, "crispy": 0.3, "saucy": 0.5, "smoky": 0.3, "adventurous": 0.7 }
+    },
+    {
+      "id": "russian",
+      "label": "Russian",
+      "terms": ["russian"],
+      "traits": { "spicy": 0.0, "handheld": 0.3, "fresh": 0.3, "creamy": 0.8, "crispy": 0.3, "saucy": 0.6, "smoky": 0.3, "adventurous": 0.7 }
+    },
+    {
+      "id": "romanian",
+      "label": "Romanian",
+      "terms": ["romanian"],
+      "traits": { "spicy": 0.1, "handheld": 0.2, "fresh": 0.3, "creamy": 0.6, "crispy": 0.3, "saucy": 0.6, "smoky": 0.6, "adventurous": 0.8 }
+    },
+    {
+      "id": "bulgarian",
+      "label": "Bulgarian",
+      "terms": ["bulgarian"],
+      "traits": { "spicy": 0.2, "handheld": 0.4, "fresh": 0.7, "creamy": 0.6, "crispy": 0.5, "saucy": 0.4, "smoky": 0.6, "adventurous": 0.8 }
+    },
+    {
+      "id": "georgian",
+      "label": "Georgian",
+      "terms": ["georgian"],
+      "traits": { "spicy": 0.4, "handheld": 0.5, "fresh": 0.5, "creamy": 0.6, "crispy": 0.5, "saucy": 0.5, "smoky": 0.4, "adventurous": 1 }
+    }
+  ]
+}

@@ -4,10 +4,33 @@
   "options": [
     {
       "id": "middleeastern",
-      "label": "Middle Eastern",
-      "text": "Middle Eastern?",
+      "label": "Middle Eastern mix",
       "terms": ["middle eastern"],
-      "traits": { "spicy": 0.4, "handheld": 0.7, "fresh": 0.8 }
+      "traits": { "spicy": 0.4, "handheld": 0.7, "fresh": 0.8, "creamy": 0.5, "crispy": 0.5, "saucy": 0.5, "smoky": 0.6, "adventurous": 0.4 }
+    },
+    {
+      "id": "lebanese",
+      "label": "Lebanese",
+      "terms": ["lebanese"],
+      "traits": { "spicy": 0.2, "handheld": 0.7, "fresh": 0.9, "creamy": 0.6, "crispy": 0.5, "saucy": 0.4, "smoky": 0.6, "adventurous": 0.5 }
+    },
+    {
+      "id": "turkish",
+      "label": "Turkish",
+      "terms": ["turkish"],
+      "traits": { "spicy": 0.4, "handheld": 0.7, "fresh": 0.7, "creamy": 0.5, "crispy": 0.5, "saucy": 0.5, "smoky": 0.8, "adventurous": 0.5 }
+    },
+    {
+      "id": "persian",
+      "label": "Persian",
+      "terms": ["persian", "iranian"],
+      "traits": { "spicy": 0.1, "handheld": 0.2, "fresh": 0.7, "creamy": 0.4, "crispy": 0.5, "saucy": 0.6, "smoky": 0.5, "adventurous": 0.8 }
+    },
+    {
+      "id": "israeli",
+      "label": "Israeli",
+      "terms": ["israeli"],
+      "traits": { "spicy": 0.3, "handheld": 0.7, "fresh": 0.9, "creamy": 0.6, "crispy": 0.6, "saucy": 0.5, "smoky": 0.6, "adventurous": 0.5 }
     }
   ]
 }

@@ -32,6 +32,7 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
     {
         Write("dimensions.json", dimensions);
         Write("traits.json", traits);
+        Write("avoid.json", "{}");
     }
 
     private string LoadError() =>
@@ -52,6 +53,23 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
         var question = Assert.Single(catalog.Questions);
         Assert.Equal(["x"], Assert.Single(question.Options).Terms);
         Assert.Empty(question.Groups);
+    }
+
+    [Fact]
+    public void Load_AvoidFile_ReturnsCoveredWordsByTypedWord()
+    {
+        // Arrange
+        WriteCatalog();
+        Write("main.json", Options);
+        Write("avoid.json", """{ "fish": ["salmon", "tuna"] }""");
+
+        // Act
+        var catalog = QuestionCatalogLoader.Load(_directory.FullName);
+
+        // Assert
+        var kind = Assert.Single(catalog.AlsoAvoided);
+        Assert.Equal("fish", kind.Key);
+        Assert.Equal(["salmon", "tuna"], kind.Value);
     }
 
     [Fact]
@@ -118,7 +136,7 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
             """[{ "id": "main", "queryPosition": 1, "dropOrder": 1, "anyPrior": 2, "alwaysAsk": true, "matchIngredients": true }]""",
             """[{ "id": "warm", "text": "Warm?", "trait": "warm" }]""");
         Write("main.json", """
-            [{ "id": "x", "label": "X", "text": "Ex?", "terms": ["x"], "prior": 0.5, "maxMinutes": 20, "traits": { "warm": 0.9 } }]
+            [{ "id": "x", "label": "X", "text": "Ex?", "terms": ["x"], "prior": 0.5, "maxMinutes": 20, "traits": { "warm": 0.9 }, "goesWith": ["g"] }]
             """);
 
         // Act
@@ -134,6 +152,7 @@ public sealed class QuestionCatalogLoaderTests : IDisposable
         Assert.Equal(0.5, option.Prior);
         Assert.Equal(20, option.MaxMinutes);
         Assert.Equal(0.9, option.Traits["warm"]);
+        Assert.Equal(["g"], option.GoesWith);
         Assert.Equal("warm", Assert.Single(catalog.TraitQuestions).Trait);
     }
 

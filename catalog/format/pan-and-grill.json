@@ -1,0 +1,54 @@
+{
+  "label": "From the pan or grill",
+  "text": "From the pan or grill?",
+  "options": [
+    {
+      "id": "stirfry",
+      "label": "Stir fry",
+      "text": "A stir fry?",
+      "terms": ["stir fry", "stir-fried"],
+      "traits": { "warm": 0.9, "light": 0.6, "handheld": 0.0, "fresh": 0.6, "creamy": 0.1, "comfort": 0.4, "spicy": 0.6, "crispy": 0.6, "saucy": 0.6 },
+      "goesWith": ["east-asian", "southeast-asian", "south-asian"]
+    },
+    {
+      "id": "skewers",
+      "label": "Skewers",
+      "terms": ["skewers", "kebab", "satay", "souvlaki"],
+      "traits": { "warm": 0.9, "light": 0.6, "handheld": 0.9, "fresh": 0.5, "creamy": 0.1, "comfort": 0.5, "spicy": 0.4, "crispy": 0.5, "saucy": 0.4, "smoky": 1 }
+    },
+    {
+      "id": "meatballs",
+      "label": "Meatballs",
+      "text": "Meatballs, or something like them?",
+      "terms": ["meatballs", "kofta", "falafel"],
+      "traits": { "warm": 0.9, "light": 0.2, "handheld": 0.4, "fresh": 0.1, "creamy": 0.3, "comfort": 0.9, "crispy": 0.5, "saucy": 0.7 }
+    },
+    {
+      "id": "fritters",
+      "label": "Fritters",
+      "terms": ["fritters", "patties", "croquettes"],
+      "traits": { "warm": 0.8, "light": 0.4, "handheld": 0.8, "fresh": 0.3, "creamy": 0.3, "comfort": 0.7, "crispy": 1, "saucy": 0.2 }
+    },
+    {
+      "id": "pancakes",
+      "label": "Savory pancakes",
+      "terms": ["savory pancakes", "crepes", "okonomiyaki", "savory waffles"],
+      "traits": { "warm": 0.8, "light": 0.4, "handheld": 0.4, "fresh": 0.3, "creamy": 0.4, "comfort": 0.7, "crispy": 0.6, "saucy": 0.3, "adventurous": 0.6 }
+    },
+    {
+      "id": "schnitzel",
+      "label": "Schnitzel or cutlets",
+      "terms": ["schnitzel", "cutlets", "katsu"],
+      "traits": { "warm": 0.9, "light": 0.2, "handheld": 0.2, "fresh": 0.1, "creamy": 0.1, "comfort": 0.9, "crispy": 1, "saucy": 0.2 },
+      "goesWith": ["western-european", "eastern-european", "east-asian", "latin-american", "north-american"]
+    },
+    {
+      "id": "omelette",
+      "label": "Omelette",
+      "text": "An omelette or frittata?",
+      "terms": ["omelette", "frittata", "tortilla espanola"],
+      "traits": { "warm": 0.8, "light": 0.6, "handheld": 0.2, "fresh": 0.3, "creamy": 0.7, "comfort": 0.6, "crispy": 0.1, "saucy": 0.1 },
+      "notFor": ["vegan"]
+    }
+  ]
+}

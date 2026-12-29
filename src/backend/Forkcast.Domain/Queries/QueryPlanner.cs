@@ -23,11 +23,11 @@ public sealed class QueryPlanner(QuestionCatalog catalog, QueryBuilder queryBuil
             .Select(q => (Question: q, Values: belief[q.Id].Shortlist(GetShortlistSize(q, liked), random, liked.GetValueOrDefault(q.Id))))
             .ToList();
         var fixedSelections = GetFixedSelections(belief, random);
-        var combinations = GetCombinations(belief, evidence, shortlists, fixedSelections, random);
+        var (combinations, shortened) = GetCombinations(belief, evidence, shortlists, fixedSelections, liked, random);
 
         var best = PickBest(combinations);
         var total = combinations.Sum(c => c.Score);
-        var queries = PickSpread(combinations, best, liked)
+        var queries = PickSpread(combinations, shortened, best, liked)
             .OrderByDescending(c => c.Score)
             .Prepend(best)
             .Select(c => CreateQuery(c.Selections, evidence, baseTerms, c.Score / total))
@@ -65,19 +65,26 @@ public sealed class QueryPlanner(QuestionCatalog catalog, QueryBuilder queryBuil
     }
 
     private List<QueryCombination> PickSpread(
-        List<QueryCombination> combinations, QueryCombination best, Dictionary<string, HashSet<string>> liked)
+        List<QueryCombination> combinations,
+        List<QueryCombination> shortened,
+        QueryCombination best,
+        Dictionary<string, HashSet<string>> liked)
     {
         var dimensions = catalog.Questions.Where(q => q.IsRelevance).Select(q => q.Id).ToList();
         var remaining = combinations.Where(c => c != best).OrderByDescending(c => c.SamplingKey).ToList();
         var uses = new Dictionary<(string Dimension, string? Option), int>();
         var picked = new List<QueryCombination>();
         Pick(best);
+        foreach (var combination in shortened.Take(options.QueriesPerBatch - 1))
+        {
+            Pick(combination);
+        }
 
         while (picked.Count < options.QueriesPerBatch && remaining.Count > 0)
         {
             var next = remaining
                 .OrderBy(CountOverLimit)
-                .ThenByDescending(c => picked.Count < options.LikedQueries && IsAllLiked(c))
+                .ThenByDescending(c => picked.Count < options.LikedQueries + shortened.Count && IsAllLiked(c))
                 .ThenByDescending(CountLikedNotYetSearched)
                 .First();
             Pick(next);
@@ -131,11 +138,12 @@ public sealed class QueryPlanner(QuestionCatalog catalog, QueryBuilder queryBuil
         return selections;
     }
 
-    private List<QueryCombination> GetCombinations(
+    private (List<QueryCombination> Combinations, List<QueryCombination> Shortened) GetCombinations(
         TasteBelief belief,
         Evidence evidence,
         List<(Question Question, IReadOnlyList<AnswerOption?> Values)> shortlists,
         Dictionary<string, AnswerOption> fixedSelections,
+        Dictionary<string, HashSet<string>> liked,
         Random random)
     {
         var traitAnswers = evidence.Answers
@@ -172,26 +180,99 @@ public sealed class QueryPlanner(QuestionCatalog catalog, QueryBuilder queryBuil
         }
 
         var scored = combinations
-            .Select(c => (c.Selections, Terms: c.Selections.Keys.Count(id => !fixedSelections.ContainsKey(id)), Score: c.BaseWeight * GetTraitFactor(c.Selections, traitAnswers)))
+            .Select(c => (c.Selections, Terms: CountTerms(c.Selections), Score: c.BaseWeight * GetTraitFactor(c.Selections, traitAnswers)))
             .ToList();
 
         var maxTerms = scored.Max(c => c.Terms);
         var minTerms = Math.Min(options.MinTerms, maxTerms);
         var eligible = scored.Where(c => c.Terms >= minTerms).ToList();
-        var useScores = eligible.Any(c => c.Score > 0);
+        var fitting = eligible.Where(c => GoTogether(c.Selections)).ToList();
+        var kept = fitting.Count > 0 ? fitting : eligible;
+        var useScores = kept.Any(c => c.Score > 0);
+        var usable = kept.Where(c => !useScores || c.Score > 0).ToList();
+        var shortened = Shorten(
+            [.. eligible.Where(c => !useScores || c.Score > 0).Select(c => (c.Selections, c.Score))],
+            [.. usable.Select(c => c.Selections)],
+            liked,
+            random);
 
-        return [.. eligible
-            .Where(c => !useScores || c.Score > 0)
-            .Select(c =>
+        return (
+            [.. usable.Select(c => CreateCombination(c.Selections, useScores ? c.Score : 1))],
+            [.. shortened.Select(c => CreateCombination(c.Selections, useScores ? c.Score : 1))]);
+
+        int CountTerms(Dictionary<string, AnswerOption> selections) =>
+            selections.Keys.Count(id => !fixedSelections.ContainsKey(id));
+
+        QueryCombination CreateCombination(Dictionary<string, AnswerOption> selections, double score) => new(
+            selections,
+            CountTerms(selections),
+            score,
+            random.NextDouble(),
+            Math.Log(random.NextDouble()) / Math.Pow(score, options.PlanSharpness));
+    }
+
+    private List<(Dictionary<string, AnswerOption> Selections, double Score)> Shorten(
+        List<(Dictionary<string, AnswerOption> Selections, double Score)> eligible,
+        List<Dictionary<string, AnswerOption>> usable,
+        Dictionary<string, HashSet<string>> liked,
+        Random random)
+    {
+        var shortened = new List<(Dictionary<string, AnswerOption> Selections, double Score)>();
+        var likedOptions = catalog.GetOptionQuestions()
+            .Where(q => liked.TryGetValue(q.Dimension.Id, out var ids) && ids.Contains(q.Option.Id));
+
+        foreach (var (dimension, option) in likedOptions)
+        {
+            if (usable.Concat(shortened.Select(s => s.Selections)).Any(Has))
             {
-                var score = useScores ? c.Score : 1;
-                return new QueryCombination(
-                    c.Selections,
-                    c.Terms,
-                    score,
-                    random.NextDouble(),
-                    Math.Log(random.NextDouble()) / Math.Pow(score, options.PlanSharpness));
-            })];
+                continue;
+            }
+
+            var candidates = eligible
+                .Where(c => Has(c.Selections))
+                .Select(c => (
+                    Selections: c.Selections
+                        .Where(s => s.Key == dimension.Id
+                            || (Accepts(option, s.Key, s.Value) && Accepts(s.Value, dimension.Id, option)))
+                        .ToDictionary(),
+                    c.Score))
+                .Where(c => GoTogether(c.Selections))
+                .OrderByDescending(c => c.Selections.Count(s => liked.TryGetValue(s.Key, out var ids) && ids.Contains(s.Value.Id)))
+                .ThenByDescending(c => c.Selections.Count)
+                .ThenByDescending(c => c.Score)
+                .ThenBy(_ => random.Next())
+                .ToList();
+
+            if (candidates.Count > 0)
+            {
+                shortened.Add(candidates[0]);
+            }
+
+            bool Has(Dictionary<string, AnswerOption> selections) =>
+                selections.TryGetValue(dimension.Id, out var selected) && selected.Id == option.Id;
+        }
+
+        return shortened;
+    }
+
+    private bool GoTogether(Dictionary<string, AnswerOption> selections) =>
+        selections.All(option => selections.All(other =>
+            option.Key == other.Key || Accepts(option.Value, other.Key, other.Value)));
+
+    private bool Accepts(AnswerOption option, string otherDimension, AnswerOption other)
+    {
+        if (option.GoesWith.Count == 0)
+        {
+            return true;
+        }
+
+        var named = catalog.Questions
+            .First(q => q.Id == otherDimension)
+            .Groups
+            .Where(g => option.GoesWith.Contains(g.Id))
+            .ToList();
+
+        return named.Count == 0 || named.Any(g => g.Options.Any(o => o.Id == other.Id));
     }
 
     private double GetTraitFactor(

@@ -1,0 +1,34 @@
+{
+  "label": "Lamb and game",
+  "text": "Lamb or game?",
+  "options": [
+    {
+      "id": "lamb",
+      "label": "Lamb",
+      "terms": ["lamb", "mutton"],
+      "traits": { "creamy": 0.3, "comfort": 0.8, "light": 0.1, "crispy": 0.4, "smoky": 0.6, "adventurous": 0.5 },
+      "notFor": ["pescatarian", "vegetarian", "vegan"]
+    },
+    {
+      "id": "venison",
+      "label": "Venison",
+      "terms": ["venison"],
+      "traits": { "creamy": 0.2, "comfort": 0.8, "light": 0.3, "crispy": 0.2, "smoky": 0.6, "adventurous": 0.9 },
+      "notFor": ["pescatarian", "vegetarian", "vegan"]
+    },
+    {
+      "id": "rabbit",
+      "label": "Rabbit",
+      "terms": ["rabbit"],
+      "traits": { "creamy": 0.4, "comfort": 0.8, "light": 0.4, "crispy": 0.2, "smoky": 0.3, "adventurous": 1 },
+      "notFor": ["pescatarian", "vegetarian", "vegan"]
+    },
+    {
+      "id": "goat",
+      "label": "Goat",
+      "terms": ["goat meat", "goat curry", "goat stew"],
+      "traits": { "creamy": 0.3, "comfort": 0.8, "light": 0.2, "crispy": 0.1, "smoky": 0.5, "adventurous": 1 },
+      "notFor": ["pescatarian", "vegetarian", "vegan"]
+    }
+  ]
+}

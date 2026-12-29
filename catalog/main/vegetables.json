@@ -1,34 +1,126 @@
 {
   "label": "Vegetables",
-  "text": "Vegetables?",
+  "text": "Any particular veggies?",
   "options": [
     {
-      "id": "mushrooms",
-      "label": "Mushrooms",
-      "text": "Mushrooms?",
-      "terms": ["mushrooms"],
-      "traits": { "creamy": 0.7, "comfort": 0.7 }
+      "id": "tomatoes",
+      "label": "Tomatoes",
+      "terms": ["tomatoes"],
+      "traits": { "creamy": 0.3, "comfort": 0.6, "light": 0.9, "crispy": 0.0, "smoky": 0.2, "adventurous": 0.0 }
     },
     {
-      "id": "potatoes",
-      "label": "Potatoes",
-      "text": "Potatoes?",
-      "terms": ["potatoes"],
-      "traits": { "creamy": 0.6, "comfort": 1 }
-    },
-    {
-      "id": "cauliflower",
-      "label": "Cauliflower",
-      "text": "Cauliflower?",
-      "terms": ["cauliflower"],
-      "traits": { "creamy": 0.5 }
+      "id": "zucchini",
+      "label": "Zucchini",
+      "terms": ["zucchini", "courgette"],
+      "traits": { "creamy": 0.3, "comfort": 0.4, "light": 1, "crispy": 0.4, "smoky": 0.3, "adventurous": 0.0 }
     },
     {
       "id": "eggplant",
       "label": "Eggplant",
-      "text": "Eggplant?",
-      "terms": ["eggplant"],
-      "traits": { "comfort": 0.6 }
+      "terms": ["eggplant", "aubergine"],
+      "traits": { "creamy": 0.7, "comfort": 0.6, "light": 0.6, "crispy": 0.3, "smoky": 0.8, "adventurous": 0.2 }
+    },
+    {
+      "id": "peppers",
+      "label": "Bell peppers",
+      "terms": ["bell peppers", "roasted peppers"],
+      "traits": { "creamy": 0.2, "comfort": 0.4, "light": 0.9, "crispy": 0.5, "smoky": 0.6, "adventurous": 0.0 }
+    },
+    {
+      "id": "corn",
+      "label": "Corn",
+      "terms": ["corn", "sweetcorn"],
+      "traits": { "creamy": 0.5, "comfort": 0.7, "light": 0.6, "crispy": 0.6, "smoky": 0.6, "adventurous": 0.1 }
+    },
+    {
+      "id": "green-beans",
+      "label": "Green beans",
+      "terms": ["green beans"],
+      "traits": { "creamy": 0.1, "comfort": 0.4, "light": 0.9, "crispy": 0.7, "smoky": 0.1, "adventurous": 0.1 }
+    },
+    {
+      "id": "peas",
+      "label": "Peas",
+      "terms": ["green peas", "peas"],
+      "traits": { "creamy": 0.5, "comfort": 0.5, "light": 0.9, "crispy": 0.2, "smoky": 0.0, "adventurous": 0.1 }
+    },
+    {
+      "id": "asparagus",
+      "label": "Asparagus",
+      "terms": ["asparagus"],
+      "traits": { "creamy": 0.4, "comfort": 0.3, "light": 1, "crispy": 0.6, "smoky": 0.4, "adventurous": 0.3 }
+    },
+    {
+      "id": "spinach",
+      "label": "Spinach",
+      "terms": ["spinach"],
+      "traits": { "creamy": 0.6, "comfort": 0.4, "light": 0.9, "crispy": 0.0, "smoky": 0.0, "adventurous": 0.0 }
+    },
+    {
+      "id": "kale",
+      "label": "Kale",
+      "terms": ["kale"],
+      "traits": { "creamy": 0.3, "comfort": 0.4, "light": 0.9, "crispy": 0.6, "smoky": 0.1, "adventurous": 0.2 }
+    },
+    {
+      "id": "broccoli",
+      "label": "Broccoli",
+      "terms": ["broccoli"],
+      "traits": { "creamy": 0.4, "comfort": 0.4, "light": 0.9, "crispy": 0.5, "smoky": 0.2, "adventurous": 0.0 }
+    },
+    {
+      "id": "cauliflower",
+      "label": "Cauliflower",
+      "terms": ["cauliflower"],
+      "traits": { "creamy": 0.5, "comfort": 0.5, "light": 0.8, "crispy": 0.6, "smoky": 0.4, "adventurous": 0.1 }
+    },
+    {
+      "id": "cabbage",
+      "label": "Cabbage",
+      "terms": ["cabbage"],
+      "traits": { "creamy": 0.3, "comfort": 0.6, "light": 0.8, "crispy": 0.5, "smoky": 0.4, "adventurous": 0.2 }
+    },
+    {
+      "id": "brussels-sprouts",
+      "label": "Brussels sprouts",
+      "terms": ["brussels sprouts"],
+      "traits": { "creamy": 0.3, "comfort": 0.5, "light": 0.7, "crispy": 0.8, "smoky": 0.4, "adventurous": 0.3 }
+    },
+    {
+      "id": "leeks",
+      "label": "Leeks",
+      "terms": ["leeks"],
+      "traits": { "creamy": 0.8, "comfort": 0.7, "light": 0.7, "crispy": 0.2, "smoky": 0.2, "adventurous": 0.3 }
+    },
+    {
+      "id": "carrots",
+      "label": "Carrots",
+      "terms": ["carrots"],
+      "traits": { "creamy": 0.4, "comfort": 0.5, "light": 0.8, "crispy": 0.5, "smoky": 0.2, "adventurous": 0.1 }
+    },
+    {
+      "id": "beetroot",
+      "label": "Beetroot",
+      "terms": ["beetroot", "beet"],
+      "traits": { "creamy": 0.4, "comfort": 0.4, "light": 0.8, "crispy": 0.2, "smoky": 0.2, "adventurous": 0.5 }
+    },
+    {
+      "id": "pumpkin",
+      "label": "Pumpkin and squash",
+      "terms": ["pumpkin", "squash"],
+      "traits": { "creamy": 0.9, "comfort": 0.9, "light": 0.6, "crispy": 0.1, "smoky": 0.2, "adventurous": 0.2 }
+    },
+    {
+      "id": "fennel",
+      "label": "Fennel",
+      "terms": ["fennel"],
+      "traits": { "creamy": 0.3, "comfort": 0.3, "light": 1, "crispy": 0.7, "smoky": 0.2, "adventurous": 0.6 }
+    },
+    {
+      "id": "artichoke",
+      "label": "Artichoke",
+      "terms": ["artichoke"],
+      "traits": { "creamy": 0.6, "comfort": 0.4, "light": 0.8, "crispy": 0.3, "smoky": 0.3, "adventurous": 0.6 }
     }
   ]
 }
