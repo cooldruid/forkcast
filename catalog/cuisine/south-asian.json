@@ -1,0 +1,36 @@
+{
+  "label": "South Asian",
+  "text": "Indian or nearby?",
+  "options": [
+    {
+      "id": "indian",
+      "label": "Indian",
+      "terms": ["indian"],
+      "traits": { "spicy": 0.9, "handheld": 0.1, "fresh": 0.2, "creamy": 0.7, "crispy": 0.3, "saucy": 0.9, "smoky": 0.4, "adventurous": 0.4 }
+    },
+    {
+      "id": "south-indian",
+      "label": "South Indian",
+      "terms": ["south indian"],
+      "traits": { "spicy": 0.9, "handheld": 0.3, "fresh": 0.4, "creamy": 0.5, "crispy": 0.6, "saucy": 0.7, "adventurous": 0.7 }
+    },
+    {
+      "id": "pakistani",
+      "label": "Pakistani",
+      "terms": ["pakistani"],
+      "traits": { "spicy": 0.9, "handheld": 0.3, "fresh": 0.2, "creamy": 0.5, "crispy": 0.3, "saucy": 0.8, "smoky": 0.7, "adventurous": 0.7 }
+    },
+    {
+      "id": "sri-lankan",
+      "label": "Sri Lankan",
+      "terms": ["sri lankan"],
+      "traits": { "spicy": 1, "fresh": 0.4, "creamy": 0.7, "crispy": 0.3, "saucy": 0.8, "smoky": 0.4, "adventurous": 0.9 }
+    },
+    {
+      "id": "nepali",
+      "label": "Nepali",
+      "terms": ["nepali", "nepalese"],
+      "traits": { "spicy": 0.7, "handheld": 0.4, "fresh": 0.3, "creamy": 0.3, "crispy": 0.3, "saucy": 0.6, "smoky": 0.4, "adventurous": 0.9 }
+    }
+  ]
+}

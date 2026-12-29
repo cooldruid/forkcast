@@ -6,15 +6,14 @@ The app reads these files at startup.
 ## Add an option
 
 Add an entry to the list of options in the file it belongs to, with a comma between entries. For example, in the
-`options` of [main/vegetables.json](main/vegetables.json):
+`options` of [main/grains.json](main/grains.json):
 
 ```json
 {
-  "id": "spinach",
-  "label": "Spinach",
-  "text": "Spinach?",
-  "terms": ["spinach"],
-  "traits": { "creamy": 0.5, "comfort": 0.4 }
+  "id": "millet",
+  "label": "Millet",
+  "terms": ["millet"],
+  "traits": { "creamy": 0.3, "comfort": 0.5 }
 }
 ```
 
@@ -50,9 +49,9 @@ the group's question and its options:
 | `text` | no | The question to ask about the group. Default: the label followed by `?` |
 | `options` | yes | The options in the group, see below |
 
-Aim for about 10 to 25 options per group. A dimension in a single file is a plain list of options and has no groups.
-The quiz asks about a group first and, after a yes, shows its options to pick from. A group with only one option left
-to ask is asked as that option.
+Keep a group to at most about 10 options; the vegetables are the deliberate exception. A dimension in a single file
+is a plain list of options and has no groups. The quiz asks about a group first and, after a yes, shows its options to
+pick from. A group with only one option left to ask is asked as that option.
 
 ## Option fields
 

@@ -1,0 +1,36 @@
+{
+  "label": "Nuts and coconut",
+  "text": "Nuts or coconut?",
+  "options": [
+    {
+      "id": "peanuts",
+      "label": "Peanuts",
+      "terms": ["peanut", "peanuts"],
+      "traits": { "creamy": 0.8, "comfort": 0.7, "light": 0.3, "crispy": 0.7, "smoky": 0.3, "adventurous": 0.2 }
+    },
+    {
+      "id": "cashews",
+      "label": "Cashews",
+      "terms": ["cashew", "cashews"],
+      "traits": { "creamy": 0.9, "comfort": 0.6, "light": 0.4, "crispy": 0.6, "smoky": 0.2, "adventurous": 0.3 }
+    },
+    {
+      "id": "walnuts",
+      "label": "Walnuts",
+      "terms": ["walnut", "walnuts"],
+      "traits": { "creamy": 0.5, "comfort": 0.5, "light": 0.4, "crispy": 0.8, "smoky": 0.3, "adventurous": 0.4 }
+    },
+    {
+      "id": "tahini",
+      "label": "Tahini",
+      "terms": ["tahini"],
+      "traits": { "creamy": 1, "comfort": 0.5, "light": 0.6, "crispy": 0.1, "smoky": 0.2, "adventurous": 0.4 }
+    },
+    {
+      "id": "coconut",
+      "label": "Coconut",
+      "terms": ["coconut"],
+      "traits": { "creamy": 1, "comfort": 0.7, "light": 0.5, "crispy": 0.1, "smoky": 0.1, "adventurous": 0.2 }
+    }
+  ]
+}

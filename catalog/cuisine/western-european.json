@@ -1,0 +1,48 @@
+{
+  "label": "Western European",
+  "text": "Western European?",
+  "options": [
+    {
+      "id": "french",
+      "label": "French",
+      "terms": ["french"],
+      "traits": { "spicy": 0.0, "handheld": 0.2, "fresh": 0.4, "creamy": 0.8, "crispy": 0.5, "saucy": 0.8, "smoky": 0.2, "adventurous": 0.3 }
+    },
+    {
+      "id": "british",
+      "label": "British",
+      "terms": ["british", "english"],
+      "traits": { "spicy": 0.0, "handheld": 0.4, "fresh": 0.2, "creamy": 0.5, "crispy": 0.6, "saucy": 0.5, "smoky": 0.2, "adventurous": 0.2 }
+    },
+    {
+      "id": "irish",
+      "label": "Irish",
+      "terms": ["irish"],
+      "traits": { "spicy": 0.0, "handheld": 0.1, "fresh": 0.1, "creamy": 0.7, "crispy": 0.3, "saucy": 0.6, "smoky": 0.3, "adventurous": 0.4 }
+    },
+    {
+      "id": "german",
+      "label": "German",
+      "terms": ["german"],
+      "traits": { "spicy": 0.1, "handheld": 0.4, "fresh": 0.2, "creamy": 0.5, "crispy": 0.6, "saucy": 0.6, "smoky": 0.5, "adventurous": 0.4 }
+    },
+    {
+      "id": "austrian",
+      "label": "Austrian",
+      "terms": ["austrian"],
+      "traits": { "spicy": 0.0, "handheld": 0.2, "fresh": 0.2, "creamy": 0.5, "crispy": 0.8, "saucy": 0.5, "smoky": 0.2, "adventurous": 0.6 }
+    },
+    {
+      "id": "dutch",
+      "label": "Dutch",
+      "terms": ["dutch"],
+      "traits": { "spicy": 0.0, "handheld": 0.2, "fresh": 0.2, "creamy": 0.6, "crispy": 0.3, "saucy": 0.4, "smoky": 0.6, "adventurous": 0.5 }
+    },
+    {
+      "id": "swedish",
+      "label": "Swedish",
+      "terms": ["swedish", "scandinavian", "nordic"],
+      "traits": { "spicy": 0.0, "handheld": 0.3, "fresh": 0.5, "creamy": 0.7, "crispy": 0.3, "saucy": 0.6, "smoky": 0.6, "adventurous": 0.6 }
+    }
+  ]
+}

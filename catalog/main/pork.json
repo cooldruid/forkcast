@@ -1,0 +1,62 @@
+{
+  "label": "Pork",
+  "text": "Pork, bacon or sausage?",
+  "options": [
+    {
+      "id": "pork",
+      "label": "Pork",
+      "terms": ["pork"],
+      "traits": { "creamy": 0.3, "comfort": 0.8, "light": 0.2, "crispy": 0.5, "smoky": 0.5, "adventurous": 0.1 },
+      "notFor": ["pescatarian", "vegetarian", "vegan"]
+    },
+    {
+      "id": "pork-chops",
+      "label": "Pork chops",
+      "terms": ["pork chops", "pork loin", "pork tenderloin"],
+      "traits": { "creamy": 0.4, "comfort": 0.8, "light": 0.3, "crispy": 0.6, "smoky": 0.5, "adventurous": 0.2 },
+      "notFor": ["pescatarian", "vegetarian", "vegan"]
+    },
+    {
+      "id": "pulled-pork",
+      "label": "Pulled pork",
+      "terms": ["pulled pork", "pork shoulder"],
+      "traits": { "creamy": 0.2, "comfort": 1, "light": 0.0, "crispy": 0.4, "smoky": 1, "adventurous": 0.3 },
+      "notFor": ["pescatarian", "vegetarian", "vegan"]
+    },
+    {
+      "id": "bacon",
+      "label": "Bacon",
+      "terms": ["bacon", "pancetta", "guanciale"],
+      "traits": { "creamy": 0.5, "comfort": 0.9, "light": 0.0, "crispy": 1, "smoky": 1, "adventurous": 0.1 },
+      "notFor": ["pescatarian", "vegetarian", "vegan"]
+    },
+    {
+      "id": "sausage",
+      "label": "Sausage",
+      "terms": ["sausage", "bratwurst"],
+      "traits": { "creamy": 0.3, "comfort": 0.9, "light": 0.0, "crispy": 0.6, "smoky": 0.8, "adventurous": 0.1 },
+      "notFor": ["pescatarian", "vegetarian", "vegan"]
+    },
+    {
+      "id": "chorizo",
+      "label": "Chorizo",
+      "terms": ["chorizo"],
+      "traits": { "creamy": 0.2, "comfort": 0.8, "light": 0.0, "crispy": 0.6, "smoky": 1, "adventurous": 0.4 },
+      "notFor": ["pescatarian", "vegetarian", "vegan"]
+    },
+    {
+      "id": "ham",
+      "label": "Ham",
+      "terms": ["ham", "prosciutto"],
+      "traits": { "creamy": 0.5, "comfort": 0.7, "light": 0.3, "crispy": 0.3, "smoky": 0.7, "adventurous": 0.1 },
+      "notFor": ["pescatarian", "vegetarian", "vegan"]
+    },
+    {
+      "id": "pork-belly",
+      "label": "Pork belly",
+      "terms": ["pork belly"],
+      "traits": { "creamy": 0.2, "comfort": 0.9, "light": 0.0, "crispy": 1, "smoky": 0.6, "adventurous": 0.7 },
+      "notFor": ["pescatarian", "vegetarian", "vegan"]
+    }
+  ]
+}

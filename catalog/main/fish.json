@@ -1,0 +1,69 @@
+{
+  "label": "Fish",
+  "text": "Fish?",
+  "options": [
+    {
+      "id": "fish",
+      "label": "White fish",
+      "terms": ["fish", "cod", "haddock", "tilapia", "halibut"],
+      "traits": { "creamy": 0.4, "comfort": 0.4, "light": 0.8, "crispy": 0.6, "smoky": 0.2, "adventurous": 0.1 },
+      "notFor": ["vegetarian", "vegan"]
+    },
+    {
+      "id": "salmon",
+      "label": "Salmon",
+      "terms": ["salmon"],
+      "traits": { "creamy": 0.5, "comfort": 0.5, "light": 0.7, "crispy": 0.5, "smoky": 0.4, "adventurous": 0.1 },
+      "notFor": ["vegetarian", "vegan"]
+    },
+    {
+      "id": "smoked-salmon",
+      "label": "Smoked salmon",
+      "terms": ["smoked salmon"],
+      "traits": { "creamy": 0.6, "comfort": 0.3, "light": 0.8, "crispy": 0.1, "smoky": 1, "adventurous": 0.3 },
+      "notFor": ["vegetarian", "vegan"]
+    },
+    {
+      "id": "tuna",
+      "label": "Tuna",
+      "terms": ["tuna"],
+      "traits": { "creamy": 0.4, "comfort": 0.4, "light": 0.8, "crispy": 0.2, "smoky": 0.2, "adventurous": 0.1 },
+      "notFor": ["vegetarian", "vegan"]
+    },
+    {
+      "id": "trout",
+      "label": "Trout",
+      "terms": ["trout"],
+      "traits": { "creamy": 0.3, "comfort": 0.4, "light": 0.8, "crispy": 0.6, "smoky": 0.6, "adventurous": 0.5 },
+      "notFor": ["vegetarian", "vegan"]
+    },
+    {
+      "id": "mackerel",
+      "label": "Mackerel",
+      "terms": ["mackerel"],
+      "traits": { "creamy": 0.2, "comfort": 0.4, "light": 0.5, "crispy": 0.6, "smoky": 0.8, "adventurous": 0.7 },
+      "notFor": ["vegetarian", "vegan"]
+    },
+    {
+      "id": "sardines",
+      "label": "Sardines",
+      "terms": ["sardines"],
+      "traits": { "creamy": 0.1, "comfort": 0.4, "light": 0.6, "crispy": 0.5, "smoky": 0.6, "adventurous": 0.8 },
+      "notFor": ["vegetarian", "vegan"]
+    },
+    {
+      "id": "sea-bass",
+      "label": "Sea bass",
+      "terms": ["sea bass", "sea bream"],
+      "traits": { "creamy": 0.2, "comfort": 0.3, "light": 0.9, "crispy": 0.6, "smoky": 0.3, "adventurous": 0.6 },
+      "notFor": ["vegetarian", "vegan"]
+    },
+    {
+      "id": "anchovies",
+      "label": "Anchovies",
+      "terms": ["anchovies"],
+      "traits": { "creamy": 0.3, "comfort": 0.4, "light": 0.5, "crispy": 0.2, "smoky": 0.3, "adventurous": 0.8 },
+      "notFor": ["vegetarian", "vegan"]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "label": "With fruit",
+  "text": "Something with fruit?",
+  "options": [
+    {
+      "id": "avocado",
+      "label": "Avocado",
+      "terms": ["avocado"],
+      "traits": { "creamy": 1, "comfort": 0.4, "light": 0.8, "crispy": 0.0, "smoky": 0.1, "adventurous": 0.0 }
+    },
+    {
+      "id": "mango",
+      "label": "Mango",
+      "terms": ["mango"],
+      "traits": { "creamy": 0.4, "comfort": 0.2, "light": 0.9, "crispy": 0.1, "smoky": 0.1, "adventurous": 0.4 }
+    },
+    {
+      "id": "pineapple",
+      "label": "Pineapple",
+      "terms": ["pineapple"],
+      "traits": { "creamy": 0.1, "comfort": 0.4, "light": 0.8, "crispy": 0.1, "smoky": 0.6, "adventurous": 0.4 }
+    },
+    {
+      "id": "apple",
+      "label": "Apple",
+      "terms": ["apple"],
+      "traits": { "creamy": 0.2, "comfort": 0.6, "light": 0.8, "crispy": 0.6, "smoky": 0.1, "adventurous": 0.4 }
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "label": "North American and Caribbean",
+  "text": "American or Caribbean?",
+  "options": [
+    {
+      "id": "american",
+      "label": "American",
+      "terms": ["american"],
+      "traits": { "spicy": 0.3, "handheld": 0.7, "fresh": 0.3, "creamy": 0.7, "crispy": 0.7, "saucy": 0.6, "smoky": 0.7, "adventurous": 0.0 }
+    },
+    {
+      "id": "cajun",
+      "label": "Cajun and Creole",
+      "terms": ["cajun", "creole"],
+      "traits": { "spicy": 0.8, "handheld": 0.3, "fresh": 0.3, "creamy": 0.5, "crispy": 0.5, "saucy": 0.7, "smoky": 0.9, "adventurous": 0.5 }
+    },
+    {
+      "id": "hawaiian",
+      "label": "Hawaiian",
+      "terms": ["hawaiian"],
+      "traits": { "spicy": 0.2, "handheld": 0.5, "fresh": 0.7, "creamy": 0.4, "crispy": 0.5, "saucy": 0.7, "smoky": 0.6, "adventurous": 0.5 }
+    },
+    {
+      "id": "jamaican",
+      "label": "Jamaican",
+      "terms": ["jamaican", "jerk"],
+      "traits": { "spicy": 1, "handheld": 0.4, "fresh": 0.5, "creamy": 0.4, "crispy": 0.5, "saucy": 0.6, "smoky": 0.9, "adventurous": 0.7 }
+    },
+    {
+      "id": "caribbean",
+      "label": "Caribbean",
+      "terms": ["caribbean"],
+      "traits": { "spicy": 0.7, "handheld": 0.4, "fresh": 0.7, "creamy": 0.5, "crispy": 0.5, "saucy": 0.6, "smoky": 0.7, "adventurous": 0.7 }
+    }
+  ]
+}

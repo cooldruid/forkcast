@@ -1,0 +1,62 @@
+{
+  "label": "Shellfish",
+  "text": "Shrimp or shellfish?",
+  "options": [
+    {
+      "id": "shrimp",
+      "label": "Shrimp",
+      "terms": ["shrimp", "prawns"],
+      "traits": { "creamy": 0.4, "comfort": 0.4, "light": 0.8, "crispy": 0.5, "smoky": 0.3, "adventurous": 0.2 },
+      "notFor": ["vegetarian", "vegan"]
+    },
+    {
+      "id": "crab",
+      "label": "Crab",
+      "terms": ["crab"],
+      "traits": { "creamy": 0.5, "comfort": 0.4, "light": 0.8, "crispy": 0.4, "smoky": 0.1, "adventurous": 0.6 },
+      "notFor": ["vegetarian", "vegan"]
+    },
+    {
+      "id": "lobster",
+      "label": "Lobster",
+      "terms": ["lobster"],
+      "traits": { "creamy": 0.7, "comfort": 0.5, "light": 0.5, "crispy": 0.1, "smoky": 0.2, "adventurous": 0.8 },
+      "notFor": ["vegetarian", "vegan"]
+    },
+    {
+      "id": "mussels",
+      "label": "Mussels",
+      "terms": ["mussels"],
+      "traits": { "creamy": 0.5, "comfort": 0.5, "light": 0.8, "crispy": 0.0, "smoky": 0.2, "adventurous": 0.7 },
+      "notFor": ["vegetarian", "vegan"]
+    },
+    {
+      "id": "clams",
+      "label": "Clams",
+      "terms": ["clams"],
+      "traits": { "creamy": 0.5, "comfort": 0.5, "light": 0.7, "crispy": 0.0, "smoky": 0.2, "adventurous": 0.7 },
+      "notFor": ["vegetarian", "vegan"]
+    },
+    {
+      "id": "scallops",
+      "label": "Scallops",
+      "terms": ["scallops"],
+      "traits": { "creamy": 0.5, "comfort": 0.3, "light": 0.9, "crispy": 0.4, "smoky": 0.2, "adventurous": 0.7 },
+      "notFor": ["vegetarian", "vegan"]
+    },
+    {
+      "id": "squid",
+      "label": "Squid",
+      "terms": ["squid", "calamari"],
+      "traits": { "creamy": 0.1, "comfort": 0.4, "light": 0.7, "crispy": 0.8, "smoky": 0.4, "adventurous": 0.8 },
+      "notFor": ["vegetarian", "vegan"]
+    },
+    {
+      "id": "octopus",
+      "label": "Octopus",
+      "terms": ["octopus"],
+      "traits": { "creamy": 0.1, "comfort": 0.3, "light": 0.8, "crispy": 0.5, "smoky": 0.7, "adventurous": 1 },
+      "notFor": ["vegetarian", "vegan"]
+    }
+  ]
+}

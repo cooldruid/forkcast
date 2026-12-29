@@ -1,0 +1,69 @@
+{
+  "label": "Eggs and cheese",
+  "text": "Eggs or cheese?",
+  "options": [
+    {
+      "id": "eggs",
+      "label": "Eggs",
+      "terms": ["eggs"],
+      "traits": { "creamy": 0.7, "comfort": 0.7, "light": 0.6, "crispy": 0.1, "smoky": 0.1, "adventurous": 0.0 },
+      "notFor": ["vegan"]
+    },
+    {
+      "id": "feta",
+      "label": "Feta",
+      "terms": ["feta"],
+      "traits": { "creamy": 0.6, "comfort": 0.4, "light": 0.7, "crispy": 0.1, "smoky": 0.1, "adventurous": 0.1 },
+      "notFor": ["vegan"]
+    },
+    {
+      "id": "halloumi",
+      "label": "Halloumi",
+      "terms": ["halloumi"],
+      "traits": { "creamy": 0.3, "comfort": 0.6, "light": 0.5, "crispy": 0.8, "smoky": 0.6, "adventurous": 0.4 },
+      "notFor": ["vegan"]
+    },
+    {
+      "id": "mozzarella",
+      "label": "Mozzarella",
+      "terms": ["mozzarella", "burrata"],
+      "traits": { "creamy": 0.9, "comfort": 0.8, "light": 0.4, "crispy": 0.2, "smoky": 0.1, "adventurous": 0.0 },
+      "notFor": ["vegan"]
+    },
+    {
+      "id": "goat-cheese",
+      "label": "Goat cheese",
+      "terms": ["goat cheese"],
+      "traits": { "creamy": 1, "comfort": 0.6, "light": 0.6, "crispy": 0.1, "smoky": 0.1, "adventurous": 0.4 },
+      "notFor": ["vegan"]
+    },
+    {
+      "id": "cheese",
+      "label": "Cheddar and Parmesan",
+      "terms": ["cheese", "cheddar", "gruyere", "parmesan"],
+      "traits": { "creamy": 0.9, "comfort": 0.9, "light": 0.1, "crispy": 0.5, "smoky": 0.2, "adventurous": 0.0 },
+      "notFor": ["vegan"]
+    },
+    {
+      "id": "paneer",
+      "label": "Paneer",
+      "terms": ["paneer"],
+      "traits": { "creamy": 0.8, "comfort": 0.8, "light": 0.4, "crispy": 0.4, "smoky": 0.3, "adventurous": 0.5 },
+      "notFor": ["vegan"]
+    },
+    {
+      "id": "ricotta",
+      "label": "Ricotta",
+      "terms": ["ricotta"],
+      "traits": { "creamy": 1, "comfort": 0.7, "light": 0.6, "crispy": 0.0, "smoky": 0.0, "adventurous": 0.3 },
+      "notFor": ["vegan"]
+    },
+    {
+      "id": "blue-cheese",
+      "label": "Blue cheese",
+      "terms": ["blue cheese", "gorgonzola"],
+      "traits": { "creamy": 1, "comfort": 0.6, "light": 0.3, "crispy": 0.0, "smoky": 0.2, "adventurous": 0.7 },
+      "notFor": ["vegan"]
+    }
+  ]
+}
