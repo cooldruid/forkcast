@@ -19,6 +19,7 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
 - No hand-curated dish catalog and no list of whole meals: the quiz keeps one probability list per dimension and combines only the likeliest options into searches.
 - Relevance over perfect queries: an odd query is acceptable, an irrelevant card near the top is not.
 - Link out to source sites; don't store or re-render full recipes.
+- One account, shared by the household, and a login for everything the app does.
 - A few settings the user can change in the app: a diet, words added to every search, and the connection to a Mealie instance.
 - Add a picked recipe to the user's Mealie with one tap, tagged "forkcast" so it can be found and its origin is clear.
 
@@ -28,7 +29,9 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
 - Pantry / inventory tracking.
 - Checking recipes against a diet or allergies.
 - Ingredient normalization beyond simple substring matching.
-- Persisted history, learning across sessions, accounts, multi-user, settings per user.
+- Persisted history, learning across sessions, several accounts, roles, settings per user.
+- Changing the password in the app, email, two-factor login.
+- Being safe to put on the internet.
 - Performance work (caching, prefetching): revisit when it actually hurts.
 
 ## 3. User flow
@@ -43,7 +46,23 @@ Unlike a guessing game, the end result is **search queries, not a single dish**.
 ```
 
 Every screen has the same header: **Back** (hidden on the first question), the logo and name, and the menu button (hidden in
-the settings).
+the settings). The setup and login screens come before the quiz and have no menu button.
+
+**Setup** opens while no account exists. It looks like the quiz: a big question on the same background, with the step
+number ("Step 1 of 3") and the fork showing how far it is.
+1. **Create your account:** username and password, typed once, with a **Show** button. It logs you in. If someone else
+   created the account meanwhile, the login screen opens instead.
+2. **Do you follow a diet?** The diets as tiles, with the diet notice (below), then **Next**.
+3. **Do you use Mealie?** The Mealie fields and **Test connection** of the settings. **Skip** saves nothing; **Connect**
+   saves. Both start the quiz.
+
+A saved diet and Mealie address are filled in, so an installation from before the login enters nothing again. Setup
+doesn't come back once the account exists, also if it was left half way; the rest is in the settings. If the settings
+can't be loaded, it offers **Try again** and **Skip**.
+
+**Login** ("Welcome back": username, password, **Log in**) opens when there is an account and you aren't logged in. If the
+login runs out while the app is in use, the form covers it, and after logging in you carry on with your answers and
+likes. **Log out**, in the menu, drops them.
 
 1. **Quiz.** One question at a time. A question about a trait ("Something warm?"), a group ("Legumes?") or a single
    option ("Indian?", "Tofu?") is answered **Yes / No / I don't know**. A meter shaped like a fork fills up as the quiz
@@ -103,11 +122,12 @@ There's no "here are your queries" screen: the cards already show what was found
 | Picks, after the last recipe | the last recipe, its swipe undone |
 | Picks, when a search found nothing new | the quiz, answers and picks kept |
 | Settings | closes them without saving, like Cancel |
+| Setup, Mealie step | the diet step (the earlier steps have no Back) |
 
 An undone swipe takes its feedback, its like and its "seen" mark with it.
 
-**Settings** are a separate screen, opened from the menu: a side bar that the menu button opens on any screen but the
-settings themselves. Closing them returns to the same question, card or picks; a search that was running goes on.
+**Settings** are a separate screen, opened from the menu: a side bar with **Settings** and **Log out** that the menu button
+opens on any screen with that button. Closing them returns to the same question, card or picks; a search that was running goes on.
 - **Diet:** No diet (default), Pescatarian, Vegetarian or Vegan, with the **diet notice** under it: "Recipes come from
   the web and aren't checked against your diet. Always look at the ingredients." Saving another diet during the quiz
   loads the question again and keeps the answers.
@@ -226,8 +246,9 @@ evidence**: they shift probabilities toward concrete options and never put their
 
 ### 4.6 Statelessness
 
-The server keeps no session. Every request carries the full evidence (answers, ingredients, feedback) and the server
-recomputes the beliefs from scratch. That is cheap at this size. The only thing the server stores is the settings (§6.2).
+The server keeps no quiz session. Every request carries the full evidence (answers, ingredients, feedback) and the server
+recomputes the beliefs from scratch. That is cheap at this size. The only things the server stores are the settings (§6.2),
+the account and the keys that protect the login cookie (§6.3).
 
 ## 5. Fetch pipeline
 
@@ -363,7 +384,7 @@ sends them back as swipe feedback (§4.5), so liking a tofu dish found by a bean
 
 ### 6.1 Session
 
-Only in the browser's memory (the server keeps no session):
+Only in the browser's memory (the server keeps none of it; the login is separate, §6.3):
 - Quiz answers (in order, so Back can undo; a tile screen's with its picks), wanted / avoided ingredients
 - Session `seed` (random per session) and `round` (batches fetched so far; going back from a batch to the quiz
   lowers it again)
@@ -376,7 +397,7 @@ sessions.)
 
 ### 6.2 Settings
 
-Saved on the server in one JSON file (`Settings:Path`, §8) and shared by everyone who opens the app: the server is what
+Saved on the server in one JSON file (`Settings:Path`, §8) and shared by everyone who logs in: the server is what
 calls Mealie, and a few settings don't justify a database.
 
 | Request | Body | Response |
@@ -454,11 +475,64 @@ log that.
   the token, so it is off by default. Nothing else in the app skips certificate checks.
 - The token is stored in plain text in a file only the app's user can read. An encryption key would sit next to the file
   and add little.
-- There is no login. Anyone who can open the app can change the settings, and can use the connection test to see which
-  addresses on the network answer. They can also add recipes to your Mealie with the saved token, and make Mealie fetch
-  any http(s) address they choose, not only ones Forkcast found; what Mealie may reach is then up to Mealie. Other
-  websites can't add recipes through your browser: the endpoint only takes JSON and the API allows no other origins.
-  **Don't expose the app to the internet.**
+- Anyone who is logged in can change the settings, and can use the connection test to see which addresses on the network
+  answer. They can also add recipes to your Mealie with the saved token, and make Mealie fetch any http(s) address they
+  choose, not only ones Forkcast found; what Mealie may reach is then up to Mealie. Other websites can't add recipes
+  through your browser: the endpoint only takes JSON and the API allows no other origins. The login is described in §6.3.
+
+### 6.3 Account and login
+
+There is one account, shared by the household. It is stored as a list in `accounts.json` (`Accounts:Path`, §8), so more
+accounts can be added later without converting the file. The password is stored only as a hash (ASP.NET Core's
+`PasswordHasher`).
+
+| Request | Body | Response |
+|---|---|---|
+| `GET /api/session` | none | `{ setupRequired, userName }`; `userName` is null when not logged in |
+| `POST /api/setup` | `{ userName, password }` | as above; creates the account and logs in. 409 once an account exists |
+| `POST /api/session` | `{ userName, password }` | as above; logs in |
+| `DELETE /api/session` | none | 204; logs out |
+
+Everything under `/api` needs a login, except `GET /api/health`, `GET /api/session`, `POST /api/setup` and
+`POST /api/session`; a new endpoint is protected unless it opts out. The page and its files are open, since they show the
+login form.
+
+- A username is 1 to 50 characters after trimming, and ignores case. A new password is 8 to 128 characters, with no other
+  rules.
+- Setup and login together allow 10 attempts a minute, for the whole app: behind Docker all visitors can look like one
+  address.
+
+| Case | Status | Message |
+|---|---|---|
+| Missing, too long or (setup) too short username or password | 400 | Says which field, and the limit if there is one |
+| Wrong username or password | 401 | That username or password isn't right. |
+| No login, or one that no longer counts | 401 | Please log in to continue. |
+| An account already exists (setup) | 409 | An account already exists. Log in instead. |
+| More than 10 attempts in a minute | 429 | Too many attempts. Wait a minute and try again. |
+| The accounts file can't be read or saved | 500 | Your account couldn't be read or saved. Check the server log for details. |
+
+**Storage.** A missing `accounts.json` means setup is needed. A file that can't be read or parsed is an error, never "no
+account", or a damaged file would let anyone claim the app. It is saved like the settings (§6.2), readable only by the
+app's user.
+
+**Login lifetime.** The login is a cookie (`forkcast.session`: HttpOnly, SameSite Strict) that lasts 30 days after the
+last visit; it is renewed at most once a day. The keys that protect it are kept in a `keys` folder next to the accounts
+file, so a recreated container keeps you logged in. A cookie whose account no longer exists is refused.
+
+**Forgotten password.** Delete `accounts.json` and open or reload the app: setup starts again, the settings are kept and
+old logins stop working. It needs access to the server, which already gives control of the app. The commands are in the
+[README](../README.md#forgot-your-password).
+
+**Security.** The login is for a home network. **Don't expose the app to the internet.**
+- Until the account exists, anyone who can open the app can create it, and can use the saved Mealie connection. Do the
+  setup right after installing or updating.
+- Plain http hides neither the password nor the cookie from someone listening on the network. Use a VPN or https from
+  outside, and a password used nowhere else.
+- Browsers send the cookie to every port of the same address, so other services on that server can see it.
+- Anyone can use up the 10 attempts and block logging in for a minute. Existing logins keep working.
+- Logging out removes the cookie from that browser only; a copy of it keeps working while it is used at least every
+  30 days, until the account is deleted.
+- The keys are not encrypted; only the app's user can open their folder.
 
 ## 7. Tech stack & deployment
 
@@ -468,9 +542,11 @@ Clean-architecture layout under `src/backend/`, dependencies pointing inward:
 | Project | Contains | Depends on |
 |---|---|---|
 | `Forkcast.Domain` | `Candidate`, the `IRecipeSource` port, and the pure logic: belief model, question picker, query planning, QueryBuilder, Validator, relevance scoring, ranking | nothing |
-| `Forkcast.Application` | `Settings/` (settings types, `ISettingsStore`, `SettingsService` with the token rule) and `Mealie/` (`IMealieClient` and its failures, `MealieRecipeService`: look up, import, tag) | nothing |
+| `Forkcast.Application` | `Accounts/` (`Account`, `IAccountStore`, `IPasswordHasher`, `AccountService`), `Settings/` (settings types, `ISettingsStore`, `SettingsService` with the token rule) and `Mealie/` (`IMealieClient` and its failures, `MealieRecipeService`: look up, import, tag) | nothing |
 | `Forkcast.Infrastructure.Search` | Adapters that produce `Candidate`s: `Web/` (JSON-LD extractor, `ISearchProvider` + SearXNG, `WebRecipeSource`) | Domain |
-| `Forkcast.Infrastructure.Settings` | `JsonSettingsStore` | Application |
+| `Forkcast.Infrastructure.Settings` | `JsonSettingsStore` | Application, Infrastructure.Files |
+| `Forkcast.Infrastructure.Accounts` | `JsonAccountStore`, `AspNetPasswordHasher` | Application, Infrastructure.Files |
+| `Forkcast.Infrastructure.Files` | `OwnerOnlyFile`: safe saving of files only the app's user can read | nothing |
 | `Forkcast.Infrastructure.Mealie` | `MealieClient` | Application |
 | `Forkcast.Api` | Composition root, endpoints, static frontend | all of the above |
 | `tests/*.Tests` | One test project per project under test | that project |
@@ -478,7 +554,7 @@ Clean-architecture layout under `src/backend/`, dependencies pointing inward:
 The domain only ever sees clean `Candidate`s: HTML, JSON-LD and search engines stay inside Infrastructure.Search.
 `ISearchProvider` is an implementation detail of `WebRecipeSource` there, not a domain port.
 Infrastructure is split by concern, one `Forkcast.Infrastructure.<Concern>` project each; a database would get its own.
-The domain is about recipes and the quiz and knows nothing of settings or Mealie; those live in Application. The recipe
+The domain is about recipes and the quiz and knows nothing of accounts, settings or Mealie; those live in Application. The recipe
 use cases (next question, get a batch) and the `IRecipeSource` port are still in Domain.
 
 **Frontend:** Vite + React + TypeScript SPA, built as static files.
@@ -506,7 +582,7 @@ use cases (next question, get a batch) and the `IRecipeSource` port are still in
 │   ├─ /api/*                 │      │  swappable)      │
 │   └─ static frontend        │      └──────────────────┘
 │                             │ HTTP ┌──────────────────┐
-│  /data volume (settings)    │─────►│ Mealie (user's   │
+│  /data (settings, account)  │─────►│ Mealie (user's   │
 └─────────────────────────────┘      │ own, optional)   │
                                      └──────────────────┘
 ```
@@ -515,8 +591,8 @@ use cases (next question, get a batch) and the `IRecipeSource` port are still in
   1. `node` stage — install deps, build static frontend.
   2. `dotnet/sdk` stage — `dotnet publish`.
   3. `dotnet/aspnet` runtime stage — copy published backend + frontend build output into `wwwroot`.
-- The app runs as a non-root user. The settings file is in `/data`, a named volume that user owns, so settings survive a
-  recreated container.
+- The app runs as a non-root user. The settings, the account and the cookie keys are in `/data`, a named volume that user
+  owns, so settings and logins survive a recreated container.
 - Mealie imports recipes from their source sites itself (§6.2), so it needs internet access of its own.
 - A Mealie running in Docker on the same host can be reached over a shared network, with plain http and its service name
   as the URL (`http://mealie:9000`). Join Forkcast to Mealie's network in a `docker-compose.override.yml`, keeping
@@ -546,6 +622,8 @@ use cases (next question, get a batch) and the `IRecipeSource` port are still in
 - User settings (diet, base search terms, Mealie connection) are not configuration: they are changed in the app (§6.2)
 - `Settings:Path`: the settings file. Default `data/settings.json` under the content root; `/data/settings.json` in the
   Docker image
+- `Accounts:Path`: the accounts file. Default `data/accounts.json` under the content root; `/data/accounts.json` in the
+  Docker image. The cookie keys go in a `keys` folder next to it (§6.3)
 - Quiz tuning (`Quiz:*`): `MaxQuestions`, `MaxTraitQuestions`, `QuestionsAfterYes`, `ShortlistSize`, `MaxShortlistSize`, `MaxQueriesPerOption`, `LikedQueries`, `MinGain`, `AnswerNoise`, `OptionYesBoost`, `OptionNoNoise`, `QuestionSpread`,
   `MinTerms`, `QueriesPerBatch`, `PlanSharpness`, `IngredientBoost`, `LikeFactor`, `SkipFactor`
 - SearXNG base URL, page budget, concurrency, timeouts and page size limit (`Search:*`)
@@ -572,7 +650,6 @@ use cases (next question, get a batch) and the `IRecipeSource` port are still in
 - Self-hosting README: `docker compose` instructions, the config reference (§8), SearXNG notes (JSON format, upstream rate limits).
 - Mealie as a second `IRecipeSource`, using the same connection: search the user's instance via its API, map recipes
   onto `Candidate` with URLs pointing into Mealie, and mark their source so they can rank ahead of web results.
-- A login, needed before the app could be reachable from the internet.
 - Using Mealie tags as a taxonomy source.
 - Structured recipe APIs (e.g. TheMealDB) as additional sources.
 - Context priors: time of day, season, weekday shift option priors before any question (soup on winter evenings).

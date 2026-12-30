@@ -152,7 +152,7 @@ A 401 from any other call shows the login form on top of the running session (de
 **Spillover:** the quiz and `useMealie` load only after logging in.
 **Done when:** tests, lint and build pass, and the screens match the mock-ups.
 
-### Phase 5: docs
+### Phase 5: docs ✓
 
 **Files:** `README.md` (replace "There is no login", add the forgotten password steps), `docs/DESIGN.md` §6.2, §7, §8, §10.
 **Tests:** none.

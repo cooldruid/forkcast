@@ -51,7 +51,8 @@ don't need this repository.
    ```
 
 2. Replace `change-me` with a random text of your own, for example from `openssl rand -hex 32`.
-3. Run `docker compose up -d` in that folder and open <http://localhost:8090>.
+3. Run `docker compose up -d` in that folder, open <http://localhost:8090> and create your account right away. The first
+   person to open the app creates the one account the household shares.
 
 This starts two containers: Forkcast itself, and [SearXNG](https://docs.searxng.org/), the search engine it uses to find
 recipes.
@@ -65,7 +66,7 @@ recipes.
 The `edge` image is the latest version of the `main` branch. To stay on one version, use a `sha-…` tag from
 [Docker Hub](https://hub.docker.com/r/cooldruid12/forkcast/tags).
 
-Your settings are kept in a Docker volume. `docker compose down -v` deletes them.
+Your settings and account are kept in a Docker volume. `docker compose down -v` deletes them.
 
 ## Settings
 
@@ -82,9 +83,21 @@ Clone this repository and run `docker compose up -d --build` in it.
 
 ## Good to know
 
-- **There is no login.** Anyone who can open the app can use it and change its settings, so keep it on your home network.
+- **Keep it private.** Plain http doesn't hide your password from others on the network, so use one you don't use
+  elsewhere. Don't put Forkcast on the internet; to reach it from outside your home, use a VPN.
 - Recipes come from the web and aren't checked against your diet, and avoided ingredients are only matched by word. Always
   look at the ingredients, and don't rely on Forkcast for allergies.
+
+## Forgot your password?
+
+Run this in the folder with your `docker-compose.yml`, then open or reload the app and create the account again:
+
+```sh
+docker compose exec forkcast rm /data/accounts.json
+```
+
+Your settings are kept, and old logins stop working. Do it right away, since until then anyone who can open the app can
+create the account.
 
 ## Change the questions
 
