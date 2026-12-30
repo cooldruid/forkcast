@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { RefObject } from 'react'
 import type { Settings } from '../api/Settings'
 import { fetchSettings } from '../api/client'
+import { LoginRequiredError } from '../errors/LoginRequiredError'
 import { loadAfterSave } from '../settings/loadAfterSave'
 import { LoadingScreen } from './LoadingScreen'
 import { MessageScreen } from './MessageScreen'
@@ -9,20 +10,30 @@ import { SettingsForm } from './SettingsForm'
 
 interface SettingsScreenProps {
   runningSave: RefObject<Promise<unknown> | null>
+  logins: number
+  heading: RefObject<HTMLHeadingElement | null>
   onClose: () => void
   onSaved: (settings: Settings) => void
   onError: (error: unknown) => void
 }
 
-export function SettingsScreen({ runningSave, onClose, onSaved, onError }: SettingsScreenProps) {
+export function SettingsScreen({ runningSave, logins, heading, onClose, onSaved, onError }: SettingsScreenProps) {
   const [attempt, setAttempt] = useState(0)
-  const [loaded, setLoaded] = useState<{ attempt: number; settings: Settings | null } | null>(null)
-  const heading = useRef<HTMLHeadingElement>(null)
+  const [loaded, setLoaded] = useState<{ attempt: number; settings: Settings | null; needsLogin?: boolean } | null>(
+    null,
+  )
+  const [seenLogins, setSeenLogins] = useState(logins)
+  if (seenLogins !== logins) {
+    setSeenLogins(logins)
+    if (loaded?.needsLogin) {
+      setAttempt(attempt + 1)
+    }
+  }
 
   useEffect(() => {
     window.scrollTo(0, 0)
     heading.current?.focus()
-  }, [])
+  }, [heading])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -30,7 +41,7 @@ export function SettingsScreen({ runningSave, onClose, onSaved, onError }: Setti
       .then((settings) => setLoaded({ attempt, settings }))
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
-          setLoaded({ attempt, settings: null })
+          setLoaded({ attempt, settings: null, needsLogin: error instanceof LoginRequiredError })
           onError(error)
         }
       })

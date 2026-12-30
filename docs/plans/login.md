@@ -138,7 +138,7 @@ cookie of a deleted account is refused; the 11th attempt is a 429; health and th
 **Spillover:** existing API tests need a logged-in client, which `ApiFactory` will provide.
 **Done when:** all tests pass, and a login survives `docker compose up -d --build --force-recreate`.
 
-### Phase 4: frontend
+### Phase 4: frontend ✓
 
 **Files:** `api/client.ts` and new API types; new `account/useAccount.ts`, `LoginScreen`, `SetupScreen`; the diet
 list taken out of `SettingsForm`, shared with setup; `App.tsx`, `SideMenu` (**Log out**), `index.css`.

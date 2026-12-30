@@ -4,6 +4,7 @@ import type { Settings } from '../api/Settings'
 import { saveSettings } from '../api/client'
 import { buildSettingsUpdate } from '../settings/buildSettingsUpdate'
 import { DIET_NOTICE } from '../settings/dietNotice'
+import { DIETS } from '../settings/diets'
 import { MealieFields } from './MealieFields'
 
 interface SettingsFormProps {
@@ -58,10 +59,11 @@ export function SettingsForm({ settings, onClose, onSaveStarted, onSaved, onErro
         <label className="text-field">
           <span>Diet</span>
           <select value={diet} onChange={(event) => setDiet(event.target.value)}>
-            <option value="">No diet</option>
-            <option value="pescatarian">Pescatarian</option>
-            <option value="vegetarian">Vegetarian</option>
-            <option value="vegan">Vegan</option>
+            {DIETS.map(({ id, label }) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
           </select>
           <small>{DIET_NOTICE}</small>
         </label>

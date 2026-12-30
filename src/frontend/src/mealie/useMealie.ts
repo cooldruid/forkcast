@@ -3,7 +3,7 @@ import type { Settings } from '../api/Settings'
 import { addRecipeToMealie, fetchSettings } from '../api/client'
 import { initialMealieState, mealieReducer } from './mealieReducer'
 
-export function useMealie(settingsOpen: boolean, onError: (error: unknown) => void) {
+export function useMealie(settingsOpen: boolean, logins: number, onError: (error: unknown) => void) {
   const [state, dispatch] = useReducer(mealieReducer, initialMealieState)
   const [diet, setDiet] = useState<string | null>()
   const [saves, setSaves] = useState(0)
@@ -25,7 +25,7 @@ export function useMealie(settingsOpen: boolean, onError: (error: unknown) => vo
         }
       })
     return () => controller.abort()
-  }, [settingsOpen, saves, onError])
+  }, [settingsOpen, saves, logins, onError])
 
   async function add(recipeUrl: string) {
     const { generation } = state

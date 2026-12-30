@@ -131,6 +131,10 @@ main[hidden] {
   display: none;
 }
 
+.app[hidden] {
+  display: none;
+}
+
 .app-header {
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
@@ -754,21 +758,25 @@ main.settings {
   background-size: 1.25rem;
 }
 
-.settings small {
+.settings small,
+.entry small {
   font-size: 0.9375rem;
   line-height: 1.3;
 }
 
-.settings .checkbox-field {
+.settings .checkbox-field,
+.entry .checkbox-field {
   column-gap: 0.75rem;
 }
 
-.settings .checkbox-field input {
+.settings .checkbox-field input,
+.entry .checkbox-field input {
   width: 1.5rem;
   height: 1.5rem;
 }
 
-.settings .checkbox-field span {
+.settings .checkbox-field span,
+.entry .checkbox-field span {
   font-weight: 600;
 }
 
@@ -814,6 +822,203 @@ main.settings {
 
 .connection-test .failed {
   color: var(--danger);
+}
+
+.entry {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.entry-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  font-weight: 650;
+}
+
+.entry-title {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-top: 1.75rem;
+}
+
+.entry-title h1 {
+  font-size: min(13cqi, 3.125rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+
+.entry-title h1:focus {
+  outline: none;
+}
+
+.entry-title.compact {
+  padding-top: 0.5rem;
+}
+
+.entry-title.compact h1 {
+  font-size: min(10cqi, 2.25rem);
+}
+
+.entry-title p {
+  line-height: 1.35;
+}
+
+.entry-title .wide-only {
+  display: none;
+}
+
+.entry-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.entry .text-field input {
+  min-height: 3.125rem;
+  padding: 0.5rem 1rem;
+}
+
+.password-input {
+  position: relative;
+}
+
+.entry .password-input input {
+  padding-right: 4.75rem;
+}
+
+.password-input button {
+  position: absolute;
+  top: 2px;
+  right: 0.375rem;
+  bottom: 2px;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: none;
+  font-size: 1rem;
+  font-weight: 650;
+  text-decoration: underline;
+}
+
+.entry .tiles {
+  align-self: stretch;
+  grid-row: auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.entry .tiles button {
+  min-height: 4.75rem;
+  padding: 0.75rem 1.125rem;
+  border-radius: 1.5rem;
+}
+
+.entry .tiles .icon {
+  right: 0.6rem;
+}
+
+.entry .mealie {
+  padding: 0;
+}
+
+.entry .mealie legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.entry-actions {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+.entry-pair {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) minmax(min-content, 1.4fr);
+  gap: 0.625rem;
+}
+
+.entry button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@container app (min-width: 50rem) {
+  main:has(> .entry) {
+    max-width: 80rem;
+    padding: 0 4rem calc(2.75rem + env(safe-area-inset-bottom));
+  }
+
+  .entry {
+    display: grid;
+    grid-template:
+      '. .' minmax(0, 1fr)
+      'title step' auto
+      'title fields' auto
+      'title actions' auto
+      '. .' minmax(0, 1fr)
+      / minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 0 4.5rem;
+  }
+
+  .entry-step,
+  .entry-fields,
+  .entry-actions {
+    width: 100%;
+    max-width: 30rem;
+  }
+
+  .entry-step {
+    grid-area: step;
+    margin-bottom: 1.25rem;
+  }
+
+  .entry-title {
+    grid-area: title;
+    align-self: center;
+    gap: 1.5rem;
+    padding-top: 0;
+  }
+
+  .entry-title h1,
+  .entry-title.compact h1 {
+    font-size: clamp(3rem, 7.5cqi, 6rem);
+  }
+
+  .entry-title p {
+    font-size: 1.25rem;
+  }
+
+  .entry-title .wide-only {
+    display: block;
+  }
+
+  .entry-fields {
+    grid-area: fields;
+    gap: 1.25rem;
+  }
+
+  .entry-actions {
+    grid-area: actions;
+    margin-top: 0;
+    padding-top: 1.25rem;
+  }
 }
 
 .message {

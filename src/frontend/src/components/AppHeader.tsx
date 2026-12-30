@@ -2,7 +2,7 @@ import type { Ref } from 'react'
 import { Icon } from './Icon'
 
 interface AppHeaderProps {
-  menuButton: Ref<HTMLButtonElement>
+  menuButton?: Ref<HTMLButtonElement>
   onBack?: () => void
   onMenu?: () => void
 }
