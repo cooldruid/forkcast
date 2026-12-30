@@ -21,9 +21,8 @@ public sealed class MealieEndpointsTests : IDisposable
     public void Dispose() => _factory.Dispose();
 
     private HttpClient CreateClient(IMealieClient mealie) =>
-        _factory
-            .WithWebHostBuilder(host => host.ConfigureTestServices(services => services.AddSingleton(mealie)))
-            .CreateClient();
+        _factory.CreateLoggedInClient(_factory.WithWebHostBuilder(host =>
+            host.ConfigureTestServices(services => services.AddSingleton(mealie))));
 
     private static async Task ConnectAsync(HttpClient client)
     {

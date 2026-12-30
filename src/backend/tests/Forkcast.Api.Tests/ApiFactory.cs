@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
@@ -5,6 +6,9 @@ namespace Forkcast.Api.Tests;
 
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
+    public const string UserName = "anna";
+    public const string Password = "correct horse";
+
     private const string Dimensions = """
         [
           { "id": "format", "queryPosition": 4, "dropOrder": 3, "anyPrior": 1 },
@@ -55,9 +59,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         """;
 
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("forkcast-api-tests-");
+    private readonly Lazy<string> _sessionCookie;
 
     public ApiFactory()
     {
+        _sessionCookie = new Lazy<string>(() => Task.Run(CreateAccountAsync).GetAwaiter().GetResult());
         Directory.CreateDirectory(CatalogPath);
         WriteCatalogFile("dimensions.json", Dimensions);
         WriteCatalogFile("traits.json", Traits);
@@ -70,7 +76,21 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public string SettingsPath => Path.Combine(_directory.FullName, "settings.json");
 
+    public string AccountsPath => Path.Combine(_directory.FullName, "accounts.json");
+
+    public string KeysPath => Path.Combine(_directory.FullName, "keys");
+
+    public string SessionCookie => _sessionCookie.Value;
+
     private string CatalogPath => Path.Combine(_directory.FullName, "catalog");
+
+    public HttpClient CreateLoggedInClient(WebApplicationFactory<Program>? application = null)
+    {
+        var cookie = SessionCookie;
+        var client = (application ?? this).CreateClient();
+        client.DefaultRequestHeaders.Add("Cookie", cookie);
+        return client;
+    }
 
     public WebApplicationFactory<Program> WithGroupedMains(Action<IWebHostBuilder> configure)
     {
@@ -88,6 +108,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) => builder
         .UseSetting("Settings:Path", SettingsPath)
+        .UseSetting("Accounts:Path", AccountsPath)
         .UseSetting("CatalogPath", CatalogPath);
 
     protected override void Dispose(bool disposing)
@@ -98,6 +119,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         {
             _directory.Delete(recursive: true);
         }
+    }
+
+    private async Task<string> CreateAccountAsync()
+    {
+        using var client = CreateClient();
+        var response = await client.PostAsJsonAsync("/api/setup", new { userName = UserName, password = Password });
+        response.EnsureSuccessStatusCode();
+        return response.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
     }
 
     private void WriteCatalogFile(string name, string json) => File.WriteAllText(Path.Combine(CatalogPath, name), json);

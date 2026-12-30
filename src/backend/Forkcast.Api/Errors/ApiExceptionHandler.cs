@@ -1,3 +1,4 @@
+using Forkcast.Application.Accounts;
 using Forkcast.Application.Mealie;
 using Forkcast.Application.Settings;
 using Forkcast.Domain;
@@ -58,6 +59,12 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problemDetails) :
             SettingsStorageException => (
                 StatusCodes.Status500InternalServerError,
                 "Your settings couldn't be read or saved. Check the server log for details."),
+            AccountExistsException => (
+                StatusCodes.Status409Conflict,
+                "An account already exists. Log in instead."),
+            AccountStorageException => (
+                StatusCodes.Status500InternalServerError,
+                "Your account couldn't be read or saved. Check the server log for details."),
             BadHttpRequestException badRequest => (badRequest.StatusCode, InvalidRequestDetail),
             _ => (StatusCodes.Status500InternalServerError, "Something went wrong on our side. Please try again."),
         };

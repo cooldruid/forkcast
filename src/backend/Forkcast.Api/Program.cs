@@ -1,3 +1,4 @@
+using Forkcast.Api.Accounts;
 using Forkcast.Api.Batches;
 using Forkcast.Api.Debugging;
 using Forkcast.Api.Errors;
@@ -5,6 +6,7 @@ using Forkcast.Api.Mealie;
 using Forkcast.Api.Questions;
 using Forkcast.Api.Quiz;
 using Forkcast.Api.Settings;
+using Forkcast.Application.Accounts;
 using Forkcast.Application.Mealie;
 using Forkcast.Application.Settings;
 using Forkcast.Domain.Batches;
@@ -12,6 +14,7 @@ using Forkcast.Domain.Queries;
 using Forkcast.Domain.Questions;
 using Forkcast.Domain.Quiz;
 using Forkcast.Domain.Selection;
+using Forkcast.Infrastructure.Accounts;
 using Forkcast.Infrastructure.Mealie;
 using Forkcast.Infrastructure.Search;
 using Forkcast.Infrastructure.Settings;
@@ -52,12 +55,16 @@ builder.Services.AddSingleton<CandidateSelector>();
 builder.Services.AddTransient<BatchService>();
 builder.Services.AddSingleton<SettingsService>();
 builder.Services.AddTransient<MealieRecipeService>();
+builder.Services.AddSingleton<AccountService>();
 builder.Services.AddSingleton(new DebugMode(builder.Configuration.GetValue<bool>("DebugMode")));
 
 builder.Services.AddRecipeSearch(builder.Configuration.GetSection("Search"));
 builder.Services.AddMealieClient();
 builder.Services.AddSettingsStorage(
     builder.Configuration.GetSection("Settings"), builder.Environment.ContentRootPath);
+builder.Services.AddAccountStorage(
+    builder.Configuration.GetSection("Accounts"), builder.Environment.ContentRootPath);
+builder.Services.AddAccountAuthentication();
 
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
 {
@@ -76,12 +83,18 @@ app.UseStatusCodePages();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+
+app.MapGet("/api/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+app.MapAccountEndpoints();
 app.MapQuizEndpoints();
 app.MapBatchEndpoints();
 app.MapSettingsEndpoints();
 app.MapMealieEndpoints();
 
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html").AllowAnonymous();
 
 app.Run();

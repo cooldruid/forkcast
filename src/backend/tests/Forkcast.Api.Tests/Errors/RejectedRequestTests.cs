@@ -9,7 +9,7 @@ namespace Forkcast.Api.Tests.Errors;
 public class RejectedRequestTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private HttpClient CreateProductionClient() =>
-        factory.WithWebHostBuilder(host => host.UseEnvironment("Production")).CreateClient();
+        factory.CreateLoggedInClient(factory.WithWebHostBuilder(host => host.UseEnvironment("Production")));
 
     public static TheoryData<string, string, string, string, HttpStatusCode> RejectedRequests
     {

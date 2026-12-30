@@ -14,10 +14,11 @@ public class QuizEndpointsTests(ApiFactory factory)
     : IClassFixture<ApiFactory>
 {
     private HttpClient CreateClient(bool debugMode) =>
-        factory.WithWebHostBuilder(host => host.UseSetting("DebugMode", debugMode.ToString())).CreateClient();
+        factory.CreateLoggedInClient(
+            factory.WithWebHostBuilder(host => host.UseSetting("DebugMode", debugMode.ToString())));
 
     private HttpClient CreateGroupedClient() =>
-        factory.WithGroupedMains(host => host.UseSetting("DebugMode", "true")).CreateClient();
+        factory.CreateLoggedInClient(factory.WithGroupedMains(host => host.UseSetting("DebugMode", "true")));
 
     [Fact]
     public async Task PostNext_GroupAnsweredYes_ReturnsItsOptions()
@@ -81,7 +82,7 @@ public class QuizEndpointsTests(ApiFactory factory)
     public async Task PostNext_PicksOverTheLimits_ReturnsBadRequest(int count, int length)
     {
         // Arrange
-        using var client = factory.CreateClient();
+        using var client = factory.CreateLoggedInClient();
         var request = new QuizRequest
         {
             Answers = [new QuizAnswerRequest("warm", AnswerValues.Yes, [.. Enumerable.Repeat(new string('x', length), count)])],
@@ -98,7 +99,7 @@ public class QuizEndpointsTests(ApiFactory factory)
     public async Task PostNext_NoAnswers_ReturnsQuestion()
     {
         // Arrange
-        using var client = factory.CreateClient();
+        using var client = factory.CreateLoggedInClient();
 
         // Act
         var response = await client.PostAsJsonAsync("/api/quiz/next", new QuizRequest());
@@ -114,7 +115,8 @@ public class QuizEndpointsTests(ApiFactory factory)
     public async Task PostNext_MaxQuestionsAnswered_ReturnsNullQuestion()
     {
         // Arrange
-        using var client = factory.WithWebHostBuilder(host => host.UseSetting("Quiz:MaxQuestions", "4")).CreateClient();
+        using var client = factory.CreateLoggedInClient(
+            factory.WithWebHostBuilder(host => host.UseSetting("Quiz:MaxQuestions", "4")));
         var request = new QuizRequest
         {
             Answers = [.. new[] { "warm", "time:quick", "main:tofu", "cuisine:italian" }.Select(id => new QuizAnswerRequest(id, AnswerValues.DontKnow))],
@@ -133,7 +135,7 @@ public class QuizEndpointsTests(ApiFactory factory)
     public async Task PostNext_TooManyAnswersAndIngredients_ReturnsBadRequestForEachField()
     {
         // Arrange
-        using var client = factory.CreateClient();
+        using var client = factory.CreateLoggedInClient();
         var request = new QuizRequest
         {
             Answers = [.. Enumerable.Repeat(new QuizAnswerRequest("warm", "yes"), QuizRequest.MaxAnswers + 1)],
@@ -159,7 +161,7 @@ public class QuizEndpointsTests(ApiFactory factory)
     public async Task PostNext_MalformedBody_ReturnsBadRequest(string body)
     {
         // Arrange
-        using var client = factory.CreateClient();
+        using var client = factory.CreateLoggedInClient();
         using var content = new StringContent(body, Encoding.UTF8, "application/json");
 
         // Act
@@ -173,7 +175,7 @@ public class QuizEndpointsTests(ApiFactory factory)
     public async Task PostNext_ContradictoryEvidence_ReturnsUnprocessableEntityWithUserFacingDetail()
     {
         // Arrange
-        using var client = factory.CreateClient();
+        using var client = factory.CreateLoggedInClient();
         var request = new QuizRequest
         {
             Answers = [new QuizAnswerRequest("time:quick", AnswerValues.Yes), new QuizAnswerRequest("time:quick", AnswerValues.No)],

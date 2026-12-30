@@ -32,7 +32,7 @@ public sealed class SettingsEndpointsTests : IDisposable
     public async Task GetSettings_NothingSaved_ReturnsDefaults()
     {
         // Arrange
-        using var client = _factory.CreateClient();
+        using var client = _factory.CreateLoggedInClient();
 
         // Act
         var response = await client.GetAsync("/api/settings");
@@ -45,7 +45,7 @@ public sealed class SettingsEndpointsTests : IDisposable
     public async Task PutSettings_ValidSettings_ReturnsThemOnNextGet()
     {
         // Arrange
-        using var client = _factory.CreateClient();
+        using var client = _factory.CreateLoggedInClient();
         var body = Body("http://mealie.lan:9000/sub", Token, " vegan ", "Vegan", "gluten free");
 
         // Act
@@ -62,7 +62,7 @@ public sealed class SettingsEndpointsTests : IDisposable
     public async Task PutSettings_UntrustedCertificatesAllowed_ReturnsItOnNextGet()
     {
         // Arrange
-        using var client = _factory.CreateClient();
+        using var client = _factory.CreateLoggedInClient();
         var mealie = new { url = "https://mealie.lan/", token = Token, allowUntrustedCertificates = true };
 
         // Act
@@ -79,7 +79,7 @@ public sealed class SettingsEndpointsTests : IDisposable
     public async Task PutSettings_TurningUntrustedCertificatesOnWithoutToken_ReturnsBadRequest()
     {
         // Arrange
-        using var client = _factory.CreateClient();
+        using var client = _factory.CreateLoggedInClient();
         await client.PutAsJsonAsync("/api/settings", Body());
         var mealie = new { url = Url, allowUntrustedCertificates = true };
 
@@ -98,7 +98,7 @@ public sealed class SettingsEndpointsTests : IDisposable
     public async Task PutSettings_NullMealie_RemovesTheConnection()
     {
         // Arrange
-        using var client = _factory.CreateClient();
+        using var client = _factory.CreateLoggedInClient();
         await client.PutAsJsonAsync("/api/settings", Body());
 
         // Act
@@ -116,7 +116,7 @@ public sealed class SettingsEndpointsTests : IDisposable
     public async Task PutSettings_PropertyLeftOut_ReturnsBadRequestAndKeepsTheConnection(string body)
     {
         // Arrange
-        using var client = _factory.CreateClient();
+        using var client = _factory.CreateLoggedInClient();
         await client.PutAsJsonAsync("/api/settings", Body());
         using var content = new StringContent(body, Encoding.UTF8, "application/json");
 
@@ -134,7 +134,7 @@ public sealed class SettingsEndpointsTests : IDisposable
     public async Task GetSettings_SavedToken_NeverReturnsIt()
     {
         // Arrange
-        using var client = _factory.CreateClient();
+        using var client = _factory.CreateLoggedInClient();
         var put = await client.PutAsJsonAsync("/api/settings", Body());
 
         // Act
@@ -153,7 +153,7 @@ public sealed class SettingsEndpointsTests : IDisposable
     public async Task PutSettings_NewUrlWithoutToken_ReturnsBadRequest(string url)
     {
         // Arrange
-        using var client = _factory.CreateClient();
+        using var client = _factory.CreateLoggedInClient();
         await client.PutAsJsonAsync("/api/settings", Body());
 
         // Act
@@ -171,7 +171,7 @@ public sealed class SettingsEndpointsTests : IDisposable
     public async Task PutSettings_SameUrlWithoutToken_KeepsSavedToken()
     {
         // Arrange
-        using var client = _factory.CreateClient();
+        using var client = _factory.CreateLoggedInClient();
         await client.PutAsJsonAsync("/api/settings", Body());
 
         // Act
@@ -188,7 +188,7 @@ public sealed class SettingsEndpointsTests : IDisposable
     public async Task PutSettings_BlankBaseTerm_ReturnsBadRequest(string body)
     {
         // Arrange
-        using var client = _factory.CreateClient();
+        using var client = _factory.CreateLoggedInClient();
         using var content = new StringContent(body, Encoding.UTF8, "application/json");
 
         // Act
@@ -225,7 +225,7 @@ public sealed class SettingsEndpointsTests : IDisposable
         string[] baseTerms, string url, string token, string field)
     {
         // Arrange
-        using var client = _factory.CreateClient();
+        using var client = _factory.CreateLoggedInClient();
 
         // Act
         var response = await client.PutAsJsonAsync("/api/settings", Body(url, token, baseTerms));
@@ -244,9 +244,8 @@ public sealed class SettingsEndpointsTests : IDisposable
     {
         // Arrange
         var source = new RecordingRecipeSource();
-        using var client = _factory
-            .WithWebHostBuilder(host => host.ConfigureTestServices(services => services.AddSingleton<IRecipeSource>(source)))
-            .CreateClient();
+        using var client = _factory.CreateLoggedInClient(_factory.WithWebHostBuilder(host =>
+            host.ConfigureTestServices(services => services.AddSingleton<IRecipeSource>(source))));
         await client.PutAsJsonAsync("/api/settings", new { baseTerms = new[] { "vegan" }, diet = (string?)null, mealie = (object?)null });
 
         // Act
@@ -262,7 +261,7 @@ public sealed class SettingsEndpointsTests : IDisposable
     public async Task PutSettings_Diet_ReturnsItOnNextGet()
     {
         // Arrange
-        using var client = _factory.CreateClient();
+        using var client = _factory.CreateLoggedInClient();
 
         // Act
         var put = await client.PutAsJsonAsync("/api/settings", DietBody("vegetarian"));
@@ -280,7 +279,7 @@ public sealed class SettingsEndpointsTests : IDisposable
     public async Task PutSettings_UnknownDiet_ReturnsBadRequestAndSavesNothing(string diet)
     {
         // Arrange
-        using var client = _factory.CreateClient();
+        using var client = _factory.CreateLoggedInClient();
 
         // Act
         var response = await client.PutAsJsonAsync("/api/settings", DietBody(diet));
@@ -299,7 +298,8 @@ public sealed class SettingsEndpointsTests : IDisposable
     public async Task PostNext_SavedDiet_ConsidersOnlyOptionsThatFitIt(string? diet, bool considersChicken)
     {
         // Arrange
-        using var client = _factory.WithWebHostBuilder(host => host.UseSetting("DebugMode", "true")).CreateClient();
+        using var client = _factory.CreateLoggedInClient(
+            _factory.WithWebHostBuilder(host => host.UseSetting("DebugMode", "true")));
         await client.PutAsJsonAsync("/api/settings", DietBody(diet));
 
         // Act
@@ -318,9 +318,8 @@ public sealed class SettingsEndpointsTests : IDisposable
     {
         // Arrange
         var source = new RecordingRecipeSource();
-        using var client = _factory
-            .WithWebHostBuilder(host => host.ConfigureTestServices(services => services.AddSingleton<IRecipeSource>(source)))
-            .CreateClient();
+        using var client = _factory.CreateLoggedInClient(_factory.WithWebHostBuilder(host =>
+            host.ConfigureTestServices(services => services.AddSingleton<IRecipeSource>(source))));
         await client.PutAsJsonAsync("/api/settings", DietBody(diet));
         var request = new BatchRequest
         {
@@ -343,7 +342,7 @@ public sealed class SettingsEndpointsTests : IDisposable
     {
         // Arrange
         await File.WriteAllTextAsync(_factory.SettingsPath, "not json");
-        using var client = _factory.CreateClient();
+        using var client = _factory.CreateLoggedInClient();
 
         // Act
         var response = await client.PostAsJsonAsync("/api/quiz/next", new QuizRequest());
@@ -359,7 +358,7 @@ public sealed class SettingsEndpointsTests : IDisposable
     {
         // Arrange
         await File.WriteAllTextAsync(_factory.SettingsPath, "not json");
-        using var client = _factory.CreateClient();
+        using var client = _factory.CreateLoggedInClient();
 
         // Act
         var response = await client.GetAsync("/api/settings");
@@ -375,7 +374,7 @@ public sealed class SettingsEndpointsTests : IDisposable
     {
         // Arrange
         await File.WriteAllTextAsync(_factory.SettingsPath, "not json");
-        using var client = _factory.CreateClient();
+        using var client = _factory.CreateLoggedInClient();
 
         // Act
         var response = await client.PostAsJsonAsync("/api/batch", new BatchRequest());

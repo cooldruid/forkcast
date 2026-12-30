@@ -107,7 +107,7 @@ of the app ignores the new files.
 **Spillover:** `JsonSettingsStore` and its project file, for the shared saving.
 **Done when:** all tests pass and the image builds.
 
-### Phase 3: API · checkpoint
+### Phase 3: API · checkpoint ✓
 
 **Files:** new `Accounts/` in `Forkcast.Api` (endpoints, requests, response), `Program.cs`, `ApiExceptionHandler`; tests.
 `AccountService` is registered as a singleton, since its lock is per instance. `Program.cs` keeps the cookie keys in a `keys` folder next to the accounts file, and `Forkcast.Api.csproj` references the accounts
