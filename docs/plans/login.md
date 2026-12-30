@@ -58,7 +58,7 @@ connection test from the settings. **Skip** saves nothing; **Connect** saves and
 
 Backend tests: `dotnet test` in `src/backend`. Frontend: `npm run lint`, `npm test` and `npm run build` in `src/frontend`.
 
-### Phase 1: account rules (Application)
+### Phase 1: account rules (Application) ✓
 
 **Files:** new `Accounts/`: `Account`, `IAccountStore`, `IPasswordHasher`, `AccountService`, `AccountExistsException`,
 `AccountStorageException`; tests in `Forkcast.Application.Tests/Accounts/`.
@@ -110,7 +110,7 @@ of the app ignores the new files.
 ### Phase 3: API · checkpoint
 
 **Files:** new `Accounts/` in `Forkcast.Api` (endpoints, requests, response), `Program.cs`, `ApiExceptionHandler`; tests.
-`Program.cs` keeps the cookie keys in a `keys` folder next to the accounts file, and `Forkcast.Api.csproj` references the accounts
+`AccountService` is registered as a singleton, since its lock is per instance. `Program.cs` keeps the cookie keys in a `keys` folder next to the accounts file, and `Forkcast.Api.csproj` references the accounts
 project. Usernames are 1 to 50 characters after trimming, passwords 8 to 128.
 
 ```csharp
