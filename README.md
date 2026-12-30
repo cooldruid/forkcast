@@ -79,7 +79,8 @@ To use another port, change `8090` in `docker-compose.yml`. To see how the app p
 
 ## Build it from the source
 
-Clone this repository and run `docker compose up -d --build` in it.
+Clone this repository and run `docker compose up -d --build` in it. For debug mode, run it with `FORKCAST_DEBUG=true` in
+front, or put that line in a `.env` file next to `docker-compose.yml`.
 
 ## Good to know
 

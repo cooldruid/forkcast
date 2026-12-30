@@ -629,7 +629,7 @@ use cases (next question, get a batch) and the `IRecipeSource` port are still in
 - SearXNG base URL, page budget, concurrency, timeouts and page size limit (`Search:*`)
 - `DebugMode`: adds a `debug` trace (per-dimension beliefs and shortlist mass, question scores, planned queries, every recipe
   found with its relevance score, matched options and why it was kept or dropped) to `/api/quiz/next` and `/api/batch`,
-  shown in a side panel. On in `docker-compose.yml` and Development.
+  shown in a side panel. Off by default, on in Development; `docker-compose.yml` sets it from `FORKCAST_DEBUG`.
 - Selection (`Selection:*`): `BatchSize`, `MinResults` (minimum before fallbacks), `MaxCardsPerQuery`, `MaxCardsPerOption`, `VarietyTolerance`; the quick-time threshold is `maxMinutes` in the catalog
 
 ## 9. Open questions
