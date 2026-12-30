@@ -1,7 +1,7 @@
 # Plan: login and first setup
 
 - **Status:** approved (2026-12-30)
-- **Branch:** `claude/project-thread-8usovo`, off `main`
+- **Branch:** `dev/authentication`, off `main`
 
 ## Summary
 
