@@ -87,7 +87,7 @@ The lock stops two simultaneous setups from both succeeding. Usernames ignore ca
 **Spillover:** none.
 **Done when:** all tests pass.
 
-### Phase 2: storage · checkpoint
+### Phase 2: storage · checkpoint ✓
 
 **Files:**
 
