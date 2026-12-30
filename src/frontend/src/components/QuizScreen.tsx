@@ -3,6 +3,7 @@ import type { AnswerValue } from '../api/AnswerValue'
 import type { QuizAnswer } from '../api/QuizAnswer'
 import type { QuizStep } from '../api/QuizStep'
 import { fetchNextQuestion } from '../api/client'
+import { LoginRequiredError } from '../errors/LoginRequiredError'
 import { getIngredientsLabel } from '../session/getIngredientsLabel'
 import { getPicks } from '../session/getPicks'
 import { parseIngredients } from '../session/parseIngredients'
@@ -23,6 +24,7 @@ interface QuizScreenProps {
   seed: number
   diet: string | null | undefined
   paused: boolean
+  logins: number
   ingredientsOpen: boolean
   onIngredientsOpenChange: (open: boolean) => void
   onAnswer: (questionId: string, value: AnswerValue, picks?: string[]) => void
@@ -38,6 +40,7 @@ export function QuizScreen({
   seed,
   diet,
   paused,
+  logins,
   ingredientsOpen,
   onIngredientsOpenChange,
   onAnswer,
@@ -46,7 +49,14 @@ export function QuizScreen({
   onError,
 }: QuizScreenProps) {
   const [attempt, setAttempt] = useState(0)
-  const [loaded, setLoaded] = useState<{ request: object; step: QuizStep | null } | null>(null)
+  const [loaded, setLoaded] = useState<{ request: object; step: QuizStep | null; needsLogin?: boolean } | null>(null)
+  const [seenLogins, setSeenLogins] = useState(logins)
+  if (seenLogins !== logins) {
+    setSeenLogins(logins)
+    if (loaded?.needsLogin) {
+      setAttempt(attempt + 1)
+    }
+  }
   const [shown, setShown] = useState<QuizStep | null>(null)
   const [positive, setPositive] = useState(positiveIngredients.join(', '))
   const [negative, setNegative] = useState(negativeIngredients.join(', '))
@@ -70,7 +80,7 @@ export function QuizScreen({
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
-          setLoaded({ request, step: null })
+          setLoaded({ request, step: null, needsLogin: error instanceof LoginRequiredError })
           onError(error)
         }
       })

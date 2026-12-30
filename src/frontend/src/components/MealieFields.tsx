@@ -6,11 +6,16 @@ import type { ConnectionTest } from '../settings/ConnectionTest'
 import { buildMealieUpdate } from '../settings/buildMealieUpdate'
 import { reusesSavedToken } from '../settings/reusesSavedToken'
 
+const DEFAULT_URL_HELP =
+  '"localhost" means the Forkcast container, so use the computer\'s network address. With Mealie on the same Docker ' +
+  'network, use its service name, such as http://mealie:9000. Leave empty to remove the connection.'
+
 interface MealieFieldsProps {
   url: string
   token: string
   allowUntrustedCertificates: boolean
   saved: MealieSettings | null
+  urlHelp?: string
   onUrlChange: (url: string) => void
   onTokenChange: (token: string) => void
   onAllowUntrustedCertificatesChange: (allow: boolean) => void
@@ -22,6 +27,7 @@ export function MealieFields({
   token,
   allowUntrustedCertificates,
   saved,
+  urlHelp,
   onUrlChange,
   onTokenChange,
   onAllowUntrustedCertificatesChange,
@@ -75,10 +81,7 @@ export function MealieFields({
           placeholder="http://192.168.1.10:9000"
           autoComplete="off"
         />
-        <small>
-          "localhost" means the Forkcast container, so use the computer's network address. With Mealie on the same Docker
-          network, use its service name, such as http://mealie:9000. Leave empty to remove the connection.
-        </small>
+        <small>{urlHelp ?? DEFAULT_URL_HELP}</small>
       </label>
       <label className="checkbox-field">
         <input

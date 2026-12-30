@@ -18,11 +18,9 @@ public class BatchEndpointsTests(ApiFactory factory)
     private static readonly QuizAnswerRequest Lentils = new("main:lentils", AnswerValues.Yes);
 
     private HttpClient CreateClient(IRecipeSource? source = null, bool debugMode = false) =>
-        factory
-            .WithWebHostBuilder(host => host
-                .UseSetting("DebugMode", debugMode.ToString())
-                .ConfigureTestServices(services => services.AddSingleton(source ?? new StubRecipeSource())))
-            .CreateClient();
+        factory.CreateLoggedInClient(factory.WithWebHostBuilder(host => host
+            .UseSetting("DebugMode", debugMode.ToString())
+            .ConfigureTestServices(services => services.AddSingleton(source ?? new StubRecipeSource()))));
 
     [Fact]
     public async Task PostBatch_AnsweredQuestion_ReturnsCardsWithSelections()
@@ -50,11 +48,9 @@ public class BatchEndpointsTests(ApiFactory factory)
     public async Task PostBatch_PickedTiles_RulesOutTheUnpicked()
     {
         // Arrange
-        using var client = factory
-            .WithGroupedMains(host => host
-                .UseSetting("DebugMode", "true")
-                .ConfigureTestServices(services => services.AddSingleton<IRecipeSource>(new StubRecipeSource())))
-            .CreateClient();
+        using var client = factory.CreateLoggedInClient(factory.WithGroupedMains(host => host
+            .UseSetting("DebugMode", "true")
+            .ConfigureTestServices(services => services.AddSingleton<IRecipeSource>(new StubRecipeSource()))));
         var request = new BatchRequest
         {
             Answers =

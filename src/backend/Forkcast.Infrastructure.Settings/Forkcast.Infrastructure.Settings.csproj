@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Forkcast.Application\Forkcast.Application.csproj" />
+    <ProjectReference Include="..\Forkcast.Infrastructure.Files\Forkcast.Infrastructure.Files.csproj" />
   </ItemGroup>
 
   <ItemGroup>

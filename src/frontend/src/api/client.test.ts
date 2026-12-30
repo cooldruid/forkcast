@@ -1,8 +1,21 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import { subscribeToLoginRequired } from '../account/loginRequired'
 import { clearDebugState, getDebugState } from '../diagnostics/debugStore'
+import { AccountExistsError } from '../errors/AccountExistsError'
+import { LoginRequiredError } from '../errors/LoginRequiredError'
 import { GENERIC_MESSAGE } from '../errors/toMessage'
 import { UserError } from '../errors/UserError'
-import { addRecipeToMealie, fetchBatch, fetchNextQuestion, fetchSettings, saveSettings, testMealieConnection } from './client'
+import {
+  addRecipeToMealie,
+  createAccount,
+  fetchBatch,
+  fetchNextQuestion,
+  fetchSettings,
+  logIn,
+  logOut,
+  saveSettings,
+  testMealieConnection,
+} from './client'
 import type { BatchTrace } from './diagnostics/BatchTrace'
 import type { QuizTrace } from './diagnostics/QuizTrace'
 
@@ -22,7 +35,74 @@ function respondWith(body: unknown) {
     new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } }))
 }
 
+function respondWithProblem(status: number, detail: string) {
+  vi.stubGlobal('fetch', async () =>
+    new Response(JSON.stringify({ detail }), { status, headers: { 'Content-Type': 'application/problem+json' } }))
+}
+
+const credentials = { userName: 'vasil', password: 'long enough' }
+
 describe('client', () => {
+  test('fetchSettings_NotLoggedIn_ReportsThatALoginIsNeeded', async () => {
+    // Arrange
+    respondWithProblem(401, 'Please log in to continue.')
+    const listener = vi.fn()
+    const unsubscribe = subscribeToLoginRequired(listener)
+
+    // Act
+    const error = await fetchSettings(new AbortController().signal).catch((reason: unknown) => reason)
+    unsubscribe()
+
+    // Assert
+    expect(listener).toHaveBeenCalledOnce()
+    expect(error).toBeInstanceOf(LoginRequiredError)
+    expect(error).toHaveProperty('message', 'Please log in to continue.')
+  })
+
+  test('logIn_WrongPassword_ThrowsItsDetailWithoutReportingALogin', async () => {
+    // Arrange
+    respondWithProblem(401, "That username or password isn't right.")
+    const listener = vi.fn()
+    const unsubscribe = subscribeToLoginRequired(listener)
+
+    // Act
+    const error = await logIn(credentials, new AbortController().signal).catch((reason: unknown) => reason)
+    unsubscribe()
+
+    // Assert
+    expect(listener).not.toHaveBeenCalled()
+    expect(error).toEqual(new UserError("That username or password isn't right."))
+    expect(error).not.toBeInstanceOf(LoginRequiredError)
+  })
+
+  test('createAccount_AccountExists_ThrowsAccountExists', async () => {
+    // Arrange
+    respondWithProblem(409, 'An account already exists. Log in instead.')
+
+    // Act
+    const error = await createAccount(credentials, new AbortController().signal).catch((reason: unknown) => reason)
+
+    // Assert
+    expect(error).toBeInstanceOf(AccountExistsError)
+    expect(error).toHaveProperty('message', 'An account already exists. Log in instead.')
+  })
+
+  test('logOut_NoContent_Resolves', async () => {
+    // Arrange
+    let method: string | undefined
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      method = init.method
+      return new Response(null, { status: 204 })
+    })
+
+    // Act
+    const result = await logOut(new AbortController().signal)
+
+    // Assert
+    expect(method).toBe('DELETE')
+    expect(result).toBeUndefined()
+  })
+
   test('fetchBatch_RequestFailsWithProblem_ThrowsItsDetail', async () => {
     // Arrange
     vi.stubGlobal('fetch', async () =>

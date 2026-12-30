@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Forkcast.Application.Settings;
+using Forkcast.Infrastructure.Files;
 
 namespace Forkcast.Infrastructure.Settings;
 
@@ -45,7 +46,10 @@ internal sealed class JsonSettingsStore(SettingsStorageOptions options) : ISetti
     {
         try
         {
-            await ReplaceFileAsync(settings, cancellationToken);
+            await OwnerOnlyFile.ReplaceAsync(
+                options.Path,
+                (stream, token) => JsonSerializer.SerializeAsync(stream, settings, SerializerOptions, token),
+                cancellationToken);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -58,47 +62,4 @@ internal sealed class JsonSettingsStore(SettingsStorageOptions options) : ISetti
         && (settings.Mealie is null
             || (settings.Mealie.Url.IsAbsoluteUri
                 && (settings.Mealie.Url.Scheme == Uri.UriSchemeHttp || settings.Mealie.Url.Scheme == Uri.UriSchemeHttps)));
-
-    private static FileStreamOptions CreateOwnerOnlyFileOptions()
-    {
-        var fileOptions = new FileStreamOptions
-        {
-            Mode = FileMode.CreateNew,
-            Access = FileAccess.Write,
-            Options = FileOptions.Asynchronous,
-        };
-
-        if (!OperatingSystem.IsWindows())
-        {
-            fileOptions.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-        }
-
-        return fileOptions;
-    }
-
-    private async Task ReplaceFileAsync(AppSettings settings, CancellationToken cancellationToken)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(options.Path)!);
-        var temporaryPath = $"{options.Path}.{Guid.NewGuid():N}.tmp";
-        var replaced = false;
-
-        try
-        {
-            await using (var stream = new FileStream(temporaryPath, CreateOwnerOnlyFileOptions()))
-            {
-                await JsonSerializer.SerializeAsync(stream, settings, SerializerOptions, cancellationToken);
-                stream.Flush(flushToDisk: true);
-            }
-
-            File.Move(temporaryPath, options.Path, overwrite: true);
-            replaced = true;
-        }
-        finally
-        {
-            if (!replaced)
-            {
-                File.Delete(temporaryPath);
-            }
-        }
-    }
 }

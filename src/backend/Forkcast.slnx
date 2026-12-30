@@ -3,6 +3,7 @@
     <Project Path="tests/Forkcast.Api.Tests/Forkcast.Api.Tests.csproj" />
     <Project Path="tests/Forkcast.Application.Tests/Forkcast.Application.Tests.csproj" />
     <Project Path="tests/Forkcast.Domain.Tests/Forkcast.Domain.Tests.csproj" />
+    <Project Path="tests/Forkcast.Infrastructure.Accounts.Tests/Forkcast.Infrastructure.Accounts.Tests.csproj" />
     <Project Path="tests/Forkcast.Infrastructure.Mealie.Tests/Forkcast.Infrastructure.Mealie.Tests.csproj" />
     <Project Path="tests/Forkcast.Infrastructure.Search.Tests/Forkcast.Infrastructure.Search.Tests.csproj" />
     <Project Path="tests/Forkcast.Infrastructure.Settings.Tests/Forkcast.Infrastructure.Settings.Tests.csproj" />
@@ -10,6 +11,8 @@
   <Project Path="Forkcast.Api/Forkcast.Api.csproj" />
   <Project Path="Forkcast.Application/Forkcast.Application.csproj" />
   <Project Path="Forkcast.Domain/Forkcast.Domain.csproj" />
+  <Project Path="Forkcast.Infrastructure.Accounts/Forkcast.Infrastructure.Accounts.csproj" />
+  <Project Path="Forkcast.Infrastructure.Files/Forkcast.Infrastructure.Files.csproj" />
   <Project Path="Forkcast.Infrastructure.Mealie/Forkcast.Infrastructure.Mealie.csproj" />
   <Project Path="Forkcast.Infrastructure.Search/Forkcast.Infrastructure.Search.csproj" />
   <Project Path="Forkcast.Infrastructure.Settings/Forkcast.Infrastructure.Settings.csproj" />
